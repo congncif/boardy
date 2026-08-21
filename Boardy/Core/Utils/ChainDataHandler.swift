@@ -20,6 +20,10 @@ public final class ChainDataHandler<Target: AnyObject> {
 
     public func with<Value>(dataType _: Value.Type, handler: @escaping (Target, Value) -> Void) -> Self {
         let matcher = TargetHandler { (object: Target, data) in
+            if data == nil, Value.self as Any.Type == Void.self as Any.Type, let output = Void() as Any as? Value {
+                handler(object, output)
+                return true
+            }
             if let output = data as? Value {
                 handler(object, output)
                 return true
