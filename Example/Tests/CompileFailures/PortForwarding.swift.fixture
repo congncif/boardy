@@ -1,0 +1,20 @@
+import Boardy
+
+enum SourceIO: BoardIO {
+    typealias Output = String
+    typealias Command = Bool
+}
+
+enum DestinationIO: BoardIO {
+    typealias Input = Int
+    typealias Output = Int
+}
+
+func reject(_ main: any FlowMotherboard, source: BoardPort<SourceIO>,
+            destination: BoardPort<DestinationIO>, relay: some TypedBoard<DestinationIO>) {
+    let io = main.io(source)
+    io.flow.activate(main.io(destination).activation) // expected-error {{instance method 'activate(_:where:)' requires the types 'SourceIO.Output'}}
+    io.flow.bind(to: Bus<Int>()) // expected-error {{cannot convert value of type 'Bus<Int>'}} expected-note {{arguments to generic parameter 'Input'}}
+    io.flow.sendOutput(through: relay) // expected-error {{instance method 'sendOutput(through:)' requires the types 'SourceIO.Output'}}
+    io.interaction.send(command: "true") // expected-error {{cannot convert value of type 'String' to expected argument type 'SourceIO.Command'}}
+}

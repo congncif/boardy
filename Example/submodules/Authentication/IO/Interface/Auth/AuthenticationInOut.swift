@@ -9,20 +9,8 @@
 import Boardy
 import Foundation
 
-// MARK: - Input
+public enum AuthenticationIO: BoardIO {}
 
-public typealias AuthenticationInput = Void
-
+public typealias AuthenticationInput = AuthenticationIO.Input
+public typealias AuthenticationOutput = AuthenticationIO.Output
 public typealias AuthenticationParameter = AuthenticationInput
-
-// MARK: - Output
-
-public typealias AuthenticationOutput = Void
-
-// MARK: - Command
-
-public typealias AuthenticationCommand = Void
-
-// MARK: - Action
-
-public enum AuthenticationAction: BoardFlowAction {}

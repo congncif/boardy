@@ -70,6 +70,11 @@ public extension BoardActivating where Input == Void {
 
 // iOS 13+ internal
 public struct MainboardActivation<Input>: BoardActivating, BoardActivatingDestination {
+    package init(destinationID: BoardID, mainboard: any MotherboardType) {
+        self.destinationID = destinationID
+        self.mainboard = mainboard
+    }
+
     public let destinationID: BoardID
     let mainboard: MotherboardType
 
@@ -81,6 +86,11 @@ public struct MainboardActivation<Input>: BoardActivating, BoardActivatingDestin
 
 // iOS 13+ internal
 public struct BoardActivation<Input>: BoardActivating, BoardActivatingDestination {
+    package init(destinationID: BoardID, source: any ActivatableBoard) {
+        self.destinationID = destinationID
+        self.source = source
+    }
+
     public let destinationID: BoardID
     let source: ActivatableBoard
 
@@ -99,7 +109,7 @@ public extension MainboardActivation {
     ///
     /// Make sure the barrier board calls `complete(isDone)` when it finishes checking otherwise the target board activation will not be able to continue. The flow will be stuck until the barrier board is actually completed.
     func barrier(scope: ActivationBarrierScope = .application, with input: Input) -> ActivationBarrier {
-        ActivationBarrier(identifier: destinationID, scope: scope, option: .unidentified(input))
+        ActivationBarrier(identifier: BoardID(destinationID.rawValue), scope: scope, option: .unidentified(input))
     }
 
     /// Create an unique ActivationBarrier which needs to overcome before activating the target board
@@ -110,17 +120,17 @@ public extension MainboardActivation {
     ///
     /// Make sure the barrier board calls `complete(isDone)` when it finishes checking otherwise the target board activation will not be able to continue. The flow will be stuck until the barrier board is actually completed.
     func uniqueBarrier(scope: ActivationBarrierScope = .application, with input: Input) -> ActivationBarrier where Input: Hashable {
-        ActivationBarrier(identifier: destinationID, scope: scope, option: .unique(input))
+        ActivationBarrier(identifier: BoardID(destinationID.rawValue), scope: scope, option: .unique(input))
     }
 }
 
 public extension BoardActivation {
     func barrier(scope: ActivationBarrierScope = .application, with input: Input) -> ActivationBarrier {
-        ActivationBarrier(identifier: destinationID, scope: scope, option: .unidentified(input))
+        ActivationBarrier(identifier: BoardID(destinationID.rawValue), scope: scope, option: .unidentified(input))
     }
 
     func uniqueBarrier(scope: ActivationBarrierScope = .application, with input: Input) -> ActivationBarrier where Input: Hashable {
-        ActivationBarrier(identifier: destinationID, scope: scope, option: .unique(input))
+        ActivationBarrier(identifier: BoardID(destinationID.rawValue), scope: scope, option: .unique(input))
     }
 }
 
@@ -133,28 +143,7 @@ public extension BoardActivatingDestination {
     ///
     /// Make sure the barrier board calls `complete(isDone)` when it finishes checking otherwise the target board activation will not be able to continue. The flow will be stuck until the barrier board is actually completed.
     func barrier(scope: ActivationBarrierScope = .application, option: ActivationBarrierOption = .void) -> ActivationBarrier {
-        ActivationBarrier(identifier: destinationID, scope: scope, option: option)
-    }
-}
-
-public extension ActivatableBoard {
-    // When min iOS version up to 13+, please change return type to opaque type `some BoardActivatable`, and make concrete type `BoardActivation` to `internal`.
-    func activation<Input>(_ destinationID: BoardID, with _: Input.Type) -> BoardActivation<Input> {
-        BoardActivation(destinationID: destinationID, source: self)
-    }
-
-    func activation(_ destinationID: BoardID) -> BoardActivation<Any?> {
-        activation(destinationID, with: Any?.self)
-    }
-}
-
-public extension MotherboardType {
-    func activation<Input>(_ destinationID: BoardID, with _: Input.Type) -> MainboardActivation<Input> {
-        MainboardActivation(destinationID: destinationID, mainboard: self)
-    }
-
-    func activation(_ destinationID: BoardID) -> MainboardActivation<Any?> {
-        activation(destinationID, with: Any?.self)
+        ActivationBarrier(identifier: BoardID(destinationID.rawValue), scope: scope, option: option)
     }
 }
 
@@ -222,6 +211,11 @@ public extension FlowHandling where Output == Void {
 
 // iOS 13+ internal
 public struct FlowHandler<Output>: FlowHandling {
+    package init(matchedIdentifier: BoardID, manager: any FlowManageable) {
+        self.matchedIdentifier = matchedIdentifier
+        self.manager = manager
+    }
+
     let matchedIdentifier: BoardID
     let manager: FlowManageable
 
@@ -279,37 +273,34 @@ public struct CompletionFlowHandler {
 }
 
 public struct ActionFlowHandler<Action: BoardFlowAction> {
+    package init(matchedIdentifier: BoardID, manager: any FlowManageable) {
+        self.matchedIdentifier = matchedIdentifier
+        self.manager = manager
+    }
+
     let matchedIdentifier: BoardID
     let manager: FlowManageable
 
     public func handle(_ handler: @escaping (Action) -> Void) {
-        manager.registerGeneralFlow { (output: Action) in
-            handler(output)
+        if matchedIdentifier.contract != nil {
+            manager.registerFlow(matchedIdentifiers: [matchedIdentifier], nextHandler: handler)
+        } else {
+            manager.registerGeneralFlow(nextHandler: handler)
         }
     }
 
     public func addTarget<Target>(_ target: Target, action: @escaping (Target, Action) -> Void) {
-        manager.registerGeneralFlow(target: target) { (target, output: Action) in
-            action(target, output)
+        if matchedIdentifier.contract != nil {
+            manager.registerFlow(matchedIdentifiers: [matchedIdentifier], target: target, nextHandler: action)
+        } else {
+            manager.registerGeneralFlow(target: target, nextHandler: action)
         }
     }
 }
 
 public extension FlowManageable {
-    func matchedFlow<Output>(_ identifier: BoardID, with _: Output.Type) -> FlowHandler<Output> {
-        FlowHandler(matchedIdentifier: identifier, manager: self)
-    }
-
-    func matchedFlow(_ identifier: BoardID) -> FlowHandler<Any?> {
-        matchedFlow(identifier, with: Any?.self)
-    }
-
     func completionFlow(_ identifier: BoardID) -> CompletionFlowHandler {
         CompletionFlowHandler(matchedIdentifier: identifier, manager: self)
-    }
-
-    func actionFlow<Action: BoardFlowAction>(_ identifier: BoardID, with _: Action.Type) -> ActionFlowHandler<Action> {
-        ActionFlowHandler(matchedIdentifier: identifier, manager: self)
     }
 }
 
@@ -335,6 +326,11 @@ public extension BoardInteracting where IncomeCommand: ExpressibleByNilLiteral {
 
 // iOS 13+ internal
 public struct MainboardInteraction<Input>: BoardInteracting {
+    package init(destinationID: BoardID, mainboard: any MotherboardType) {
+        self.destinationID = destinationID
+        self.mainboard = mainboard
+    }
+
     let destinationID: BoardID
     let mainboard: MotherboardType
 
@@ -345,32 +341,16 @@ public struct MainboardInteraction<Input>: BoardInteracting {
 
 // iOS 13+ internal
 public struct BoardInteraction<Input>: BoardInteracting {
+    package init(destinationID: BoardID, source: any ActivatableBoard) {
+        self.destinationID = destinationID
+        self.source = source
+    }
+
     let destinationID: BoardID
     let source: ActivatableBoard
 
     public func send(command: Input) {
         source.interactWithOtherBoard(.target(destinationID, command))
-    }
-}
-
-public extension ActivatableBoard {
-    // When min iOS version up to 13+, please change return type to opaque type `some BoardActivatable`, and make concrete type `BoardActivation` to `internal`.
-    func interaction<Input>(_ destinationID: BoardID, with _: Input.Type) -> BoardInteraction<Input> {
-        BoardInteraction(destinationID: destinationID, source: self)
-    }
-
-    func interaction(_ destinationID: BoardID) -> BoardInteraction<Any?> {
-        interaction(destinationID, with: Any?.self)
-    }
-}
-
-public extension MotherboardType {
-    func interaction<Input>(_ destinationID: BoardID, with _: Input.Type) -> MainboardInteraction<Input> {
-        MainboardInteraction(destinationID: destinationID, mainboard: self)
-    }
-
-    func interaction(_ destinationID: BoardID) -> MainboardInteraction<Any?> {
-        interaction(destinationID, with: Any?.self)
     }
 }
 

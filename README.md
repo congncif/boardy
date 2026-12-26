@@ -1,345 +1,149 @@
-<p align="center">
-  <img src="https://i.imgur.com/d6RaK5a.png"/>
-</p>
+# Boardy 2.0
 
-# Boardy
+**A Swift framework for coordinating workflows across iOS modules.** Each feature owns its behavior. The application decides how features fit together.
 
-[![Platform](https://img.shields.io/badge/platform-iOS-lightgrey)](https://developer.apple.com/ios/)  
-[![Swift](https://img.shields.io/badge/swift-5.9-orange)](https://swift.org)  
-[![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE) 
-
-**A lifecycle-aware orchestration layer for modular iOS apps. Your screens keep their own architecture.**
+[Design](#design-principles) · [Quick start](#quick-start) · [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
 
 ## Why Boardy?
 
-Every app answers one question over and over: *what happens after this screen?* In a large app that
-becomes the most expensive code you own, because it is the only code that knows about more than one
-feature at a time — a view controller importing the next feature, a coordinator that grew into a
-state container, a module importing its sibling to hand something over.
+Where should a user go after signing in? From a shopping cart, the next step might be checkout. From a protected link, it might be an employee record. Both paths need the same login screen. If that screen imports every possible destination, each new entry point changes the authentication module.
 
-Boardy gives that decision its own layer. A **Board** is one step — show a screen, run a task, make a
-choice — and **it never names the step that follows it**. A **Motherboard** holds a set of boards and
-the flows between them; a **flow** is the rule that says *when this board emits this, do that*.
+Boardy gives the decision a home. A **Board** performs one step and reports its outcome. A **flow** defines what follows. A **Motherboard** owns the participating boards, manages their lifetimes and dispatches their outputs to registered flows.
 
-That is the whole mental model, and it is deliberately small enough to explain in five minutes.
+## Design principles
 
-What it buys you:
+### Separate decisions that change independently
 
-- **Reordering a flow does not touch a board.** Replace a screen with a variant, or delete a feature,
-  without its neighbours failing to compile.
-- **Your view architecture is untouched.** A board builds a controller and wires its callbacks; the
-  controller keeps the business logic and can be MVC, MVVM, VIP or Clean. Boardy never asks. Adoption
-  is screen by screen, with no rewrite.
-- **Flow becomes testable without UI.** A flow is a registration and a handler, so a path between
-  features can be driven by sending values — no simulator, no view controller.
-- **Features assemble instead of coupling.** A module registers only its own boards; the app assembly
-  is the single place that knows the full set.
+The way a user authenticates and the destination after authentication can change for different reasons. Draw the module boundary around the decision a feature owns. Login can replace its form with a different implementation while callers continue to receive a `User`. The application can change the route after login without editing that form.
 
-Boardy no longer describes itself as microservices for mobile. That framing promised things a single
-iOS binary cannot deliver — process isolation, independent deployment, failure boundaries between
-modules. What survives it is the part that was always the real idea: components that depend on
-nothing but a shared contract, and are therefore interchangeable.
+This is an application of information hiding. David Parnas discusses how the choice of what to hide affects the flexibility of a system in [On the Criteria To Be Used in Decomposing Systems into Modules](https://doi.org/10.1145/361598.361623).
 
-> 📖 **[Introducing Boardy](docs/Introducing%20Boardy.md)**
->
-> Reorder a flow and no board changes. Swap a screen for an A/B variant and its neighbours never
-> learn about it. Delete a feature and nothing else fails to compile. That holds because a board
-> receives an input, reports what came out, and **never names the step that follows it** — and it
-> costs you nothing architecturally, because Boardy has no opinion about how your screens are built.
->
-> The longer version has a two-board example you can paste, the parts that earn their keep in a large
-> app, and an honest list of what the library does not do.
+### Make dependencies explicit
 
-> [!IMPORTANT]
-> A Board should ideally be stateless. It should not retain context-related state internally. Its lifecycle is automatically managed by its Motherboard, so in most cases you don’t need to worry about its creation or disposal. If you opt to use a Board as a stateful component (not recommended), be sure to call `complete()` when it's no longer needed to release resources.
+Boardy takes two ideas from service-oriented design. Isolate implementation dependencies and agree on a common communication protocol. The hardware analogy gives the framework its name. A board connects through a defined interface, and the motherboard provides the connections. In Swift, a feature publishes a port, a plugin supplies an implementation and the application wires the flow.
+
+These are **in-process modules**. They share an address space, a failure domain and an application release. Independent deployment, a defining property of [microservices as described by James Lewis and Martin Fowler](https://martinfowler.com/articles/microservices.html), lies outside Boardy's scope.
+
+### Check both ends of the connection
+
+In 1.x, a generated IOInterface could give a caller a typed destination while a factory registered by ID still supplied a board with a different contract. Boardy 2.0 binds each port to a named `BoardIO` contract. Two services with identical payload types still have distinct contracts. Swift checks the caller and the concrete factory against the same declaration. It also checks each output-to-input connection in a typed chain.
+
+| Channel | Direction | Purpose |
+|---|---|---|
+| Input | Caller → board | Start the step |
+| Output | Board → flow | Report a result |
+| Command | Caller → active board | Request an operation during the step |
+| Action | Board → observers | Report an event associated with the source port |
+
+See [RFC 003](docs/architecture/rfcs/003-typed-board.md) for the contract and [verification results](docs/reference/type-safety-audit.md) for the checks. The registry still resolves IDs at runtime. Two steps that both accept `Void` can appear in the wrong business order and still compile. Test the route as well as the types.
+
+## How the pieces fit together
+
+```text
+Entry point          Shared feature       Result       Continuation
+Cart             ──► Login            ──► User     ──► Resume checkout
+Protected link   ──► Login            ──► User     ──► Open employee record
+```
+
+Each row describes a separate journey. Register only the continuation that belongs to the active journey. Login has no dependency on either destination.
+
+Keep boards stateless where possible. A board can build a controller, wire its delegate and translate events into outputs. The controller can use MVC, VIP, MVVM or SwiftUI. A nested Motherboard can coordinate several private steps behind a single public port.
+
+The extra contract and registration code pays off when features are reused, workflows change independently or teams need to test routing without presenting UI. A purely local view update can stay in the controller. [Explore the design with a two-board example](docs/getting-started/introducing-boardy.md).
 
 ## Installation
 
-Boardy 1.63.1 targets iOS 14+ and Swift 5 language mode.
+**iOS 15+ · Xcode 27+ · Swift tools 6.4 · Swift 5 and Swift 6 language modes · UIKit**
 
-### Swift Package Manager (recommended)
+This checkout declares 2.0.0, currently unreleased. The major update breaks source and ABI compatibility. [Read the migration guide](docs/migrations/2.0.md) before upgrading.
 
-```swift
-dependencies: [
-    .package(url: "https://github.com/congncif/boardy.git", from: "1.63.1")
-]
-```
-
-Import the umbrella module with `import Boardy`. The package includes the Composable surface through
-the exact `UIComposableCore` 1.1.0 dependency and does not pull in the legacy DiffUI/Rx products.
-
-### CocoaPods
+In Xcode, add this checkout as a local Swift package and select `Boardy`. For CocoaPods, adjust the path relative to the Podfile.
 
 ```ruby
-pod 'Boardy'
+pod 'Boardy', :path => '../boardy'
 ```
 
-The trunk serves 1.63.0. 1.63.1 is a Git tag only; it changes no code a pod consumer runs, so
-there is nothing on the trunk to wait for. Note that 1.62.0 was never published there either, so a
-pod consumer moves from 1.61.0 straight to 1.63.0 — the changelog for both applies.
+Add `BoardyLegacy` only to targets that still use supported 1.x adapters. Keep both products at the same version. See [distribution and target setup](docs/reference/runtime-contract.md).
 
-A dependency without a version bound inherits whatever floor the resolved version carries; 1.61.0
-raised it from iOS 12 to iOS 14. An app that must stay below iOS 14 pins `~> 1.60`. See
-[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+## Quick start
 
-## Execution and type-safety contract
+Create these two files in the same iOS target. This example uses the framework directly and requires no templates or Example modules.
 
-Boardy keeps a synchronous, caller-controlled executor. No MainActor annotation, release main-thread
-precondition or automatic queue hop is introduced; UIKit callers remain responsible for main-thread
-use. DEBUG builds assert that Motherboard storage mutations happen on the main thread. Board *output*
-carries no such restriction — it arrives on whichever executor the work finished on, and
-`BlockTaskBoard` preserves its legacy terminal executor and observable callback order.
+**FormatIOInterface.swift** defines a service and its address. Only this file imports the declaration SPI. The default input and output are Void. The default command is Never and the default action is BoardFlowNoneAction.
 
-Typed façades improve call-site safety, but the central runtime transport remains `Any?`; this is not
-end-to-end static type safety.
+```swift
+@_spi(BoardPortDeclaration) import Boardy
 
-See [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md), [`docs/MIGRATING_TO_1.61.md`](docs/MIGRATING_TO_1.61.md),
-[`docs/API_STABILITY_1X.md`](docs/API_STABILITY_1X.md), [`RELEASING.md`](RELEASING.md),
-[`SECURITY.md`](SECURITY.md) and [`SUPPORT.md`](SUPPORT.md) for the full contract.
+enum FormatIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+}
 
----
+extension BoardID {
+    static let formatNumber: BoardID = "demo.formatNumber"
+}
 
-### 🧩 Core Concepts
+extension BoardPort where IO == FormatIO {
+    static var formatNumber: BoardPort<FormatIO> { .init(.formatNumber) }
+}
+```
 
-- **Board**: One self-contained step in a flow. It is activated by calling its `activate` method, and it never names the step that follows it.
-- **Motherboard**: The central *orchestrator* that activates boards and manages their workflow. It supports **Gateway Barriers** to perform pre-checks before activating a board.
+**FormatBoard.swift** implements the contract and registers a concrete factory. Subscribe before activation because the board can emit synchronously.
 
-Boards and Motherboards can be installed into any **root context** (an `AnyObject`, usually a `UIViewController` or `UIWindow` in UIKit). Once installed, they can access that context for UI presentation or interactions.
+```swift
+import Boardy
 
----
+final class FormatBoard: Board, TypedBoard {
+    typealias IO = FormatIO
 
-### ✨ Creating a Board
+    func activate(with input: IO.Input) {
+        sendOutput(String(input))
+    }
+}
 
-For example, if you're implementing a payment flow, you can create a `PaymentBoard`.
+func runFormatDemo() {
+    let producer = BoardProducer()
+    producer.registerBoard(port: .formatNumber) { id in FormatBoard(identifier: id) }
+    let main = Motherboard(boardProducer: producer)
+    let io = main.io(.formatNumber)
+    io.flow.handle { print($0) }
+    io.activation.activate(with: 42)
+}
+```
 
-#### Install the Xcode template first
+Call `runFormatDemo()` on the main thread. It prints `42`. Passing `"42"` fails at the call site. Changing the board's output type alone breaks the factory registration. For asynchronous work, retain the Motherboard for the lifetime of the flow. A destination holds a weak reference to it.
 
-Most snippets in this README use symbols the template generates — `ioPayment()`, `.pubShoppingCart`,
-`serviceMap.modDashboard`, `builder`. They are real, but they come from *your* module rather than
-from `Boardy`, so pasting them into a project without the template will not compile.
+## Calling a feature
+
+In Example, install `AuthenticationLauncherPlugin` and provide a UI context before calling Login. The caller imports the IO module.
+
+```swift
+import Boardy
+import Authentication
+
+func startLogin(on main: any FlowMotherboard) {
+    main.io(.login).flow.handle { user in print(user.username) }
+    main.io(.login).activation.activate()
+}
+```
+
+`main.io(port)` returns `some PortIO<IO>`. See [testActivationAndCommandReachDistinctOutputAndActionChannels](Example/Tests/PortTypeSafetyTests.swift) for `interaction.send(command:)` and `actionFlow.handle` alongside activation and output.
+
+- [Create a module](docs/getting-started/modules-and-plugins.md) or [generate a scaffold](docs/reference/templates.md).
+- [Chain steps and combine outputs](docs/guides/flows-and-lifetime.md) or [preserve ServiceMap accessors](docs/guides/service-map.md).
+- [Review threading and runtime guarantees](docs/reference/compatibility.md).
+
+## Example and verification
+
+Open [BoardyExample.xcodeproj](Example/SwiftPM/BoardyExample.xcodeproj) and select **Boardy-Example-SPM**. The app resolves the local [Boardy package](Package.swift) and [feature package](Example/submodules/Package.swift) through SwiftPM. Run the default checks from the repository root with Xcode, Python 3, Git and an iPhone 17 simulator. Install SwiftLint for the lint suite.
 
 ```bash
-sh tools/install-template.sh          # Xcode templates, pinned revision
-sh tools/init-module.sh YourModule    # scaffold a new module
+bash tools/verify-boardy-v2.sh
+python3 tools/verify-templates.py
 ```
 
-Both scripts clone a pinned revision of [`module-template`](https://github.com/congncif/module-template)
-and [`module-structure-template`](https://github.com/ifsolution/module-structure-template). The
-template scaffolds a board, wires its dependencies, and generates the `IOInterface` described below.
+[Testing guide](docs/reference/testing.md) · [CocoaPods compatibility](docs/reference/testing.md#cocoapods)
 
-Boardy works without the template — everything it emits is ordinary code over the public API. The
-template exists so you do not write that code by hand for every module.
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md) · [MIT license](LICENSE)
 
-A board encapsulates a self-contained business unit. It defines:
-- **Input**: data required for activation.
-- **Output**: messages/events sent to the outside world, forwarded via the Motherboard (acting as a message broker).
-
-Here’s an overview of a simple `PaymentBoard`:
-
-```swift
-final class PaymentBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedOutputSendingBoard, GuaranteedActionSendingBoard, GuaranteedCommandBoard {
-    typealias InputType = PaymentInput
-    typealias OutputType = PaymentOutput
-    typealias FlowActionType = PaymentAction
-    typealias CommandType = PaymentCommand
-
-    func activate(withGuaranteedInput input: InputType) {
-        let component = builder.build(withDelegate: self, input: input)
-        let viewController = component.userInterface
-        
-        motherboard.putIntoContext(viewController)
-
-        rootViewController.show(viewController)        
-    }
-}
-```
-
-This board can display a `PaymentConfirm` form to the user. Once the transaction is processed, it emits a result:
-
-```swift
-enum PaymentOutput {
-    case success(transactionID: String)
-    case failure(error: Error)
-    case userCancelled
-}
-```
-
-The Motherboard can listen and chain further boards:
-
-```swift
-motherboard.ioPayment().flow.addTarget(motherboard) { target, output in
-    switch output {
-    case let .success(transactionID: id):
-        target.ioTransactionDetails().activation.activate(with: id)
-    case ...
-    }
-}
-```
-
-> **Note on type safety**: values travel between boards as `Any?` and are cast on arrival, so this is
-> not end-to-end static type safety. What matters is where the risk actually lives — not in the cast,
-> but in two hand-written ends drifting apart, one sending a type the other stopped expecting.
->
-> `IOInterface` closes that. A module declares its `Input`, `Output`, `Command` and `Action` once, and
-> the template generates the identifier constant, the destination typealias binding all four types,
-> and the `ioXxx()` accessor from that one declaration. Both ends come from the same source, so they
-> cannot disagree, and the call site is checked by the compiler:
->
-> ```swift
-> motherboard.ioLogin().activation.activate(with: LoginInput(username: name))
-> ```
->
-> The cast still happens underneath. Nobody chose the type twice, which is what made it dangerous.
-
----
-
-### 🔍 Inside a Board
-
-A **Board** serves as the glue between business flows in the system. It is stateless by design, delegating all logic to **Controllers** via **Event Buses** and **Delegate protocols**.
-
-- Controllers can be built with any architecture (MVC, VIP, Clean Architecture).
-- Since boards are composable, controllers should be lightweight.
-- Clean or Hexagonal Architecture is recommended for clarity and maintainability.
-- The Xcode template supports:
-  - **MVC**
-  - **VIP** (a simplified Clean Architecture with unidirectional data flow)
-  - **SwiftUI Full UI Board** templates for UIKit-SwiftUI integration
-
-When a Controller finishes its job, it sends events to the Board via delegate:
-
-```swift
-protocol PaymentControlDelegate: AnyObject {
-    func paymentDidSuccess(transactionID: String)
-    func paymentDidFail(error: Error)
-    func paymentDidCancel()
-}
-
-extension PaymentBoard: PaymentDelegate {
-    func paymentDidSuccess(transactionID: String) {
-        sendOutput(.success(transactionID: transactionID))
-    }
-
-    func paymentDidFail(error: Error) {
-        sendOutput(.failure(error: error))
-    }
-
-    func paymentDidCancel() {
-        sendOutput(.userCancelled)
-    }
-}
-```
-
-A Board can also receive **commands** from external sources using `EventBus`:
-
-```swift
-private let outsideDataBus = Bus<String>()
-
-func activate(withGuaranteedInput input: InputType) {
-    ...
-    outsideDataBus.connect(target: controller) { target, data in
-        target.updateWithOutsideData(data)
-    }
-}
-
-func interact(guaranteedCommand: CommandType) {
-    outsideDataBus.transport(input: guaranteedCommand.data)
-}
-```
-
----
-
-### 🧠 Motherboard: The Flow Manager
-
-Think of **Motherboard** as the manager of all child Boards:
-- Decides which board to activate or remove.
-- Chains board flows for complex tasks (e.g. `ShoppingCart → Ordering → Payment`).
-- Acts as a **Flow Manager** for your app:
-
-```swift
-motherboard.registerFlowSteps(.pubShoppingCart ->> .pubOrdering ->> .pubPayment)
-```
-
----
-
-### ♻️ ContinuousBoard: Workflow Encapsulation
-
-A **ContinuousBoard** wraps an internal Motherboard to manage sub-flows. It behaves like a micro-orchestrator and can be installed into the Mainboard as a single board.
-
-In the example below, `PaymentBoard` is a ContinuousBoard composed of:
-- `PaymentConfirmBoard`
-- `VouchersPickerBoard`
-- `PaymentVerificationBoard`
-- `PaymentProcessBoard`
-
-From the Mainboard, activating `PaymentBoard` starts the entire payment flow:
-
-```swift
-mainboard.ioPayment().activation.activate()
-```
-
----
-
-### 🔧 Registration & Initialization
-
-#### ✅ Static Registration
-
-```swift
-let motherboard = Motherboard(boards: [shoppingCartBoard, orderingBoard, paymentBoard])
-```
-
-#### 🔄 Dynamic Registration with BoardProducer
-
-```swift
-let motherboard = Motherboard(boardProducer: BoardProducer(registrationsBuilder: { producer in
-    BoardRegistration(.modShoppingCart) { identifier in
-        ShoppingCartBoard(identifier: identifier, boardProducer: producer)
-    }
-
-    BoardRegistration(.modOrdering) { identifier in
-        OrderingBoard(identifier: identifier, boardProducer: producer)
-    }
-
-    BoardRegistration(.modPayment) { identifier in
-        PaymentBoard(identifier: identifier, boardProducer: producer)
-    }
-}))
-```
-
----
-
-### 🧱 Builder Pattern
-
-The **Builder Pattern** is used to construct controllers with dependencies for **Full UI Boards**. This is highly encouraged when initializing complex modules.
-
----
-
-### 📦 Modularization with Plugins
-
-Boardy encourages modular app design. Each module (e.g. *Authentication*, *Shopping*, *Payment*) can be bundled as a **Plugin**, registering all its boards internally.
-
-Use a **PluginLauncher** to install plugins and initialize the app:
-
-```swift
-PluginLauncher.with(options: .default)
-    .install(launcherPlugin: AuthenticationLauncherPlugin())
-    .install(launcherPlugin: DashboardLauncherPlugin())
-    .install(launcherPlugin: ProductManagementLauncherPlugin())
-    .install(launcherPlugin: ShoppingLauncherPlugin())
-    .install(launcherPlugin: PaymentLauncherPlugin())
-    .initialize()
-    .launch(in: window!) { motherboard in
-        motherboard.serviceMap.modDashboard.ioDashboard.activation.activate()
-    }
-```
-
-> Adding new features? Just drop in another plugin — it's designed for maximum **extensibility**.
-
----
-
-## Author
-
-congncif, congnc.if@gmail.com
-
-### 📃 License
-
-Boardy is available under the MIT license. See the [LICENSE](./LICENSE) file for more info.
+Author: congncif · congnc.if@gmail.com

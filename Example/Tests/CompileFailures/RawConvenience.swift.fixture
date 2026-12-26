@@ -1,0 +1,11 @@
+import Boardy
+func invalid(_ m: any FlowMotherboard, _ board: any ActivatableBoard) {
+    _ = m.activation("legacy") // expected-error {{has no member 'activation'}}
+    _ = m.matchedFlow("legacy") // expected-error {{has no member 'matchedFlow'}}
+    _ = m.interaction("legacy") // expected-error {{has no member 'interaction'}}
+    m.activateBoard(identifier: "legacy", withOption: 42) // expected-error {{is inaccessible due to 'internal'}}
+    _ = m.ioDestination("legacy") // expected-error {{has no member 'ioDestination'}}
+    _ = MainboardGenericDestination<Int, Int, Void, BoardFlowNoneAction>(destinationID: "legacy", mainboard: m) // expected-error {{cannot find 'MainboardGenericDestination' in scope}}
+    board.sendToMotherboard(data: 42) // expected-error {{is inaccessible due to 'internal'}}
+    _ = m.activation("legacy", with: Int.self) // expected-error {{has no member 'activation'}}
+}

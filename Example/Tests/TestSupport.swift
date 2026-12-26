@@ -1,13 +1,5 @@
-//
-//  TestSupport.swift
-//  Boardy_Tests
-//
-//  Shared helpers for the whole test target. Anything used by more than one test file belongs here
-//  rather than being redefined per file — six files had already grown their own near-identical
-//  board doubles under slightly different names.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import UIKit
 import XCTest
 
@@ -101,7 +93,7 @@ final class UIHost {
 /// Records every option it was activated with, and nothing else.
 ///
 /// The default choice when a test needs to know *whether* and *with what* a board was activated.
-final class RecordingBoard: Board, ActivatableBoard {
+final class RecordingBoard: Board, LegacyActivatableBoard {
     private(set) var activatedOptions: [Any?] = []
 
     var activationCount: Int { activatedOptions.count }
@@ -147,7 +139,7 @@ final class AsyncEmittingBoard<Value>: Board, GuaranteedBoard, GuaranteedOutputS
 ///
 /// This is the shape a gate has: the barrier waits for *this* board's `CompleteAction`, so a test
 /// drives the gate by calling ``open(_:)``.
-final class GatingBoard: Board, ActivatableBoard {
+final class GatingBoard: Board, LegacyActivatableBoard {
     private(set) var activationCount = 0
 
     func activate(withOption _: Any?) {

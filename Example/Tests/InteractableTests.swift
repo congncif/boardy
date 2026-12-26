@@ -1,50 +1,26 @@
-//
-//  InteractableTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 8/28/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
 import Boardy
+import BoardyLegacy
 import XCTest
 
-class MockInteractableBoard: Board, ActivatableBoard, InteractableBoard {
-    var cmd: Any?
+private final class CommandRecorder: Board, LegacyInteractableBoard {
+    private(set) var commands = [String]()
 
     func activate(withOption _: Any?) {}
-
     func interact(command: Any?) {
-        cmd = command
+        if let text = command as? String { commands.append(text) }
     }
 }
 
-class InteractableTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-    }
+final class InteractableTests: XCTestCase {
+    func testLegacyMotherboardAndSiblingAddressOnlyTheIntendedRecipient() {
+        let receiver = CommandRecorder(identifier: "receiver")
+        let sibling = CommandRecorder(identifier: "sibling")
+        let main = Motherboard(boards: [receiver, sibling])
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
+        main.interaction(receiver.identifier, with: String.self).send(command: "from parent")
+        sibling.interaction(receiver.identifier, with: String.self).send(command: "from sibling")
 
-    func testInteractableBoard() throws {
-        let board = MockInteractableBoard(identifier: "board-to-test")
-        let otherBoard = TestBoard(identifier: "other-board")
-        let motherboard: FlowMotherboard = Motherboard(boards: [board, otherBoard])
-
-        let expectedValue = "COMMAND"
-        motherboard.interaction("board-to-test").send(command: expectedValue)
-        XCTAssertEqual(expectedValue, board.cmd as? String)
-
-        let otherValue = "OTHER"
-        otherBoard.interaction("board-to-test").send(command: otherValue)
-        XCTAssertEqual(otherValue, board.cmd as? String)
-    }
-}
-
-private final class TestBoard: Board, ActivatableBoard {
-    func activate(withOption _: Any?) {
-        sendToMotherboard()
+        XCTAssertEqual(receiver.commands, ["from parent", "from sibling"])
+        XCTAssertTrue(sibling.commands.isEmpty)
     }
 }

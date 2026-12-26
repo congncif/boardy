@@ -4,13 +4,44 @@ All notable changes to Boardy are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Boardy follows the project versioning policy in
-[`docs/API_STABILITY_1X.md`](docs/API_STABILITY_1X.md): a minimum-platform increase may ship in a
+[`docs/reference/api-stability-1x.md`](docs/reference/api-stability-1x.md): a minimum-platform increase may ship in a
 minor release, while source/API removals require a separately approved major update. This policy is
 not strict Semantic Versioning.
 
-## [Unreleased]
+## [2.0.0] — Unreleased
 
-No changes have been assigned beyond the 1.63.1 release.
+[Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
+
+### Breaking changes
+
+- Specialize ComponentKit boards by service IO. Separate typed registry and flow operations from raw ID calls. Update custom producers and motherboards as described in the migration guide.
+- Move supported 1.x selectors and destinations into the optional [BoardyLegacy](docs/reference/runtime-contract.md) module for SwiftPM and CocoaPods. The bridge uses Swift package access.
+- Boardy 2.0 yêu cầu iOS 15+, Xcode 27+ và Swift tools 6.4. Framework tương thích với client ở cả Swift 5 và Swift 6 language mode trên compiler đó. CI kiểm chứng cả hai mode.
+- Replace raw delivery callbacks with BoardDelivery. Rebuild all consumers.
+- Limit port construction to the BoardPortDeclaration SPI in IO files. Migrated clients use PortDestination, PortActivation and PortFlow. Migrated example IDs are internal.
+- Require typed factories to preserve supplied IDs. Reject incompatible registry replacements and attempts to remove typed contracts through raw IDs.
+
+### Development
+
+- Use SwiftPM for the Example app and default test gates. Keep the CocoaPods workspace as an independent compatibility check. Replace in-process trap interception with isolated simulator contract checks.
+
+### Fixed
+
+- Ignore duplicate or stale executor callbacks in TaskBoard and ResultTaskBoard. Load SwiftPM storyboards from the feature resource bundle with the correct controller module.
+- Bind typed delivery and deferred activation to the original installation. Reject raw aliases and reentrant lookups that conflict with a typed service.
+- Separate pending checks by request and compare unique barrier inputs by equality. Keep typed gateway data out of raw callbacks.
+
+### Added
+
+- Add `BoardIO`, `TypedBoard`, `BoardPort<IO>`, `PortIO<IO>`, `io(_:)` and `registerBoard(port:factory:)`. Registration checks nominal service identity even when every payload type matches.
+- Check concrete factories before type erasure with `TypedModuleBuilderPlugin` and `BoardRegistration(port:constructor:)`.
+- Add `BoardPortChain`, typed `->>` connections, `registerFlowSteps` overloads and `BoardPort.outputSpecification` for combined flows.
+- Bundle offline v1 and v2 Xcode templates, `tools/init-module.sh --v2` and [generator checks](tools/verify-templates.py). Add SwiftLint rules for calls bypassing ports.
+
+### Changed
+
+- Validate producer results before installation, protect aliases, scope typed actions by ID and prevent delivery replay across objects.
+- Migrate Login, CurrentUser, Logout, Dashboard and EmployeeManagement in Example. Keep EmployeeList internal, preserve ID strings and ServiceMap call syntax, and keep the adapter out of the application target.
 
 ## [1.63.1] - 2026-08-03
 
@@ -61,7 +92,7 @@ in place. All four are now asserted by a test, and none of them changed:
   review had filed against the README. Corrected to
   `show(screen, sender: nil)`.
 - `README.md` gained an introduction section and links to
-  `docs/Introducing Boardy.md`; the "Microservices" positioning was retired in
+  `docs/getting-started/introducing-boardy.md`; the "Microservices" positioning was retired in
   favour of claims the code supports.
 
 ## [1.63.0] - 2026-08-02
@@ -196,7 +227,7 @@ public-API verification against the 1.61.0 baseline.
   authoritative while reporting two inherited constructors as removed and fourteen
   phantom type changes.
 - Process documents (plan transcripts, living roadmap, governance records) from the
-  shipped repository. Their durable content moved into `docs/COMPATIBILITY.md`,
+  shipped repository. Their durable content moved into `docs/reference/compatibility.md`,
   `SECURITY.md` and `.github/CODEOWNERS`.
 
 ## [1.61.0] - 2026-08-02
@@ -206,8 +237,8 @@ pre-G1: hosted CI passed on Xcode 26.4.1 / `macos-26`, but older runtimes, other
 Xcode remain unverified; organization production support is not claimed. CocoaPods metadata and
 Example lock were verified, but CocoaPods trunk publication is not claimed. The iOS 14 floor,
 compatibility boundary and migration path are documented in
-[`docs/MIGRATING_TO_1.61.md`](docs/MIGRATING_TO_1.61.md) and
-[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md).
+[`docs/migrations/1.61.md`](docs/migrations/1.61.md) and
+[`docs/reference/compatibility.md`](docs/reference/compatibility.md).
 
 No GitHub Release object was published for tag `1.61.0`. The annotated tag is the release artifact.
 

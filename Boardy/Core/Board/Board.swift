@@ -10,19 +10,19 @@ import UIKit
 
 /// The base class for a unit of flow logic.
 ///
-/// A board is glue, not a place to keep state. It receives an input, does one thing — show a
-/// screen, run a task, decide a route — and reports back through ``sendToMotherboard(data:)``.
-/// Business logic belongs in whatever controller the board builds; the board wires that controller
-/// to the rest of the app.
-///
-/// Subclass this and adopt one of the activation protocols rather than conforming from scratch:
+/// A board builds a controller or starts a task and reports its result to the motherboard.
+/// Define an IO contract for the feature and use it in both the port and the implementation.
 ///
 /// ```swift
-/// final class CheckoutBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
-///     typealias InputType = Cart
-///     typealias OutputType = Receipt
+/// enum CheckoutIO: BoardIO {
+///     typealias Input = Cart
+///     typealias Output = Receipt
+/// }
 ///
-///     func activate(withGuaranteedInput cart: Cart) {
+/// final class CheckoutBoard: Board, TypedBoard {
+///     typealias IO = CheckoutIO
+///
+///     func activate(with cart: IO.Input) {
 ///         let screen = CheckoutViewController(cart: cart)
 ///         screen.onPaid = { [weak self] receipt in self?.sendOutput(receipt) }
 ///         rootViewController.show(screen)

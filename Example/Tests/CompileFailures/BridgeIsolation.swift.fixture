@@ -1,0 +1,16 @@
+@_spi(BoardyBridge) import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Int; typealias Output = String }
+
+func restricted(_ board: any ActivatableBoard, _ main: Motherboard, _ delivery: BoardDelivery) {
+    board.sendToMotherboard(data: 42) // expected-error {{is inaccessible due to 'internal'}}
+    board.activate(withOption: 42) // expected-error {{is inaccessible due to 'internal'}}
+    main.activateBoard(identifier: "raw", withOption: 42) // expected-error {{is inaccessible due to 'internal'}}
+    _ = delivery.value // expected-error {{has no member 'value'}}
+    _ = BoardPort<Service0IO>("raw") // expected-error {{initializer is inaccessible due to '@_spi'}}
+}
+
+func noBridge(_ main: Motherboard, _ board: any ActivatableBoard, _ delivery: BoardDelivery) {
+    _ = MainboardActivation<Int>(destinationID: "fake", mainboard: main) // expected-error {{is inaccessible due to 'package'}}
+    _ = delivery.legacyActivation(for: board) // expected-error {{is inaccessible due to 'package'}}
+}

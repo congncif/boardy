@@ -8,24 +8,27 @@
 
 import Boardy
 import Foundation
-import SiFUtilities
 import UIKit
 
-@UIApplicationMain
-class AppDelegate: UIResponder, UIApplicationDelegate {
-    var window: UIWindow?
-
-    func application(_: UIApplication, willFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
-        true
-    }
-
+@main
+final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_: UIApplication, didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        UIViewController.swizzling()
-        launchPlugins()
         return true
     }
+}
 
-    func application(_: UIApplication, open url: URL, options _: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        !PluginLauncher.shared.open(url: url).isEmpty
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+    var window: UIWindow?
+
+    func scene(_ scene: UIScene, willConnectTo _: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        guard let window else { preconditionFailure("Main.storyboard chưa tạo UIWindow") }
+        launchPlugins(in: window)
+        self.scene(scene, openURLContexts: connectionOptions.urlContexts)
+    }
+
+    func scene(_: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+        for context in contexts {
+            _ = PluginLauncher.shared.open(url: context.url)
+        }
     }
 }

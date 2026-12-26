@@ -24,7 +24,7 @@ public protocol IDMatchBoardFlow: BoardFlow {
 
 public extension IDMatchBoardFlow {
     func match(with output: BoardOutputModel) -> Bool {
-        matchedBoardIDs.contains { $0 == output.identifier }
+        matchedBoardIDs.contains { $0.matches(output) }
     }
 }
 

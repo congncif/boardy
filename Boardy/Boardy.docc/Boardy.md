@@ -1,100 +1,70 @@
 # ``Boardy``
 
-Compose an iOS app out of small, replaceable units of flow.
+Coordinate workflows across iOS modules using typed contracts.
 
 ## Overview
 
-Boardy separates *what happens next* from *what a screen does*. A ``Board`` is one step — show a
-screen, run a task, make a decision — and it never names the step that follows it. A
-``Motherboard`` holds a set of boards and the flows between them, and decides the routing.
+A ``Board`` performs a step and emits a result. A ``Motherboard`` manages boards and connects their flows. Each feature declares a ``BoardPort`` with four channel types. Clients call through ``PortIO``. The registry resolves ``BoardID`` values at runtime.
 
-That split is the whole idea. A board can be moved, reused or replaced without touching the boards
-around it, because none of them refer to each other.
+This client receives a registered port and subscribes before activation.
 
 ```swift
-final class CheckoutBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
-    typealias InputType = Cart
-    typealias OutputType = Receipt
+import Boardy
 
-    func activate(withGuaranteedInput cart: Cart) {
-        let screen = CheckoutViewController(cart: cart)
-        screen.onPaid = { [weak self] receipt in self?.sendOutput(receipt) }
-        rootViewController.show(screen, sender: nil)
-    }
+func format<IO: BoardIO>(_ main: any FlowMotherboard, port: BoardPort<IO>) where IO.Input == Int, IO.Output == String {
+    let io = main.io(port)
+    io.flow.handle { print($0) }
+    io.activation.activate(with: 42)
 }
-
-let motherboard = Motherboard(boardProducer: producer)
-motherboard.registerFlowSteps(.cart ->> .checkout ->> .receipt)
-motherboard.putIntoContext(window)
 ```
 
-Business logic does not belong in a board. Build a controller — MVC, VIP, Clean, whatever the team
-uses — and let the board wire it up. The board is glue.
-
-## What to know before writing one
-
-**Boards are meant to be stateless.** A board is produced when its identifier is first activated
-and released when it completes. Keeping state across activations means owning the lifecycle
-yourself, and it stops the board being safely reusable.
-
-**Everything is addressed by ``BoardID``.** Declare identifiers once as constants; a typo produces
-a ``NoBoard`` placeholder rather than a compile error.
-
-**Threading is caller-controlled.** The framework adds no queue hops. Installing boards and
-registering flows must happen on the main thread — DEBUG builds assert it — but a board's *output*
-may arrive on whatever executor its work finished on, and that is a supported contract, not an
-accident.
+Retain the Motherboard for the lifetime of the flow. Change board and flow collections on the main thread. Output can arrive on the executor that completed the work. Move UIKit updates to the main thread.
 
 ## Topics
 
-### The two core types
+### Contracts and channels
+
+- ``BoardPort``
+- ``BoardIO``
+- ``TypedBoard``
+- ``PortIO``
+- ``PortDestination``
+- ``GuaranteedBoard``
+- ``GuaranteedOutputSendingBoard``
+- ``GuaranteedCommandBoard``
+- ``GuaranteedActionSendingBoard``
+
+### Orchestration and lifetime
 
 - ``Board``
 - ``Motherboard``
 - ``BoardID``
-
-### Declaring what a board accepts and emits
-
-- ``GuaranteedBoard``
-- ``DedicatedBoard``
-- ``GuaranteedOutputSendingBoard``
-- ``ActivatableBoard``
-
-### Connecting boards
-
 - ``FlowManageable``
-- ``BoardFlow``
+- ``PortFlow``
+- ``BoardPortChain``
 - ``Bus``
 - ``BusCable``
+- ``ModernContinuableBoard``
+- ``ContinuableBoard``
+- ``ContinuousBoard``
 
-### Creating boards on demand
+### Board creation and module assembly
 
 - ``BoardProducer``
 - ``BoardContainer``
 - ``BoardDynamicProducer``
 - ``BoardRegistration``
 - ``NoBoard``
+- ``TypedModuleBuilderPlugin``
+- ``PluginLauncher``
+- ``LauncherPlugin``
+- ``ServiceMap``
 
-### Work that is not a screen
+### Tasks and activation checks
 
 - ``TaskBoard``
 - ``ResultTaskBoard``
 - ``BlockTaskBoard``
 - ``BarrierBoard``
-
-### Gating an activation
-
 - ``ActivationBarrier``
 - ``GatewayBarrierRegistration``
-
-### Nesting a sub-flow
-
-- ``ModernContinuableBoard``
-- ``ContinuableBoard``
-- ``ContinuousBoard``
-
-### Assembling an app from modules
-
-- ``PluginLauncher``
-- ``LauncherPlugin``
-- ``ServiceMap``

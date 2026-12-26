@@ -26,7 +26,8 @@ public final class NoBoard: Board, ActivatableBoard {
         super.init(identifier: identifier)
     }
 
-    public func activate(withOption option: Any?) {
+    public func receiveActivation(_ delivery: BoardDelivery) {
+        guard let option = delivery.take(self, .activation) else { return }
         let msg = message ?? "Board with identifier \(identifier) was not registered yet!!!"
         let title = "Feature Not Found"
         let alert = UIAlertController(title: title, message: msg, preferredStyle: .alert)

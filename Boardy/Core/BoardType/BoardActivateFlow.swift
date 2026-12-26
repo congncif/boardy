@@ -68,19 +68,19 @@ public struct BoardActivateFlow: BoardFlow {
     }
 
     public init(identifier: String = UUID().uuidString, matchedIdentifiers: [FlowStepID], outputNextHandler: @escaping (BoardOutputModel) -> Void) {
-        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains($0.identifier) }, outputNextHandler: outputNextHandler)
+        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains(where: $0.matchesRoute) }, outputNextHandler: outputNextHandler)
     }
 
     public init(identifier: String = UUID().uuidString, matchedIdentifiers: [FlowStepID], nextHandler: @escaping (Any?) -> Void) {
-        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains($0.identifier) }, nextHandler: nextHandler)
+        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains(where: $0.matchesRoute) }, nextHandler: nextHandler)
     }
 
     public init<Output>(identifier: String = UUID().uuidString, matchedIdentifiers: [FlowStepID], dedicatedNextHandler: @escaping (Output?) -> Void) {
-        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains($0.identifier) }, dedicatedNextHandler: dedicatedNextHandler)
+        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains(where: $0.matchesRoute) }, dedicatedNextHandler: dedicatedNextHandler)
     }
 
     public init<Output>(identifier: String = UUID().uuidString, matchedIdentifiers: [FlowStepID], guaranteedNextHandler: @escaping (Output) -> Void) {
-        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains($0.identifier) }, guaranteedNextHandler: guaranteedNextHandler)
+        self.init(identifier: identifier, matcher: { matchedIdentifiers.contains(where: $0.matchesRoute) }, guaranteedNextHandler: guaranteedNextHandler)
     }
 
     public func match(with output: BoardOutputModel) -> Bool {

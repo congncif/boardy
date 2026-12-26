@@ -5,9 +5,18 @@ This directory holds the immutable textual baselines used to verify source compa
 
 | Artifact | Role | SHA-256 |
 |---|---|---|
-| `Boardy-1.62.0.swiftinterface` | **Active baseline.** Every candidate is verified against it. | `37c9a630b003e60c3e854726fb87d92022670b1e8a1cb2d41cb7d398b8c4ac91` |
+| `Boardy-2.0.0.swiftinterface` | Unreleased 2.0 baseline after RFC 003. | `a04650f27fdcea4e8ed39b71993874cf0790644e7ebd115561057bee697c163e` |
+| `Boardy-1.62.0.swiftinterface` | 1.x baseline. | `37c9a630b003e60c3e854726fb87d92022670b1e8a1cb2d41cb7d398b8c4ac91` |
 | `Boardy-1.61.0.swiftinterface` | Previous released line; retained as the release record. | `21ff72a7fd1c4eb0062aac23c0d4d9748c37a9b39fe1e5abbd64e4dc6d9ee85a` |
 | `Boardy-1.60.1.swiftinterface` | Retained for provenance and for re-running the 1.60.1 → 1.61.0 comparison. | `a29d4bb97a6214d477c3fa739366616d911393a2d557c5d4d62c69c834454bb9` |
+
+## Baseline 2.0.0
+
+The pre-RFC 003 draft had SHA-256 `40486865aad27cf033dfc8c9d880dfd6202e387b67670b32451e023fac028576`. The approved major redesign changes the port, destination, channel, registration, chain and ComponentKit generics. The comparison identified 23 removals, including the structural port alias, old channel aliases, adapter initializers and raw BlockTaskBoard input adapters. Three new mandatory requirements affect custom producers, motherboards and flow managers. See [RFC 003](../architecture/rfcs/003-typed-board.md) for migration. The 1.x records are unchanged.
+
+Captured with Xcode 27.3, Swift 6.4.4, arm64 Simulator, Debug and library evolution. The host required deployment target 15.0. At capture time the podspec declared iOS 14. The 2.0 candidate now declares iOS 15.
+
+For older tools, normalize Swift 6.4 identifiers by replacing `.Module::Member` with `.Member`, `Module::Type` with `Module.Type` and `-language-mode 5` with `-swift-version 5`. Omit the build-only `-package-name BoardyRuntime` flag from the public baseline. Both graphs were regenerated and `verify-public-api.sh` ran against the original interface. This baseline covers Boardy only. A compatibility client verifies BoardyLegacy separately.
 
 ## Why 1.63.0 and 1.63.1 have no file here
 

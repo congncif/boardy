@@ -1,0 +1,8 @@
+@_spi(BoardPortDeclaration) import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Int; typealias Output = String }
+
+func misuse(_ main: any FlowMotherboard) {
+    let port = BoardPort<Service0IO>("fixture")
+    main.io(port).activation.activate(with: "bad") // expected-error {{cannot convert value of type 'String'}}
+}

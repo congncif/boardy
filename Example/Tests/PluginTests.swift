@@ -1,15 +1,8 @@
-//
-//  PluginTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 10/1/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import XCTest
 
-private final class PluginLifetimeBoard: Board, ActivatableBoard {
+private final class PluginLifetimeBoard: Board, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 
@@ -43,16 +36,8 @@ private final class ModuleBuilderPluginSpy: ModuleBuilderPlugin {
     }
 }
 
-class PluginTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testClassBuilderPluginIsRetainedForLazyFactoryLifetime() {
+final class PluginTests: XCTestCase {
+    func testClassBuilderPluginIsRetainedForLazyFactoryLifetime() throws {
         var producer: BoardProducer? = BoardProducer()
         var component: PluginLifetimeComponent? = producer.map {
             PluginLifetimeComponent(producer: $0.boxed)
@@ -60,7 +45,7 @@ class PluginTests: XCTestCase {
         var plugin: ModuleBuilderPluginSpy? = ModuleBuilderPluginSpy()
         weak var retainedPlugin = plugin
 
-        plugin?.apply(for: component!)
+        plugin?.apply(for: try XCTUnwrap(component))
         plugin = nil
 
         XCTAssertNotNil(retainedPlugin)

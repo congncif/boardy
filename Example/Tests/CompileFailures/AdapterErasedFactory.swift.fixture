@@ -1,0 +1,9 @@
+@_spi(BoardPortDeclaration) import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Int; typealias Output = String }
+
+func invalid(_ factory: @escaping (BoardID) -> any ActivatableBoard) {
+    let port = BoardPort<Service0IO>("fixture")
+    _ = BoardRegistration(port: port, constructor: factory) // expected-error {{type 'any ActivatableBoard' cannot conform to 'TypedBoard'}} expected-note {{only concrete types}} expected-note {{required by initializer}}
+    _ = TypedModuleBuilderPlugin(port: port) { id, _, _ in factory(id) } // expected-error {{type 'any ActivatableBoard' cannot conform to 'TypedBoard'}} expected-note {{only concrete types}} expected-note {{required by initializer}}
+}

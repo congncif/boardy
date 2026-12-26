@@ -1,12 +1,5 @@
-//
-//  ComposableTests.swift
-//  Boardy_Tests
-//
-//  Covers Boardy/Composable, which had no test at all: the subsystem is excluded from the
-//  CocoaPods `Default` subspec's own tests and was never exercised from the example app.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import UIComposable
 import UIKit
 import XCTest
@@ -32,14 +25,14 @@ private final class SpyComposableInterfaceObject: ComposableInterface, AnyObject
     }
 }
 
-private final class ComposingBoard: Board, ActivatableBoard {
+private final class ComposingBoard: Board, LegacyActivatableBoard {
     func activate(withOption option: Any?) {
         guard let action = option as? UIElementAction else { return }
         putToComposer(elementAction: action)
     }
 }
 
-private final class PlainBoard: Board, ActivatableBoard {
+private final class PlainBoard: Board, LegacyActivatableBoard {
     private(set) var activationCount = 0
     func activate(withOption _: Any?) { activationCount += 1 }
 }
@@ -53,7 +46,7 @@ private final class SpyAttachableInterface: UIViewController, ComposableInterfac
     }
 }
 
-private final class HostBoard: ModernContinuableBoard, ActivatableBoard {
+private final class HostBoard: ModernContinuableBoard, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 

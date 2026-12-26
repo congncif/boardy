@@ -10,12 +10,11 @@ import UIKit
 
 /// A board that can be started with an untyped option.
 ///
-/// This is the raw activation surface the motherboard calls. Adopt ``GuaranteedBoard`` or
-/// ``DedicatedBoard`` instead so the option is converted to a declared type for you; conform here
-/// directly only for boards that genuinely take anything.
+/// The motherboard delivers activation to this boundary. Use ``TypedBoard`` for a port.
+/// ID-only boards can still adopt ``GuaranteedBoard`` or ``DedicatedBoard``.
 public protocol ActivatableBoard: IdentifiableBoard, OriginalBoard, BoardRegistrationsConvertible {
-    func activationBarrier(withOption option: Any?) -> ActivationBarrier?
-    func activate(withOption option: Any?)
+    @_spi(BoardyBridge) func activationBarrier(withOption option: Any?) -> ActivationBarrier?
+    func receiveActivation(_ delivery: BoardDelivery)
     func shouldBypassGatewayBarrier() -> Bool
 }
 
@@ -30,7 +29,11 @@ public extension ActivatableBoard {
 }
 
 public extension ActivatableBoard {
-    func activate() {
+    internal func activate(withOption option: Any?) {
+        receiveActivation(BoardDelivery(value: option, recipient: self, channel: .activation))
+    }
+
+    internal func activate() {
         activate(withOption: nil)
     }
 
@@ -51,11 +54,12 @@ public typealias NormalBoard = ActivatableBoard & InstallableBoard
 /// current motherboard; ``ActivationBarrierOption`` decides whether repeated activations share one
 /// gate or each get their own.
 public struct ActivationBarrier {
-    public let identifier: BoardID
+    let identifier: BoardID
     public let scope: ActivationBarrierScope
     public let option: ActivationBarrierOption
 
     private let unidentifiedIdentifier: BoardID?
+    private let uniqueToken: BarrierValueToken?
 
     init(
         identifier: BoardID,
@@ -65,6 +69,11 @@ public struct ActivationBarrier {
         self.identifier = identifier
         self.scope = scope
         self.option = option
+        if case let .unique(value) = option {
+            uniqueToken = BarrierValueToken.resolve(value)
+        } else {
+            uniqueToken = nil
+        }
 
         if case let .unidentified(value) = option,
            value != nil,
@@ -97,7 +106,7 @@ public enum ActivationBarrierOption {
     /// Activation Barrier without input. This is default value.
     case void
 
-    /// Activation Barrier is unique with the hashed input. Will create a new barrier if the hash value changes.
+    /// Reuse a barrier only for equal inputs, including when different inputs have the same hash.
     case unique(AnyHashable)
 
     /// Activation Barrier is always created with any input. When the input is `nil`, this option works similarly to `.none` option.
@@ -127,12 +136,16 @@ public extension ActivationBarrier {
     var barrierIdentifier: BoardID {
         var privateID = identifier.appending("___PRIVATE_BARRIER___")
 
+        if let contract = identifier.contract { privateID = privateID.appending(String(describing: ObjectIdentifier(contract))) }
+
         switch option {
         case .void:
             break
-        case let .unique(value):
-            let optionValue = String(value.hashValue)
-            privateID = privateID.appending(optionValue)
+        case .unique:
+            if let uniqueToken {
+                privateID = privateID.appending(uniqueToken.suffix)
+                privateID.barrierToken = uniqueToken
+            }
         case let .unidentified(value):
             if value == nil {
                 privateID = privateID.appending("none")
@@ -144,5 +157,62 @@ public extension ActivationBarrier {
         }
 
         return privateID
+    }
+}
+
+/// Hashable values need not have unique hashes. Keep the identifier stable
+/// across equivalent live barriers without retaining arbitrary inputs forever.
+final class BarrierValueToken {
+    let suffix = UUID().uuidString
+    private let value: AnyHashable
+    private init(_ value: AnyHashable) { self.value = value }
+
+    private struct Reference {
+        weak var token: BarrierValueToken?
+    }
+
+    private struct CachedBoard {
+        weak var board: ActivatableBarrierBoard?
+    }
+
+    private let boards = Locked<[String: CachedBoard]>([:])
+
+    func sharedBoard(for id: BoardID, make: () -> ActivatableBarrierBoard) -> ActivatableBarrierBoard {
+        let candidate = make()
+        return boards.withLock { entries in
+            if let existing = entries[id.rawValue]?.board { return existing }
+            entries[id.rawValue] = CachedBoard(board: candidate)
+            return candidate
+        }
+    }
+
+    private struct Tokens {
+        var buckets = [Int: [Reference]]()
+        var insertions = 0
+    }
+
+    private static let tokens = Locked(Tokens())
+
+    static func resolve(_ value: AnyHashable) -> BarrierValueToken {
+        let hash = value.hashValue
+        // Run client equality outside the lock. Retry if another caller
+        // inserted a token between taking the snapshot and publishing ours.
+        while true {
+            let live = tokens.withLock { $0.buckets[hash]?.compactMap(\.token) ?? [] }
+            if let token = live.first(where: { $0.value == value }) { return token }
+            let candidate = BarrierValueToken(value)
+            let inserted = tokens.withLock { table -> Bool in
+                let current = table.buckets[hash]?.compactMap(\.token) ?? []
+                guard current.count == live.count else { return false }
+                table.insertions += 1
+                if table.insertions == 128 {
+                    table.buckets = table.buckets.filter { $0.value.contains { $0.token != nil } }
+                    table.insertions = 0
+                }
+                table.buckets[hash] = (live + [candidate]).map { Reference(token: $0) }
+                return true
+            }
+            if inserted { return candidate }
+        }
     }
 }

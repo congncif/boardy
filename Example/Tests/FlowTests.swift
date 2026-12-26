@@ -1,221 +1,161 @@
-import Boardy
-#if canImport(CwlPreconditionTesting)
-    import CwlPreconditionTesting
-#endif
+@_spi(BoardPortDeclaration) import Boardy
+import BoardyLegacy
 import XCTest
 
+private enum LineIO: BoardIO {
+    typealias Input = String
+    typealias Output = String
+    enum Action: BoardFlowAction { case submitted }
+}
+
+private final class LineBoard: Board, TypedBoard {
+    typealias IO = LineIO
+
+    func activate(with input: String) {
+        sendOutput(input)
+    }
+}
+
 final class FlowTests: XCTestCase {
-    private let testId: BoardID = "test"
-    private let testId2: BoardID = "test2"
-    private let testId3: BoardID = "test3"
+    private let source = BoardPort<LineIO>("line.source")
+    private let destination = BoardPort<LineIO>("line.destination")
 
-    private var testBoard: TestBoard!
-    private var motherboard: FlowMotherboard!
-
-    override func setUp() {
-        super.setUp()
-
-        testBoard = TestBoard(identifier: testId)
-        motherboard = Motherboard(boards: [testBoard])
-    }
-
-    override func tearDown() {
-        super.tearDown()
-        motherboard.resetFlows()
-    }
-
-    func test_chainFlow() {
-        var intResult: (FlowTests, Int)?
-        var stringResult: (FlowTests, String)?
-        var voidResult: (FlowTests, Any?)?
-
-        motherboard.registerChainFlow(matchedIdentifiers: [testId], target: self)
-            .handle(outputType: Int.self) {
-                intResult = ($0, $1)
-            }
-            .handle(outputType: String.self) {
-                stringResult = ($0, $1)
-            }
-            .eventuallyHandle {
-                voidResult = ($0, $1)
+    func testLegacyChainFallsBackForUnhandledValues() {
+        let board = SyncEmittingBoard<Any>(identifier: "legacy")
+        let main = Motherboard(boards: [board])
+        var events = [String]()
+        main.registerChainFlow(matchedIdentifiers: [board.identifier], target: self)
+            .handle(outputType: Int.self) { _, value in events.append("number: \(value)") }
+            .handle(outputType: String.self) { _, value in events.append("text: \(value)") }
+            .eventuallyHandle { _, value in
+                XCTAssertEqual(value as? Bool, false)
+                events.append("fallback")
             }
 
-        testBoard.sendToMotherboard(data: 11)
-        XCTAssertEqual(intResult?.0, self)
-        XCTAssertEqual(intResult?.1, 11)
+        board.sendOutput(11)
+        board.sendOutput("hello")
+        board.sendOutput(false)
 
-        testBoard.sendToMotherboard(data: "text")
-        XCTAssertEqual(stringResult?.0, self)
-        XCTAssertEqual(stringResult?.1, "text")
-
-        testBoard.sendToMotherboard()
-        XCTAssertEqual(voidResult?.0, self)
-        XCTAssertNil(voidResult?.1)
+        XCTAssertEqual(events, ["number: 11", "text: hello", "fallback"])
     }
 
-    func test_guaranteedFlow() throws {
-        var result: (FlowTests, String)?
-
-        motherboard.registerGuaranteedFlow(matchedIdentifiers: [testId], target: self, uniqueOutputType: String.self) {
-            result = ($0, $1)
+    func testGuaranteedFlowDeliversTheValueToTheRegisteredTarget() {
+        let board = SyncEmittingBoard<String>(identifier: "legacy")
+        let main = Motherboard(boards: [board])
+        var results = [String]()
+        main.registerGuaranteedFlow(matchedIdentifiers: [board.identifier], target: self,
+                                    uniqueOutputType: String.self) { target, value in
+            XCTAssertTrue(target === self)
+            results.append(value)
         }
-
-        testBoard.sendToMotherboard(data: "text")
-
-        let validResult = try XCTUnwrap(result)
-        XCTAssertEqual(validResult.0, self)
-        XCTAssertEqual(validResult.1, "text")
-
-        #if canImport(CwlPreconditionTesting)
-            var assertionCalled = false
-            var assertionPassed = false
-
-            let exceptionGuard: CwlPreconditionTesting.BadInstructionException? = CwlPreconditionTesting.catchBadInstruction { [unowned self] in
-                assertionCalled = true
-
-                self.testBoard.sendToMotherboard()
-
-                assertionPassed = true
-            }
-
-            XCTAssertNotNil(exceptionGuard)
-            XCTAssertTrue(assertionCalled)
-            XCTAssertFalse(assertionPassed)
-        #else
-            throw XCTSkip("CwlPreconditionTesting is only available in the CocoaPods/Xcode test host")
-        #endif
+        board.sendOutput("text")
+        XCTAssertEqual(results, ["text"])
     }
 
-    func test_completeFlow() {
-        XCTAssertEqual(motherboard.boards.count, 1)
-        testBoard.complete(true)
-        XCTAssertEqual(motherboard.boards.count, 0)
-    }
-
-    func test_flowSteps() {
-        let testBoard2 = Test2Board(identifier: testId2)
-        let testBoard3 = Test3Board(identifier: testId3)
-
-        motherboard.addBoard(testBoard2)
-        motherboard.addBoard(testBoard3)
-
-        XCTAssertEqual(motherboard.boards.count, 3)
-
-        let beforeFlowsNumber = motherboard.flows.count
-        motherboard.registerFlowSteps(testId ->> testId2 ->> testId3)
-        XCTAssertEqual(motherboard.flows.count, beforeFlowsNumber + 2)
-
-        testBoard.activate(withOption: nil)
-        XCTAssertEqual(testBoard3.activatedCount, 1)
-    }
-
-    func test_ioFlowHandling() {
-        let expectedValue = "OUTPUT"
-        let outBoard = OutputBoard(identifier: "out-test", result: expectedValue)
-        motherboard.addBoard(outBoard)
-
-        let expectation = expectation(description: "flow-test-expectation")
-        var result: String?
-
-        motherboard.matchedFlow("out-test").handle { output in
-            result = output as? String
-            expectation.fulfill()
+    func testCompletionReleasesTheInstalledInstance() {
+        let main = Motherboard()
+        weak var installed: LineBoard?
+        do {
+            let board = source.makeBoard { LineBoard(identifier: $0) }
+            installed = board
+            main.addBoard(board)
         }
-
-        motherboard.activation("out-test").activate(with: "Input" as Any)
-
-        waitForExpectations(timeout: hangGuardTimeout, handler: nil)
-
-        XCTAssertEqual(result, expectedValue)
+        XCTAssertNotNil(installed)
+        PortDestination(port: source, mainboard: main).completer.complete()
+        XCTAssertNil(installed)
     }
 
-    func test_ioFlowNextActivation() {
-        let value = "VALUE"
-        let outBoard = OutputBoard(identifier: "out-board", result: value)
-        let inBoard = InBoard(identifier: "in-board")
-
-        motherboard.addBoard(outBoard)
-        motherboard.addBoard(inBoard)
-
-        XCTAssertEqual(motherboard.boards.count, 3)
-
-        let expectation = expectation(description: "flow-test-expectation")
-        var result: String?
-
-        motherboard.matchedFlow("out-board", with: String.self).activate(motherboard.activation("in-board", with: String.self))
-
-        motherboard.matchedFlow("in-board", with: String.self).handle { output in
-            result = output
-            expectation.fulfill()
+    func testChainForwardsTheValueToTheFinalBoard() {
+        let end = BoardPort<LineIO>("line.end")
+        let producer = BoardProducer()
+        for port in [source, destination, end] {
+            producer.registerBoard(port: port) { LineBoard(identifier: $0) }
         }
-
-        motherboard.activation("out-board").activate()
-
-        waitForExpectations(timeout: hangGuardTimeout, handler: nil)
-
-        XCTAssertEqual(result, value)
+        let main = Motherboard(boardProducer: producer)
+        var results = [String]()
+        main.registerFlowSteps(source ->> destination ->> end)
+        main.io(end).flow.handle { results.append($0) }
+        main.io(source).activation.activate(with: "message")
+        XCTAssertEqual(results, ["message"])
     }
 
-    func test_ioCompletionFlow() {
-        let boardID: BoardID = "completion-board"
-        let board = CompletionBoard(identifier: boardID)
-
-        let otherBoard = InBoard(identifier: "other-board")
-        motherboard.addBoard(board)
-
-        let expectation = expectation(description: "test-expectation")
-        var result: String?
-
-        motherboard.matchedFlow(boardID, with: String.self).handle { value in
-            result = value
-        }
-
-        motherboard.completionFlow(boardID).handle { _ in
-            expectation.fulfill()
-        }
-
-        otherBoard.complete(true)
-        motherboard.activation(boardID, with: String.self).activate(with: "VALUE")
-
-        waitForExpectations(timeout: hangGuardTimeout, handler: nil)
-
-        XCTAssertEqual(result, "VALUE")
+    func testBindingForwardsEachOutputToTheBusOnce() {
+        let main = Motherboard(boards: [source.makeBoard { LineBoard(identifier: $0) }])
+        let bus = Bus<String>()
+        var values = [String]()
+        bus.connect(BusCable { values.append($0) })
+        main.io(source).flow.bind(to: bus)
+        for value in ["one", "two"] { main.io(source).activation.activate(with: value) }
+        XCTAssertEqual(values, ["one", "two"])
     }
 
-    func test_ioActionFlow() {
-        let id: BoardID = "sut"
-        let sutBoard = SutBoard(identifier: id)
-        motherboard.addBoard(sutBoard)
-
-        let expectation = expectation(description: "test-expectation")
-        var result: Action?
-
-        motherboard.actionFlow(id, with: Action.self).handle { action in
-            result = action
-            expectation.fulfill()
+    func testConditionalForwardingCreatesTheDestinationOnlyForAcceptedValues() {
+        let producer = BoardProducer()
+        var creations = 0
+        producer.registerBoard(port: source) { LineBoard(identifier: $0) }
+        producer.registerBoard(port: destination) { id in
+            creations += 1
+            return LineBoard(identifier: id)
         }
+        let main = Motherboard(boardProducer: producer)
+        var results = [String]()
+        main.io(source).flow.activate(main.io(destination).activation, where: { !$0.isEmpty })
+        main.io(destination).flow.handle { results.append($0) }
 
-        sutBoard.sendFlowAction(Action.ok)
-        waitForExpectations(timeout: hangGuardTimeout, handler: nil)
-        XCTAssertEqual(result, Action.ok)
+        main.io(source).activation.activate(with: "")
+        XCTAssertEqual(creations, 0)
+        main.io(source).activation.activate(with: "accepted")
+        XCTAssertEqual(creations, 1)
+        XCTAssertEqual(results, ["accepted"])
     }
 
-    // MARK: - Bus re-entrancy
+    func testCompletionFollowsOutputAndIgnoresOtherAddresses() {
+        let first = source.makeBoard { LineBoard(identifier: $0) }
+        let second = destination.makeBoard { LineBoard(identifier: $0) }
+        let main = Motherboard(boards: [first, second])
+        let route = PortDestination(port: source, mainboard: main)
+        var events = [String]()
+        route.flow.handle { events.append($0) }
+        route.completion.handle { events.append($0 ? "done" : "cancelled") }
 
-    /// `transport` iterated the stored cable array directly while `connect` appended to it, so a
-    /// handler that connected to the same bus tripped Swift's exclusivity check:
-    /// "Simultaneous accesses to ..., but modification requires exclusive access".
-    ///
-    /// Fanning out to a newly connected target from inside a handler is an ordinary thing to do,
-    /// and `Bus` is fully public.
+        second.complete()
+        route.activation.activate(with: "value")
+        first.complete(false)
+        first.complete()
+        XCTAssertEqual(events, ["value", "cancelled"])
+    }
+
+    func testActionIsDeliveredOnlyToItsSourceObservers() {
+        let first = source.makeBoard { LineBoard(identifier: $0) }
+        let second = destination.makeBoard { LineBoard(identifier: $0) }
+        let main = Motherboard(boards: [first, second])
+        var actions = [LineIO.Action]()
+        main.io(source).actionFlow.handle { actions.append($0) }
+
+        second.broadcastAction(.submitted)
+        first.broadcastAction(.submitted)
+        XCTAssertEqual(actions, [.submitted])
+    }
+
+    func testDestinationDoesNotRetainItsMotherboard() {
+        var owner: Motherboard? = Motherboard()
+        weak var reference = owner
+        let route = owner?.io(source)
+        owner = nil
+        XCTAssertNil(reference)
+        route?.activation.activate(with: "detached")
+    }
+}
+
+final class BusTests: XCTestCase {
     func testBusHandlerCanConnectToTheSameBus() {
         let bus = Bus<String>()
         var received: [String] = []
 
-        bus.connect(BusCable<String> { value in
+        bus.connect(BusCable<String> { [weak bus] value in
             received.append("first:\(value)")
             if value == "one" {
-                bus.connect(BusCable<String> { later in
+                bus?.connect(BusCable<String> { later in
                     received.append("second:\(later)")
                 })
             }
@@ -251,10 +191,10 @@ final class FlowTests: XCTestCase {
         let bus = Bus<String>()
         var received: [String] = []
 
-        bus.connect(BusCable<String> { value in
+        bus.connect(BusCable<String> { [weak bus] value in
             received.append(value)
             if value == "outer" {
-                bus.transport(input: "inner")
+                bus?.transport(input: "inner")
             }
         })
 
@@ -264,66 +204,62 @@ final class FlowTests: XCTestCase {
     }
 }
 
-private final class TestBoard: Board, ActivatableBoard {
-    func activate(withOption _: Any?) {
-        sendToMotherboard()
-    }
+private final class EventRecorder {
+    var values = [String]()
 }
 
-private final class Test2Board: Board, ActivatableBoard {
-    func activate(withOption _: Any?) {
-        sendToMotherboard()
-    }
-}
+final class ChainDataHandlerTests: XCTestCase {
+    func testFirstMatchWinsAndUnhandledDataFallsBack() {
+        let target = EventRecorder()
+        let handlers = ChainDataHandler(target)
+            .with(dataType: Int.self) { $0.values.append(String($1)) }
+            .with(dataType: Int.self) { _, _ in XCTFail("Second handler matched") }
+            .with(dataType: String.self) { $0.values.append($1) }
+            .fallback { recorder, value in
+                XCTAssertNil(value)
+                recorder.values.append("empty")
+            }
 
-private final class Test3Board: Board, ActivatableBoard {
-    var activatedCount: Int = 0
-    func activate(withOption _: Any?) {
-        activatedCount += 1
-    }
-}
-
-private final class OutputBoard: Board, ActivatableBoard {
-    let result: String?
-
-    init(identifier: BoardID, result: String?) {
-        self.result = result
-        super.init(identifier: identifier)
+        handlers.handle(data: 7)
+        handlers.handle(data: "ready")
+        handlers.handle(data: nil)
+        XCTAssertEqual(target.values, ["7", "ready", "empty"])
     }
 
-    func activate(withOption _: Any?) {
-        DispatchQueue.global().async { [weak self] in
-            self?.sendToMotherboard(data: self?.result)
+    func testReleasedTargetReceivesNeitherMatchesNorFallbacks() {
+        let handlers: ChainDataHandler<EventRecorder>
+        do {
+            let target = EventRecorder()
+            handlers = ChainDataHandler(target)
+                .with(dataType: String.self) { _, _ in XCTFail("Released target") }
+                .fallback { _, _ in XCTFail("Released target") }
+            XCTAssertTrue(handlers.target === target)
         }
+        XCTAssertNil(handlers.target)
+        handlers.handle(data: "late")
+        handlers.handle(data: nil)
     }
 }
 
-private final class InBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
-    typealias InputType = String
-    typealias OutputType = String
-
-    func activate(withGuaranteedInput input: String) {
-        sendOutput(input)
-    }
-}
-
-private final class CompletionBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
-    typealias InputType = String
-    typealias OutputType = String
-
-    func activate(withGuaranteedInput input: String) {
-        DispatchQueue.main.async { [weak self] in
-            self?.sendOutput(input)
-            self?.complete(true)
+extension BusTests {
+    func testVoidSignalStopsReachingAReleasedTarget() {
+        let bus = Bus<Void>()
+        var calls = 0
+        do {
+            let target = EventRecorder()
+            bus.connect(target: target) { _ in calls += 1 }
+            withExtendedLifetime(target) { bus.transport() }
         }
+        bus.transport()
+        XCTAssertEqual(calls, 1)
     }
-}
 
-private class SutBoard: Board, ActivatableBoard {
-    func activate(withOption _: Any?) {}
-}
-
-private enum Action: BoardFlowAction, Equatable {
-    case ok
-    case nope
+    func testNilTransportDeliversOneEvent() {
+        let bus = Bus<Any?>()
+        var values = [Any?]()
+        bus.deliver { values.append($0) }
+        bus.transport()
+        XCTAssertEqual(values.count, 1)
+        XCTAssertTrue(values.allSatisfy { $0 == nil })
+    }
 }

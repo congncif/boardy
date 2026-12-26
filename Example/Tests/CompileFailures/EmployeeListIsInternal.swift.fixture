@@ -1,0 +1,6 @@
+import Boardy
+import EmployeeManagementPlugins
+
+func outside(_ main: any FlowMotherboard) {
+    main.io(.employeeList).activation.activate() // expected-error {{'employeeList' is inaccessible due to 'internal' protection level}}
+}

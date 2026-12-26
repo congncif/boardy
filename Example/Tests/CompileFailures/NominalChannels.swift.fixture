@@ -1,0 +1,13 @@
+import Boardy
+import Authentication
+
+enum OtherIO: BoardIO { typealias Output = User }
+func check(_ main: any FlowMotherboard) {
+    let io = main.io(.login)
+    let _: BoardPort<OtherIO> = BoardPort.login // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}}
+    let _: PortActivation<OtherIO> = io.activation // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}}
+    let _: PortFlow<OtherIO> = io.flow // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}}
+    let _: PortInteraction<OtherIO> = io.interaction // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}}
+    let _: PortActionFlow<OtherIO> = io.actionFlow // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}}
+    io.interaction.send() // expected-error {{no exact matches}}
+}

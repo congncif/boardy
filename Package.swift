@@ -1,11 +1,12 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.4
 import PackageDescription
 
 let package = Package(
     name: "Boardy",
-    platforms: [.iOS(.v14)],
+    platforms: [.iOS(.v15)],
     products: [
         .library(name: "Boardy", targets: ["Boardy"]),
+        .library(name: "BoardyLegacy", targets: ["BoardyLegacy"]),
     ],
     dependencies: [
         .package(
@@ -24,12 +25,13 @@ let package = Package(
             ],
             path: "Boardy"
         ),
+        .target(name: "BoardyLegacy", dependencies: ["Boardy"], path: "BoardyLegacy"),
         .testTarget(
             name: "BoardyTests",
-            dependencies: ["Boardy"],
+            dependencies: ["Boardy", "BoardyLegacy", .product(name: "UIComposableCore", package: "uicomposable")],
             path: "Example/Tests",
-            exclude: ["Info.plist"]
+            exclude: ["Info.plist", "CompileFailures", "ContractFailures"]
         ),
     ],
-    swiftLanguageVersions: [.v5]
+    swiftLanguageModes: [.v5]
 )

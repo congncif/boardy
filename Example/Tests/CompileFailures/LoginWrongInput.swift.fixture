@@ -1,0 +1,6 @@
+import Boardy
+import Authentication
+
+func wrongInput(_ main: any FlowMotherboard) {
+    main.io(.login).activation.activate(with: 42) // expected-error {{cannot convert value of type 'Int'}}
+}

@@ -10,36 +10,6 @@ import Boardy
 import EmployeeManagement
 import Foundation
 
-struct EmployeeManagementModulePlugin: ModuleBuilderPlugin {
-    /// Each service is equivalent to one entry point
-    enum ServiceType {
-        case `default`
-
-        var identifier: BoardID {
-            switch self {
-            case .default:
-                return .pubEmployeeManagement
-            }
-        }
-    }
-
-    func build(with identifier: Boardy.BoardID, sharedComponent _: any Boardy.SharedValueComponent, internalContinuousProducer: any Boardy.ActivatableBoardProducer) -> any Boardy.ActivatableBoard {
-        EmployeeManagementBoardFactory.make(identifier: identifier, producer: internalContinuousProducer)
-    }
-
-    func internalContinuousRegistrations(sharedComponent _: any Boardy.SharedValueComponent, producer: any Boardy.ActivatableBoardProducer) -> [Boardy.BoardRegistration] {
-        BoardRegistration(.modEmployeeList) { identifier in
-            EmployeeListBoard(identifier: identifier, builder: EmployeeListBuilder(), producer: producer)
-        }
-    }
-
-    let service: EmployeeManagementModulePlugin.ServiceType
-
-    var identifier: BoardID {
-        service.identifier
-    }
-}
-
 struct EmployeeManagementURLOpenerPlugin: GuaranteedURLOpenerPlugin {
     typealias Parameter = Void
 
@@ -59,7 +29,13 @@ public struct EmployeeManagementLauncherPlugin: LauncherPlugin {
     public func prepareForLaunching(withOptions _: MainOptions) -> ModuleComponent {
         ModuleComponent(
             modulePlugins: [
-                EmployeeManagementModulePlugin(service: .default),
+                TypedModuleBuilderPlugin(port: .employeeManagement, registrations: { _, local in
+                    BoardRegistration(port: .employeeList) { id in
+                        EmployeeListBoard(identifier: id, builder: EmployeeListBuilder(), producer: local)
+                    }
+                }) { id, _, local in
+                    EmployeeManagementBoardFactory.make(identifier: id, producer: local)
+                },
             ],
             urlOpenerPlugins: [
                 EmployeeManagementURLOpenerPlugin(),

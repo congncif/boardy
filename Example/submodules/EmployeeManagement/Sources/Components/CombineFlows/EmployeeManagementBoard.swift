@@ -11,11 +11,13 @@ import EmployeeManagement
 import Foundation
 
 enum EmployeeManagementBoardFactory {
-    static func make(identifier: BoardID, producer: ActivatableBoardProducer) -> ActivatableBoard {
-        FlowBoard<EmployeeManagementInput, EmployeeManagementOutput, EmployeeManagementCommand, EmployeeManagementAction>(identifier: identifier, producer: producer) { _ in
+    typealias EmployeeManagementFlow = FlowBoard<EmployeeManagementIO>
+
+    static func make(identifier: BoardID, producer: ActivatableBoardProducer) -> EmployeeManagementFlow {
+        EmployeeManagementFlow(identifier: identifier, producer: producer) { _ in
             // <#register flows#>
         } flowActivation: { it, _ in
-            it.motherboard.ioEmployeeList().activation.activate()
+            it.motherboard.io(.employeeList).activation.activate()
         }
     }
 }

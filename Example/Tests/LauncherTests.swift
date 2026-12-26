@@ -1,39 +1,20 @@
-//
-//  LauncherTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 3/10/22.
-//  Copyright © 2022 [iF] Solution. All rights reserved.
-//
-
-@testable import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import XCTest
 
-class SpyBoard: Board, GuaranteedBoard {
-    typealias InputType = String
-
-    func activate(withGuaranteedInput input: String) {
-        sendToMotherboard(data: input)
-    }
+private enum LinkIO: BoardIO {
+    typealias Input = String
+    typealias Output = String
 }
 
-class SpyModulePlugin: ModulePlugin {
-    let identifier: BoardID
+private let link = BoardPort<LinkIO>("link")
 
-    init(identifier: BoardID) {
-        self.identifier = identifier
-    }
-
-    func apply(for main: MainComponent) {
-        main.producer.registerBoard(identifier) { identifier in
-            SpyBoard(identifier: identifier)
-        }
-    }
+private final class LinkBoard: Board, TypedBoard {
+    typealias IO = LinkIO
+    func activate(with input: String) { sendOutput(input) }
 }
 
-class SpyURLOpenerPlugin: GuaranteedURLOpenerPlugin {
-    var scheme: String
-
+private final class LinkOpener: GuaranteedURLOpenerPlugin {
+    let scheme: String
     init(scheme: String) {
         self.scheme = scheme
     }
@@ -51,131 +32,113 @@ class SpyURLOpenerPlugin: GuaranteedURLOpenerPlugin {
     }
 
     func mainboard(_ mainboard: FlowMotherboard, openWith parameter: String) {
-        mainboard.activation("test", with: String.self).activate(with: parameter)
+        mainboard.io(link).activation.activate(with: parameter)
     }
 }
 
-class LauncherTests: XCTestCase {
-    var launcher: PluginLauncher!
+final class LauncherTests: XCTestCase {
+    private var receivedHosts = [String]()
+    private var blockInvocations = 0
 
-    var xValue: String?
-    var zValue: Bool = false
-
-    override func setUpWithError() throws {
-        launcher = PluginLauncher.with(options: .default)
-            .install(plugin: SpyModulePlugin(identifier: "test"))
-            .instantiate { mainboard in
-                mainboard.matchedFlow("test", with: String.self)
-                    .addTarget(self) { target, value in
-                        target.xValue = value
-                    }
+    private lazy var launcher: PluginLauncher = {
+        PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: link) { id, _, _ in LinkBoard(identifier: id) })
+            .instantiate { main in
+                main.io(link).flow.addTarget(self) { target, host in target.receivedHosts.append(host) }
             }
-            .installURLOpenerPlugin(name: "xxx-plugin", condition: { url -> URLOpeningOption<String> in
-                if let host = url.host, url.scheme == "xxx" {
-                    return .yes(host)
-                } else {
-                    return .no
-                }
-            }, handler: { mainboard, param in
-                mainboard.activation("test", with: String.self).activate(with: param)
+            .installURLOpenerPlugin(name: "block", condition: { url -> URLOpeningOption<String> in
+                guard url.scheme == "single", let host = url.host else { return .no }
+                return .yes(host)
+            }, handler: { main, host in
+                main.io(link).activation.activate(with: host)
             })
             .install(urlOpenerPluginsBuilder: {
-                SpyURLOpenerPlugin(scheme: "yyy")
-                SpyURLOpenerPlugin(scheme: "zzz")
+                LinkOpener(scheme: "feature")
+                LinkOpener(scheme: "shared")
             })
-            .installURLOpenerPlugin(name: "zzz-block-plugin", condition: { url in
-                url.scheme == "zzz"
-            }, handler: { [weak self] _ in
-                self?.zValue = true
-            })
+            .installURLOpenerPlugin(name: "shared-block", condition: { $0.scheme == "shared" },
+                                    handler: { [weak self] _ in self?.blockInvocations += 1 })
+    }()
+
+    func testBlockOpenerPassesTheParsedHostToThePort() {
+        XCTAssertEqual(launcher.open(link: "single://orders"), ["block"])
+        XCTAssertEqual(receivedHosts, ["orders"])
     }
 
-    override func tearDownWithError() throws {
-        launcher = nil
+    func testPluginPassesTheParsedHostToThePort() {
+        XCTAssertEqual(launcher.open(link: "feature://profile"), ["feature-plugin"])
+        XCTAssertEqual(receivedHosts, ["profile"])
     }
 
-    func testBlockURLOpenerPlugin() {
-        let matchedCandidates = launcher.open(link: "xxx://localhost")
-        XCTAssertTrue(matchedCandidates.count == 1)
-        XCTAssertEqual(xValue, "localhost")
-        XCTAssertEqual(matchedCandidates.first, "xxx-plugin")
+    func testUnrecognizedSchemeDoesNotActivateAnyService() {
+        XCTAssertTrue(launcher.open(link: "unknown://profile").isEmpty)
+        XCTAssertTrue(receivedHosts.isEmpty)
+        XCTAssertEqual(blockInvocations, 0)
     }
 
-    func testURLOpenerPlugin() {
-        let matchedCandidates = launcher.open(link: "yyy://localhost")
-        XCTAssertTrue(matchedCandidates.count == 1)
-        XCTAssertEqual(xValue, "localhost")
-        XCTAssertEqual(matchedCandidates.first, "yyy-plugin")
+    func testDefaultSelectionCallsEveryMatchingHandlerOnce() {
+        XCTAssertEqual(launcher.open(link: "shared://orders"), ["shared-plugin", "shared-block"])
+        XCTAssertEqual(receivedHosts, ["orders"])
+        XCTAssertEqual(blockInvocations, 1)
     }
 
-    func testMultipleURLOpenerPlugin() {
-        let matchedCandidates = launcher.open(link: "zzz://localhost")
-        XCTAssertTrue(matchedCandidates.count == 2)
-        XCTAssertEqual(xValue, "localhost")
-        XCTAssertTrue(zValue)
-        XCTAssertEqual(matchedCandidates.first, "zzz-plugin")
-        XCTAssertEqual(matchedCandidates.last, "zzz-block-plugin")
-    }
-
-    func testMultipleURLOpenerReturnsAllMatchedCandidatesWhileOnlySelectionExecutes() {
-        var selectedCandidateNames: [String] = []
+    func testCustomSelectionReturnsAllMatchesButExecutesOnlyTheSelection() {
         launcher.setURLOpenerSelectionHandler { _, _, candidates, select in
-            let selectedCandidates = Array(candidates.suffix(1))
-            selectedCandidateNames = selectedCandidates.map(\.name)
-            select(selectedCandidates)
+            select(Array(candidates.suffix(1)))
         }
-
-        let matchedCandidates = launcher.open(link: "zzz://localhost")
-
-        XCTAssertEqual(matchedCandidates, ["zzz-plugin", "zzz-block-plugin"])
-        XCTAssertEqual(selectedCandidateNames, ["zzz-block-plugin"])
-        XCTAssertNil(xValue)
-        XCTAssertTrue(zValue)
+        XCTAssertEqual(launcher.open(link: "shared://orders"), ["shared-plugin", "shared-block"])
+        XCTAssertTrue(receivedHosts.isEmpty)
+        XCTAssertEqual(blockInvocations, 1)
     }
 
-    func testCleanGatewayBarrierExemptCompletesAndAllowsActivation() {
-        let destinationID: BoardID = "gateway-exempt-destination"
-        let exemptLauncher = PluginLauncher.with(options: .default)
-            .install(plugin: SpyModulePlugin(identifier: destinationID))
-            .install(gatewayBarrier: .exempt, for: destinationID)
-            .instantiate { mainboard in
-                mainboard.matchedFlow(destinationID, with: String.self)
-                    .addTarget(self) { target, value in
-                        target.xValue = value
-                    }
+    func testPathParametersOverrideQueryValuesAndForwardToThePort() {
+        var parameters = [String: String]()
+        launcher.installURLOpenerPlugin(name: "order", matchingPath: "orders/{id}") { main, values in
+            parameters = values
+            if let id = values["id"] {
+                main.io(link).activation.activate(with: id)
             }
-
-        exemptLauncher.activateNow { mainboard in
-            mainboard.activation(destinationID, with: String.self)
-                .activate(with: "allowed")
         }
 
-        XCTAssertEqual(xValue, "allowed")
+        XCTAssertTrue(launcher.open(link: "demo://shop/orders").isEmpty)
+        XCTAssertTrue(launcher.open(link: "demo://shop/invoices/17").isEmpty)
+        XCTAssertEqual(launcher.open(link: "demo://shop/orders/17?id=9&name=Alex%20Lee"), ["order"])
+        XCTAssertEqual(parameters, ["id": "17", "name": "Alex Lee"])
+        XCTAssertEqual(receivedHosts, ["17"])
     }
 
-    /// The legacy spelling carries a zero-width space (U+200B) in its identifier and renders
-    /// identically to `exempt`. Asserting it is non-nil proves nothing — the property is
-    /// non-optional and would satisfy that even if it produced a barrier that never completes.
-    /// Drive it end to end instead, so the test fails if the two spellings ever diverge.
-    func testLegacyZeroWidthGatewayBarrierExemptBehavesLikeTheCleanSpelling() {
-        let destinationID: BoardID = "gateway-legacy-exempt-destination"
-        let legacyLauncher = PluginLauncher.with(options: .default)
-            .install(plugin: SpyModulePlugin(identifier: destinationID))
-            .install(gatewayBarrier: .​exempt, for: destinationID)
-            .instantiate { mainboard in
-                mainboard.matchedFlow(destinationID, with: String.self)
-                    .addTarget(self) { target, value in
-                        target.xValue = value
-                    }
-            }
+    func testDeniedLinksDoNotRunTheOpenerOrTheMissingRouteHandler() {
+        var denied = [String]()
+        var missing = [String]()
+        launcher.setURLOpeningValidator { $0.host == "denied" ? .denied : .accepted }
+        launcher.setURLDeniedHandler { _, url in denied.append(url.absoluteString) }
+        launcher.setURLNotFoundHandler { _, url in missing.append(url.absoluteString) }
 
-        legacyLauncher.activateNow { mainboard in
-            mainboard.activation(destinationID, with: String.self)
-                .activate(with: "allowed")
+        XCTAssertTrue(launcher.open(link: "single://denied").isEmpty)
+        XCTAssertTrue(launcher.open(link: "unknown://page").isEmpty)
+        XCTAssertEqual(denied, ["single://denied"])
+        XCTAssertEqual(missing, ["unknown://page"])
+        XCTAssertTrue(receivedHosts.isEmpty)
+    }
+
+    func testExemptGatewayAllowsActivation() {
+        assertActivationAllowed(by: .exempt)
+    }
+
+    func testLegacyExemptionSpellingStillAllowsActivation() {
+        assertActivationAllowed(by: .​exempt)
+    }
+
+    private func assertActivationAllowed(by exemption: GatewayBarrierRegistration,
+                                         file: StaticString = #filePath, line: UInt = #line) {
+        let launcher = PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: link) { id, _, _ in LinkBoard(identifier: id) })
+            .install(gatewayBarrier: exemption)
+            .instantiate()
+        launcher.activateNow { main in
+            main.io(link).flow.addTarget(self) { target, host in target.receivedHosts.append(host) }
+            main.io(link).activation.activate(with: "allowed")
         }
-
-        // Same outcome as testCleanGatewayBarrierExemptCompletesAndAllowsActivation: the gate
-        // completes immediately and the destination receives its input.
-        XCTAssertEqual(xValue, "allowed")
+        XCTAssertEqual(receivedHosts, ["allowed"], file: file, line: line)
     }
 }

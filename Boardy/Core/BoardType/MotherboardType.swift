@@ -12,9 +12,10 @@ import Foundation
 /// Conform through ``Motherboard`` rather than directly. The protocol exists so a board can accept
 /// "some motherboard" without depending on the concrete class.
 public protocol MotherboardType: IdentifiableBoard, OriginalBoard {
+    func installedBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)?
+    func getOrProduceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)?
+    func removeBoard<IO>(for port: BoardPort<IO>)
     var boards: [ActivatableBoard] { get }
-
-    func activateBoard(identifier: BoardID, withOption option: Any?)
 
     /// Append list of boards, this doesn't include installing board into rootObject.
     func addBoard(_ board: ActivatableBoard)
@@ -34,6 +35,26 @@ public protocol MotherboardType: IdentifiableBoard, OriginalBoard {
 }
 
 public extension MotherboardType {
+    internal func hasCurrentRoute(_ board: any IdentifiableBoard, _ id: BoardID) -> Bool {
+        guard let main = self as? Motherboard else { return true }
+        return main.portFlows.installation(of: board)?.matches(id) == true
+    }
+
+    internal func occupiesRoute(_ id: BoardID) -> Bool {
+        if let main = self as? Motherboard, main.portFlows.occupies(id) { return true }
+        return boards.contains { $0.identifier == id }
+    }
+
+    func installedBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        guard let board = boards.first(where: { $0.identifier == port.id }),
+              port.id.acceptsBoard(board), hasCurrentRoute(board, port.id), board.delegate === self else { return nil }
+        return port.checked(board)
+    }
+
+    func getOrProduceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        installedBoard(for: port)
+    }
+
     func removeBoard(_ board: ActivatableBoard) {
         removeBoard(withIdentifier: board.identifier)
     }
@@ -41,6 +62,7 @@ public extension MotherboardType {
     /// Install additional a board after its Motherboard was installed.
     func installBoard(_ board: ActivatableBoard) {
         addBoard(board)
+        guard boards.contains(where: { $0 === board }) else { return }
         if let root = context {
             board.putIntoContext(root)
         }
@@ -52,7 +74,7 @@ public extension MotherboardType {
     }
 
     func installedBoard(identifier: BoardID) -> ActivatableBoard? {
-        boards.first(where: { $0.identifier == identifier })
+        boards.first(where: { $0.identifier == identifier && identifier.contract == nil && $0.identifier.contract == nil && hasCurrentRoute($0, identifier) })
     }
 
     /// Conformances without lazy registration resolve production to a plain lookup.
@@ -79,20 +101,34 @@ protocol LazyMotherboard: MotherboardType {
     var boardProducer: ActivatableBoardProducer { get }
 }
 
+// A rejected gateway must not be treated as an absent (optional) gateway.
+final class RejectedGateway: Board, ActivatableBoard {
+    func receiveActivation(_: BoardDelivery) {}
+}
+
 extension LazyMotherboard {
     public func getBoard(identifier: BoardID) -> ActivatableBoard? {
-        boards.first(where: { $0.identifier == identifier })
+        boards.first(where: { $0.identifier == identifier && identifier.contract == nil && $0.identifier.contract == nil && hasCurrentRoute($0, identifier) })
     }
 
     public func getOrProduceBoard(identifier: BoardID) -> ActivatableBoard? {
-        if let installedBoard = boards.first(where: { $0.identifier == identifier }) {
-            return installedBoard
+        guard identifier.contract == nil else { return nil }
+        if let installed = getBoard(identifier: identifier) {
+            return identifier.acceptsBoard(installed) ? installed : nil
         }
-        guard let newBoard = boardProducer.produceBoard(identifier: identifier) else {
-            return nil
+        // A typed slot is intentionally invisible to raw lookups, but still occupied.
+        guard !occupiesRoute(identifier),
+              let candidate = boardProducer.produceBoard(identifier: identifier),
+              identifier.acceptsBoard(candidate) else { return nil }
+        // Factory có thể gọi lại motherboard trong lúc tạo board.
+        if let installed = getBoard(identifier: identifier) {
+            return identifier.acceptsBoard(installed) ? installed : nil
         }
-        installBoard(newBoard)
-        return newBoard
+        guard !occupiesRoute(identifier),
+              candidate.delegate == nil || candidate.delegate === self else { return nil }
+        installBoard(candidate)
+        guard getBoard(identifier: identifier) === candidate else { return nil }
+        return candidate
     }
 
     public func getGatewayBoard(identifier: BoardID) -> ActivatableBoard? {
@@ -101,7 +137,11 @@ extension LazyMotherboard {
         if let installedBoard = boards.first(where: { $0.identifier == id }) {
             DebugLog.logActivity(source: installedBoard, data: "[Gateway] with identifier \(identifier) was installed by \(id)")
         } else if let newBoard = boardProducer.produceGatewayBoard(identifier: identifier) {
+            guard id.acceptsBoard(newBoard), newBoard.delegate == nil || newBoard.delegate === self else {
+                return RejectedGateway(identifier: id)
+            }
             installBoard(newBoard)
+            guard getBoard(identifier: id) === newBoard else { return RejectedGateway(identifier: id) }
             DebugLog.logActivity(source: newBoard, data: "[Gateway] with identifier \(identifier) is installing by \(id)")
         } else {
             return nil
@@ -137,7 +177,9 @@ extension MotherboardRepresentable {
 
     public func addBoard(_ board: ActivatableBoard) {
         boardyAssertMainThread()
-        assert(installedBoard(identifier: board.identifier) == nil, "\(String(describing: self)) \n🔥 Board with identifier \(board.identifier) was already added to motherboard \(self).")
+        guard !occupiesRoute(board.identifier),
+              board.identifier.contract == nil || board.delegate == nil || board.delegate === self,
+              board.identifier.acceptsBoard(board) else { return }
         mainboard.append(board)
     }
 
@@ -161,7 +203,7 @@ extension MotherboardRepresentable {
         // second time. `mainboard.didSet` only reattaches boards that are still in the list.
         board.delegate = nil
 
-        mainboard.removeAll { $0.identifier == identifier }
+        mainboard.removeAll { $0 === board }
     }
 
     public func clearActiveBoards() {
@@ -171,6 +213,7 @@ extension MotherboardRepresentable {
             board.delegate = nil
         }
 
+        (self as? any FlowManageable)?.portFlows.cancelGates()
         mainboard.removeAll()
     }
 }

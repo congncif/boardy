@@ -3,7 +3,7 @@
 //  AuthenticationPlugins
 //
 //  Created by NGUYEN CHI CONG on 29/6/24.
-//  Compatible with Boardy 1.54 or later
+//  Boardy 2.0
 //
 
 import Authentication
@@ -11,11 +11,8 @@ import Boardy
 import Foundation
 import UIKit
 
-final class CurrentUserBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedOutputSendingBoard, GuaranteedActionSendingBoard, GuaranteedCommandBoard {
-    typealias InputType = CurrentUserInput
-    typealias OutputType = CurrentUserOutput
-    typealias FlowActionType = CurrentUserAction
-    typealias CommandType = CurrentUserCommand
+final class CurrentUserBoard: ModernContinuableBoard, TypedBoard {
+    typealias IO = CurrentUserIO
 
     private let authStateProvider: AuthStateObservable
 
@@ -26,12 +23,9 @@ final class CurrentUserBoard: ModernContinuableBoard, GuaranteedBoard, Guarantee
     }
 
     /// Build and run an instance of Boardy micro-service
-    func activate(withGuaranteedInput input: InputType) {
+    func activate(with input: IO.Input) {
         authStateProvider.addObserver(input)
     }
-
-    /// Handle the command received from other boards
-    func interact(guaranteedCommand _: CommandType) {}
 }
 
 private extension CurrentUserBoard {

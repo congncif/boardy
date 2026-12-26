@@ -13,7 +13,7 @@ struct LoginBuilder: LoginBuildable {
 
     func build(withDelegate delegate: LoginDelegate?) -> LoginInterface {
         let nibName = String(describing: LoginViewController.self)
-        let bundle = Bundle(for: LoginViewController.self)
+        let bundle = Bundle.framework
         let viewController = UIStoryboard(name: nibName, bundle: bundle).instantiateInitialViewController() as! LoginViewController
         viewController.delegate = delegate
 

@@ -1,0 +1,125 @@
+# Boardy 2.0 type-safety audit
+
+This record separates prototype findings from verification after the BoardyLegacy split. It documents specific compiler and runtime checks. Application behavior still requires integration tests.
+
+## Post-RFC 003 review
+
+The public API enforces nominal equality at registration and checks the payload of every typed connection. These guarantees cover well-formed contracts at ordinary Swift call sites. They do not imply that every Swift program is type-safe or that every request has an installed destination. The percentage of invalid programs rejected is not measurable from a finite fixture suite.
+
+| Boundary | Checks and evidence |
+|---|---|
+| Swift compiler | The [negative suite](../../Example/Tests/CompileFailures) checks service identity, factories, handlers, delivery access, wrappers and visibility. [NominalRouting](../../Example/Tests/CompileFailures/NominalRouting.swift.fixture) also checks alias and gateway types. |
+| Declaration | A port rejects direct Any and AnyObject payloads through arbitrary Optional layers. Lint checks aliases across files in the same module and conformance in extensions. These checks do not prove the contents of arbitrary containers or user-defined type erasers. |
+| Registry | The installed route is captured per instance. A raw lookup cannot run a factory for a typed slot or activate a candidate rejected after a reentrant call. Built-in registries reject raw aliases to local typed entries. Typed plugins take precedence over raw duplicates. |
+| Delivery | A typed delivery on the built-in Motherboard is tied to its installation. Removing and reinstalling the same object invalidates pending activation and input deliveries. A changed identifier cannot redirect an existing instance's output or completion. An input delivered to an output receiver does not consume it. |
+| Gateways | A gateway owned by another motherboard is rejected. Raw gateways receive address metadata without the typed input. Each typed gateway input gets its own decision, including requests queued before the previous decision returns. |
+| Barriers | Unique barriers use equality even when hashes collide. Distinct checks on one service are serialized so one completion cannot release both. Explicit removal denies a pending decision. A released owner cannot leave observers on a reused flow store. |
+
+Three regression runs before fixes produced 16, 12 and 5 failed assertions respectively across 16 new test cases. Two more cases cover nested optionals and release of a unique barrier input. See [PortTypeSafetyTests](../../Example/Tests/PortTypeSafetyTests.swift). The previous 2.0 public baseline was retained for this review. G3 runs the import check separately from the negative fixtures.
+
+## Findings and changes
+
+| Area | Original risk | Resolution |
+|---|---|---|
+| PR 1 | Opaque results exposed legacy activation, IDs and arbitrary barrier options | [PortDestination, PortActivation and PortFlow](../../Boardy/Core/BoardType/BoardPort.swift) use composition. Port construction requires the declaration SPI |
+| PR 2 | A valid chain could resolve to the wrong board or forward to an independently typed activation | Check the contract during dispatch and require a compatible PortActivation |
+| PR 3 | Specifications exposed IDs and only the first repeated ID was checked | Restrict ID access and check every [specification](../../Boardy/Core/BoardType/CombinedFlow.swift) |
+| Registration | Direct registration or replacement could lose identity or metadata | Share the checked factory path across producer, registration and plugin. Preserve aliases and prevent downgrades |
+| PR 4 | Generated accessors accepted arbitrary IDs and incorrect task inputs | The [generator](../../tools/boardy_templates.py) preserves wrapper input types and internal IDs |
+| PR 5 | ServiceMap let Login callers reselect Int | Migrated accessors return PortDestination without an ID override |
+| PR 6 | Explicit type selection bypassed earlier lint checks | [Gate 5](lint.md) checks raw calls, SPI imports and erased types |
+
+## RFC 003
+
+All three typed registration APIs require the same nominal IO as the implementation. [NominalFactory](../../Example/Tests/CompileFailures/NominalFactory.swift.fixture) checks the case where all four channels coincide. [NominalChannels](../../Example/Tests/CompileFailures/NominalChannels.swift.fixture) covers destination members. Never commands require no handler. [MissingHandlers](../../Example/Tests/CompileFailures/MissingHandlers.swift.fixture) checks the mandatory activation, Void signal and enum command handlers.
+
+The SDK rejects direct dynamic casts to a constrained existential before iOS 16. The registry instead opens the TypedBoard witness and checks a private invariant generic container. The public API keeps its IO constraint. A raw lookup cannot bind a service through a reused string. A raw registration cannot claim a local typed alias through either built-in producer. Typed flow dispatch checks the source and channel independently of payload shape.
+
+The API comparison against the unreleased structural draft revealed an accidental removal of BlockTaskBoard.shouldBypassGatewayBarrier. The new [gateway regression](../../Example/Tests/BlockTaskTests.swift) failed before restoring the hook and passed afterward. The reviewed remaining removals are listed by group in [baseline provenance](../api/BASELINE_PROVENANCE.md).
+
+## Compiler evidence
+
+A client importing Boardy and Authentication originally compiled six invalid Login expressions. After the changes all six failed. They extracted the activation ID to send Int, supplied an arbitrary barrier option, extracted IDs from flow or port specifications, rebound the Login ID to an integer port or reselected the ServiceMap input.
+
+The original pre-split audit checked 23 expressions across [ClientBypass](../../Example/Tests/CompileFailures/ClientBypass.swift.fixture), [RawConvenience](../../Example/Tests/CompileFailures/RawConvenience.swift.fixture) and [ErasedBoardBypass](../../Example/Tests/CompileFailures/ErasedBoardBypass.swift.fixture). These historical counts describe that run.
+
+After the split, [LegacyIsolation](../../Example/Tests/CompileFailures/LegacyIsolation.swift.fixture) verifies the import boundary. [BridgeIsolation](../../Example/Tests/CompileFailures/BridgeIsolation.swift.fixture) deliberately imports SPI to check internal and package visibility. The adapter uses package access. BoardyBridge no longer supplies payload initialization or inspection. Activation barrier dispatch still uses SPI internally.
+
+## Runtime evidence
+
+Four early tests reproduced ten failing assertions. The [expanded suite](../../Example/Tests/PortTypeSafetyTests.swift) covers both registration orders, replacement, invalid removal, incompatible aliases, wrong factory IDs, cache recovery, ownership, same-type actions from different ports and replay of copied deliveries including nil.
+
+BoardID equality and hashing use the raw value. A typed ID also carries contract metadata. The built-in Motherboard checks board types, inputs and commands before dispatch and validates outputs and actions before forwarding. Internal control messages still use silent data. Invalid payloads can be dropped with Debug diagnostics. Incorrect factory identity and direct Any, AnyObject or optional equivalents in port channels violate preconditions.
+
+No global registry proves ID uniqueness or installation across modules. Custom producers, explicit casts, aliases and business values of the same type can evade source-level reasoning. See [runtime rules](runtime-contract.md#registry-and-delivery) and [migration tests](../../Example/submodules/Tests/ExampleFeatureTests.swift).
+
+## Recorded pre-release verification
+
+### Mức sẵn sàng của Boardy 2.0.0
+
+Đã đạt các gate cục bộ trên Xcode 27.3 (27C47), Swift 6.4.4. Chưa chạy GitHub Actions cho bản ứng viên. Nhánh phát hành và tag chưa được tạo. Ba job trong [CI](../../.github/workflows/ci.yml) dùng runner [xcode-27](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) và đường dẫn Xcode 27.3. Cú pháp YAML và lệnh shell đã được kiểm tra cục bộ. Việc cấp runner, tải dependency qua mạng của GitHub và upload artifact cần được xác minh trên hosted CI.
+
+| Kiểm tra bổ sung | Bằng chứng cục bộ |
+|---|---|
+| Checkout sạch | Bản sao chỉ chứa file ứng viên, chưa cài Pods, chạy G1–G5 và template thành công. Phải đưa thay đổi xóa symlink `_Pods.xcodeproj` vào bản phát hành để Xcode tìm đúng package. |
+| G5 | Quét cả mã được Git theo dõi. Bản sao đối chứng chứa `as? CheckoutInput` bị từ chối tại đúng dòng. |
+| SwiftPM | Manifest dùng Swift tools 6.4. Hai client BoardySmoke và BoardySmokeSwift5 build lần lượt ở Swift 6 và Swift 5 language mode với cả arm64 và x86_64 simulator. |
+| CocoaPods | `pod install --deployment` và lint hai podspec thành công. Lint dùng deployment target 15.0 cho cả dependency UIComposable cũ. |
+| Release cho thiết bị | Build Example không ký, kiểm tra bằng vtool cho kết quả platform IOS, minos 15.0, SDK 27.3. Chưa kiểm tra cài đặt trên thiết bị. |
+| API | Hai graph trùng SHA-256 với target arm64-apple-ios15.0-simulator. Inventory có 884 khai báo. |
+
+[Xcode 27 hỗ trợ Swift 6.4 và deployment target iOS từ 15](https://developer.apple.com/support/xcode/). Đây là mốc của Boardy 2.0. [Yêu cầu nộp ứng dụng](https://developer.apple.com/support/upcoming-requirements/) là chính sách riêng của Apple.
+
+Boardy và BoardyLegacy dùng Swift 5 language mode. Client có thể dùng cả Swift 5 và Swift 6 language mode, như hai smoke target ở trên. Việc ép toàn bộ framework sang Swift 6 language mode là một hạng mục concurrency riêng vì compiler còn báo lỗi isolation ở TaskBoard, trạng thái dùng chung trong PluginLauncher và các giá trị static chưa Sendable. Không dùng `@unchecked Sendable` để bỏ qua các lỗi này.
+
+[Gate mặc định](testing.md) chạy riêng thư viện, tích hợp Example và XCUITest trên SwiftPM. CocoaPods chạy lại hai suite đầu. Mỗi suite đều có 0 lỗi và 0 ca bị bỏ qua.
+
+| Phạm vi | Kết quả |
+|---|---|
+| SwiftPM Debug | 272 test thư viện, 10 test tích hợp và 1 XCUITest |
+| SwiftPM Release | 272 test thư viện với ENABLE_TESTABILITY=YES |
+| Hợp đồng runtime | 1 đối chứng thành công và 17 tiến trình dừng đúng nguyên nhân |
+| Compiler | Từ chối 34 fixture, kiểm tra riêng import của client |
+| Port và lint | 12 tên port, 7 test lint và 0 cảnh báo BoardPort |
+| CocoaPods | 282 test |
+| Template | 11 biến thể IO, 19 biến thể Board và kiểm tra module CLI cùng client |
+| Public API | Hai graph từ swiftinterface có cùng SHA-256 với 164 node cấp cao nhất |
+
+### Các hành vi được bổ sung sau khi rà coverage
+
+| SwiftPM Debug | Trước | Sau | Dòng đã chạy |
+|---|---:|---:|---:|
+| Boardy | 80,38% | 80,67% | 4.942/6.126 |
+| Trong đó Boardy/Core | 81,89% | 82,34% | 3.329/4.043 |
+| BoardyExampleFeatures | 78,52% | 78,52% | 402/512 |
+| BoardyLegacy | 70,37% | 70,37% | 95/135 |
+| BoardyExample.app | 92,59% | 92,59% | 25/27 |
+
+G2 tính riêng Core từ các file trong thư mục Boardy/Core thuộc target Boardy. Coverage theo dòng không đo số nhánh logic hoặc chứng minh an toàn kiểu tuyệt đối.
+
+<a id="core-defenses"></a>
+
+### Phân loại nhánh phòng vệ trong Boardy Core
+
+Đối chiếu các dòng chưa chạy trong archive xccov của SwiftPM Debug với API mà client có thể gọi. Một dòng guard đã chạy vẫn có thể thiếu đối chứng cho nhánh từ chối. Các nhận định compile time dưới đây áp dụng cho client dùng API typed của Boardy.
+
+| Ranh giới | Cơ chế bảo đảm | Bằng chứng và quyết định |
+|---|---|---|
+| Kiểu input, output, command và action | Compiler suy ra kiểu từ IO. Board phải triển khai handler tương ứng. | G3 kiểm tra PortWrongInput, TypedPayloads, MissingHandlers và PortForwarding. Không tạo payload sai bằng ép kiểu trong XCTest. |
+| Nối port, Bus, relay, chuỗi và combined flow | Generic constraint kiểm tra kiểu giữa các đầu nối. Port mang hợp đồng nominal. | [PortForwarding](../../Example/Tests/CompileFailures/PortForwarding.swift.fixture) kiểm tra bốn diagnostic. ChainWrongFirstEdge, ChainWrongSecondEdge, CombinedWrongOutput và NominalRouting kiểm tra các đường còn lại. |
+| Factory và registry động | Compiler buộc B.IO trùng IO. Giá trị ID, phạm vi đăng ký và owner do chương trình quyết định lúc chạy. | [PortRegistryTests](../../Example/Tests/PortTypeSafetyTests.swift) kiểm tra BoardProducer và BoardContainer khi producer ngoài trả đúng IO nhưng sai ID, alias sai đích, lần thử lại hợp lệ và xung đột cục bộ phải chặn fallback. |
+| Địa chỉ dành riêng và ID đã gắn hợp đồng | BoardID có thể đến từ chuỗi hoặc instance khác. Generic không chứng minh nội dung của ID. | [ContractProbe](../../Example/Tests/ContractFailures/ContractProbe.swift) kiểm tra wildcard, hậu tố gateway, địa chỉ barrier và đổi hợp đồng của ID. Đối chứng tạo lại port cùng hợp đồng. |
+| Giao sự kiện và hàng đợi | Kiểu đúng vẫn có thể đến trễ, bị phát lại hoặc thuộc lần cài đặt cũ. | PortDeliveryTests kiểm tra nguồn, đích và kênh. PortBarrierTests kiểm tra thứ tự khi callback tự tạo yêu cầu mới và khi clearActiveBoards hủy cả yêu cầu đang chạy lẫn yêu cầu chờ. |
+| Combined flow | Compiler kiểm tra kiểu của specification. Thứ tự xóa batch và lifetime của target phụ thuộc runtime. | [CombinedFlowSpecificationTests](../../Example/Tests/CombinedFlowSpecificationTests.swift) kiểm tra output tái nhập thuộc batch kế tiếp và subscriber còn sống vẫn nhận dữ liệu khi target khác được nhả. |
+| Vận chuyển raw và API legacy | Client v1 có thể chọn sai kiểu dù code biên dịch. Các cast bên trong CombinedFlow, BoardFlow và InteractableBoard vẫn là phòng vệ runtime. | Probe legacyCommand đối chiếu command Int hợp lệ với String sai kiểu. Giữ kiểm tra mismatch input và flow. Không nhân bản test ép sai từng vị trí tuple của mọi overload. |
+| Context và vòng đời barrier | Cấu trúc UIKit và trạng thái owner có thể thay đổi sau khi đăng ký. | [ContextTests](../../Example/Tests/ContextTests.swift), probe context và [ActivatableBarrierBoardTests](../../Example/Tests/ActivatableBarrierBoardTests.swift) kiểm tra giải phóng, chuyển owner và phục hồi sau lỗi cài đặt. |
+
+Các nhánh kiểm tra token nội bộ, trạng thái chuyển tiếp không còn hiệu lực và owner đã biến mất giữa hai lần kiểm tra vẫn cần giữ. Chúng không được compiler bảo đảm. Chưa có đường gọi ổn định để tái hiện từng thời điểm qua API công khai. Không sửa trạng thái private hoặc dựa vào thời gian chờ để kích hoạt chúng. Các nhánh chỉ in log và mô tả debug không có hợp đồng hành vi riêng.
+
+So với lượt trước, 18 dòng Core bổ sung nằm trong MotherboardType, Motherboard, BoardProducer và BoardContainer. Hai test combined flow bổ sung kiểm tra kết quả và thứ tự trên các dòng đã từng chạy.
+
+### Giới hạn của số đo
+
+XCUITest và các tiến trình kiểm tra trap chạy riêng, không cộng vào coverage của hai suite XCTest. Do đó tỷ lệ của ExampleFeatures giữ nguyên dù đã kiểm tra nút xác nhận đăng xuất. Một số nhánh phòng vệ của barrier, đường xử lý payload sai kiểu của API cũ và tiện ích mẫu vẫn chưa được kiểm tra hết.
+
+Xcode 27.3 chạy trên simulator iPhone 17 với iOS 27.3 và deployment target kiểm thử 15.0. Còn cảnh báo linker của XCTest, khai báo weak var và API deprecated trong test tương thích v1. Boardy 2.0 yêu cầu iOS 15 và compiler Swift 6.4. Hai client smoke dùng lần lượt Swift 5 và Swift 6 language mode. Chưa xác minh runtime iOS 15.

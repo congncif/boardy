@@ -11,7 +11,7 @@ import UIKit
 struct EmployeeListBuilder: EmployeeListBuildable {
     func build(withDelegate delegate: EmployeeListDelegate?) -> EmployeeListInterface {
         let nibName = String(describing: EmployeeListViewController.self)
-        let bundle = Bundle(for: EmployeeListViewController.self)
+        let bundle = Bundle.framework
         let viewController = UIStoryboard(name: nibName, bundle: bundle).instantiateInitialViewController() as! EmployeeListViewController
         viewController.delegate = delegate
 

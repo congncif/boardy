@@ -33,7 +33,15 @@ public enum BoardResult<Success, Failure> {
 /// Use it when a downstream flow needs to react to more than success and failure — a progress bar,
 /// or a user-initiated cancel. Like ``TaskBoard``, it accepts one activation at a time, and a
 /// duplicate terminal result is a no-op rather than a second output.
-public final class ResultTaskBoard<Input, Success, Failure>: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
+public protocol ResultTaskIO: BoardIO where Command == Never, Action == BoardFlowNoneAction, Output == BoardResult<Success, Failure> {
+    associatedtype Success
+    associatedtype Failure
+}
+
+public final class ResultTaskBoard<IO: ResultTaskIO>: Board, TypedBoard {
+    public typealias Input = IO.Input
+    public typealias Success = IO.Success
+    public typealias Failure = IO.Failure
     public typealias InputType = Input
     public typealias OutputType = BoardResult<Success, Failure>
 
@@ -81,7 +89,7 @@ public final class ResultTaskBoard<Input, Success, Failure>: Board, GuaranteedBo
         allowBypassGatewayBarrier
     }
 
-    public func activate(withGuaranteedInput input: Input) {
+    public func activate(with input: Input) {
         guard claimActivation() else {
             #if DEBUG
                 print("⚠️ [\(String(describing: self))] [\(identifier)] is already activated. Duplicated activations should avoid.")
@@ -89,8 +97,9 @@ public final class ResultTaskBoard<Input, Success, Failure>: Board, GuaranteedBo
             return
         }
 
+        let callbacks = TaskCallbackGate()
         execute(input: input) { [weak self] result in
-            guard let self = self else { return }
+            guard let self, callbacks.accept(terminal: !result.inProgress) else { return }
             switch result {
             case let .progress(fractionCompleted):
                 self.sendOutput(.progress(fractionCompleted: fractionCompleted))

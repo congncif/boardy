@@ -1,7 +1,9 @@
 Pod::Spec.new do |s|
   s.name = "Boardy"
-  s.version = "1.63.1"
+  s.version = "2.0.0"
   s.swift_version = "5.0"
+  # SwiftPM tự đặt package-name. CocoaPods chỉ cấp quyền này cho hai target thư viện.
+  s.pod_target_xcconfig = { 'OTHER_SWIFT_FLAGS' => '$(inherited) -package-name BoardyRuntime' }
   s.summary = "A modular orchestration framework for flow-driven iOS applications."
 
   s.description = <<-DESC
@@ -14,11 +16,11 @@ Pod::Spec.new do |s|
   s.source = { :git => "https://github.com/congncif/boardy.git", :tag => s.version.to_s }
   s.social_media_url = "https://twitter.com/congncif"
 
-  s.ios.deployment_target = "14.0"
+  s.ios.deployment_target = "15.0"
 
   s.default_subspec = "Default"
 
-  s.preserve_path = "tools/*"
+  s.preserve_path = "tools/**/*"
 
   s.subspec "Default" do |co|
     co.dependency "Boardy/Core"

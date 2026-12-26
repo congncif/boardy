@@ -6,21 +6,27 @@
 //
 //
 
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import Foundation
 
 // MARK: - ID
 
-public extension BoardID {
+extension BoardID {
     static let pubDashboard: BoardID = "pub.mod.DashboardIO.default"
+}
+
+public extension BoardPort where IO == DashboardIO {
+    static var dashboard: BoardPort<DashboardIO> {
+        .init(.pubDashboard)
+    }
 }
 
 // MARK: - Interface
 
-public typealias DashboardMainDestination = MainboardGenericDestination<DashboardInput, DashboardOutput, DashboardCommand, DashboardAction>
+public typealias DashboardMainDestination = PortDestination<DashboardIO>
 
 extension MotherboardType where Self: FlowManageable {
-    func ioDashboard(_ identifier: BoardID = .pubDashboard) -> DashboardMainDestination {
-        DashboardMainDestination(destinationID: identifier, mainboard: self)
+    func ioDashboard() -> DashboardMainDestination {
+        DashboardMainDestination(port: .dashboard, mainboard: self)
     }
 }

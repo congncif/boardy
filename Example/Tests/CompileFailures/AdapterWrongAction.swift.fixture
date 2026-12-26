@@ -1,0 +1,21 @@
+@_spi(BoardPortDeclaration) import Boardy
+enum OtherAction: BoardFlowAction {}
+enum ActualIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+    typealias Command = Bool
+}
+enum ExpectedIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+    typealias Command = Bool
+    typealias Action = OtherAction
+}
+
+func service<B: TypedBoard>(
+    _ factory: @escaping (BoardID) -> B
+) where B.IO == ActualIO {
+    let port = BoardPort<ExpectedIO>("fixture")
+    _ = BoardRegistration(port: port, constructor: factory) // expected-error {{requires the types 'ExpectedIO' and 'ActualIO' be equivalent}}
+    _ = TypedModuleBuilderPlugin(port: port) { id, _, _ in factory(id) } // expected-error {{requires the types 'ExpectedIO' and 'ActualIO' be equivalent}}
+}

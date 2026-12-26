@@ -5,24 +5,6 @@
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES">
-      <PreActions>
-         <ExecutionAction
-            ActionType = "Xcode.IDEStandardExecutionActionsCore.ExecutionActionType.ShellScriptAction">
-            <ActionContent
-               title = "Run Script"
-               scriptText = "&quot;${PODS_ROOT}/SwiftFormat/CommandLineTool/swiftformat&quot; &quot;$SRCROOT/..&quot; --config &quot;$SRCROOT/../.swiftformat&quot;&#10;">
-               <EnvironmentBuildable>
-                  <BuildableReference
-                     BuildableIdentifier = "primary"
-                     BlueprintIdentifier = "607FACCF1AFB9204008FA782"
-                     BuildableName = "Boardy_Example.app"
-                     BlueprintName = "Boardy_Example"
-                     ReferencedContainer = "container:Boardy.xcodeproj">
-                  </BuildableReference>
-               </EnvironmentBuildable>
-            </ActionContent>
-         </ExecutionAction>
-      </PreActions>
       <BuildActionEntries>
          <BuildActionEntry
             buildForTesting = "YES"

@@ -40,8 +40,9 @@ Carthage/Build
 # `pod install` in .travis.yml
 #
 Pods/
+/_Pods.xcodeproj
 
-# Process artifacts: review transcripts, plans and roadmaps are kept locally, not shipped.
+# The development workspace lives in the separate boardy-develop repository.
 docs/02-working-docs/
 
 # Editor and agent configuration is developer-local, not part of the published library.

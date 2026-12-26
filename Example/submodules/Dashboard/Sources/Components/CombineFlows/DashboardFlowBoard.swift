@@ -11,8 +11,8 @@
 // import Foundation
 
 // enum DashboardBoardFactory {
-//    static func make(identifier: BoardID, producer: ActivatableBoardProducer) -> ActivatableBoard {
-//        FlowBoard<DashboardInput, DashboardOutput, DashboardCommand, DashboardAction>(identifier: identifier, producer: producer) { _ in
+//    static func make(identifier: BoardID, producer: ActivatableBoardProducer) -> FlowBoard<AuthenticationIO> {
+//        FlowBoard<DashboardIO>(identifier: identifier, producer: producer) { _ in
 //            // <#register flows#>
 //        } flowActivation: { it, _ in
 //            it.motherboard.serviceMap.modDashboard.ioDashboard.activation.activate()

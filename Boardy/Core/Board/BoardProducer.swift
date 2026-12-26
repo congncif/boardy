@@ -23,8 +23,10 @@ extension [BoardRegistration]: BoardRegistrationsConvertible {
 ///
 /// This is what plugins register into while an app is being assembled. Two implementations ship —
 /// ``BoardProducer`` and ``BoardContainer`` — and they differ on duplicate registration; see either
-/// type, or `docs/BU.md`.
+/// type, or `docs/getting-started/adding-a-feature.md`.
 public protocol BoardDynamicProducer: ActivatableBoardProducer {
+    @discardableResult
+    func register(_ registration: BoardRegistration) -> Bool
     func registerBoard(_ identifier: BoardID, factory: @escaping (BoardID) -> ActivatableBoard)
     func registerGatewayBoard(_ identifier: BoardID, factory: @escaping (BoardID) -> ActivatableBoard)
 
@@ -80,22 +82,23 @@ public final class BoardProducer: BoardDynamicProducer {
                 registrations: [BoardRegistration] = [],
                 gatewayRegistrations: [BoardRegistration] = []) {
         self.externalProducer = externalProducer
-        self.registrations = Set(registrations)
+        for entry in registrations { add(registration: entry) }
         self.gatewayRegistrations = Set(gatewayRegistrations)
     }
 
     @discardableResult
     public func add(registration: BoardRegistration) -> Bool {
-        guard !registrations.contains(registration) else {
-            return false
+        if let existing = Self.registration(for: registration.identifier, in: registrations) {
+            guard existing.identifier.permitsReplacement, registration.identifier.contract != nil else { return false }
         }
-        registrations.insert(registration)
+        registrations.update(with: registration)
         return true
     }
 
     @discardableResult
     public func remove(registration: BoardRegistration) -> Bool {
-        guard registrations.contains(registration) else {
+        guard let stored = Self.registration(for: registration.identifier, in: registrations),
+              registration.canRemove(stored) else {
             return false
         }
         registrations.remove(registration)
@@ -116,9 +119,35 @@ public final class BoardProducer: BoardDynamicProducer {
         return registrations[index]
     }
 
+    @discardableResult
+    public func register(_ registration: BoardRegistration) -> Bool { add(registration: registration) }
+
+    public func produceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        if let entry = Self.registration(for: port.id, in: registrations) { return entry.make(for: port) }
+        guard let board = externalProducer.produceBoard(for: port), port.id.acceptsBoard(board) else { return nil }
+        return board
+    }
+
+    public func matchBoard<IO>(from source: BoardPort<IO>, to destination: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        if let target = Self.registration(for: destination.id, in: registrations), !target.matches(destination) { return nil }
+        if let entry = Self.registration(for: source.id, in: registrations) { return entry.make(from: source, to: destination) }
+        guard let board = externalProducer.matchBoard(from: source, to: destination),
+              destination.id.acceptsBoard(board) else { return nil }
+        return board
+    }
+
     public func produceBoard(identifier: BoardID) -> ActivatableBoard? {
+        guard identifier.contract == nil else { return nil }
         let registration = Self.registration(for: identifier, in: registrations)
-        return registration?.constructor(identifier) ?? externalProducer.produceBoard(identifier: identifier)
+        // Chỉ khai báo đăng ký quyết định hợp đồng của instance, không lấy từ phía gọi.
+        if let registration {
+            guard registration.identifier.accepts(identifier) else { return nil }
+            if let board = registration.constructor(registration.identifier) {
+                return identifier.validated(board, registered: registration.identifier)
+            }
+            guard registration.identifier.contract == nil else { return nil }
+        }
+        return identifier.validated(externalProducer.produceBoard(identifier: identifier))
     }
 
     public func produceGatewayBoard(identifier: BoardID) -> (any ActivatableBoard)? {
@@ -144,14 +173,14 @@ public final class BoardProducer: BoardDynamicProducer {
         gatewayRegistrations.insert(registration)
     }
 
-    /// Registers `factory`, keeping any existing registration for `identifier`.
+    /// Ưu tiên registration typed, sau đó giữ factory đầu tiên cùng mức.
     ///
     /// This producer has always kept the first registration and ignored later ones. `BoardContainer`
     /// does the opposite. Neither is being changed; use
     /// `registerBoard(_:replacingExisting:factory:)` when the choice matters.
     public func registerBoard(_ identifier: BoardID, factory: @escaping BoardConstructor) {
         #if DEBUG
-            if Self.registration(for: identifier, in: registrations) != nil {
+            if let existing = Self.registration(for: identifier, in: registrations), existing.identifier.contract != nil || identifier.contract == nil {
                 print("⚠️ [BoardProducer] Board with identifier \(identifier) is already registered. The existing factory is kept and this registration is ignored. Use registerBoard(_:replacingExisting:factory:) to state which one you want.")
             }
         #endif
@@ -160,6 +189,7 @@ public final class BoardProducer: BoardDynamicProducer {
     }
 
     public func registerBoard(_ identifier: BoardID, replacingExisting: Bool, factory: @escaping BoardConstructor) {
+        guard identifier.contract == nil else { return }
         let registration = BoardRegistration(identifier, constructor: factory)
 
         guard registrations.contains(registration) else {
@@ -167,20 +197,22 @@ public final class BoardProducer: BoardDynamicProducer {
             return
         }
 
-        guard replacingExisting else { return }
+        guard replacingExisting,
+              let existing = Self.registration(for: identifier, in: registrations),
+              existing.identifier.permitsReplacement else { return }
 
         // `insert` keeps the existing element when one compares equal; `update` swaps it.
         registrations.update(with: registration)
     }
 
     public func matchBoard(withIdentifier identifier: BoardID, to anotherIdentifier: BoardID) -> ActivatableBoard? {
+        guard identifier.contract == nil, anotherIdentifier.contract == nil,
+              Self.registration(for: anotherIdentifier, in: registrations)?.identifier.contract == nil else { return nil }
         if let registration = Self.registration(for: identifier, in: registrations) {
-            registration.constructor(anotherIdentifier)
-        } else if let board = externalProducer.matchBoard(withIdentifier: identifier, to: anotherIdentifier) {
-            board
-        } else {
-            nil
+            guard registration.identifier.accepts(identifier) else { return nil }
+            return anotherIdentifier.validated(registration.constructor(anotherIdentifier), registered: registration.identifier)
         }
+        return anotherIdentifier.validated(externalProducer.matchBoard(withIdentifier: identifier, to: anotherIdentifier), registered: identifier)
     }
 }
 
@@ -193,6 +225,18 @@ public extension BoardDynamicProducer where Self: AnyObject {
 
 struct BoardDynamicProducerBox: BoardDynamicProducer {
     weak var producer: (BoardDynamicProducer & AnyObject)?
+
+    func register(_ registration: BoardRegistration) -> Bool {
+        producer?.register(registration) ?? false
+    }
+
+    func produceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        producer?.produceBoard(for: port)
+    }
+
+    func matchBoard<IO>(from source: BoardPort<IO>, to destination: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        producer?.matchBoard(from: source, to: destination)
+    }
 
     func produceBoard(identifier: BoardID) -> ActivatableBoard? {
         producer?.produceBoard(identifier: identifier)
@@ -228,6 +272,14 @@ public extension ActivatableBoardProducer where Self: AnyObject {
 
 struct BoardProducerBox: ActivatableBoardProducer {
     weak var producer: (ActivatableBoardProducer & AnyObject)?
+
+    func produceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        producer?.produceBoard(for: port)
+    }
+
+    func matchBoard<IO>(from source: BoardPort<IO>, to destination: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        producer?.matchBoard(from: source, to: destination)
+    }
 
     func produceBoard(identifier: BoardID) -> ActivatableBoard? {
         producer?.produceBoard(identifier: identifier)

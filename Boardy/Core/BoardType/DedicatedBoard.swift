@@ -64,7 +64,8 @@ public protocol DedicatedBoard: AdaptableBoard, ActivatableBoard {
 }
 
 public extension DedicatedBoard {
-    func activate(withOption option: Any?) {
+    func receiveActivation(_ delivery: BoardDelivery) {
+        guard let option = delivery.take(self, .activation) else { return }
         activate(withInput: convertOptionToInput(option))
     }
 
@@ -118,7 +119,9 @@ public extension GuaranteedBoard {
 
     var silentInputWhiteList: [(_ input: Any?) -> Bool] { [] }
 
-    func activate(withOption option: Any?) {
+    func receiveActivation(_ delivery: BoardDelivery) {
+        guard let option = delivery.take(self, .activation) else { return }
+        guard identifier.contract?.acceptsInput(option) != false else { return }
         guard let input = convertOptionToInput(option) else {
             guard isSilent(input: option) else {
                 assertionFailure("\(String(describing: self))\n🔥 Cannot convert input from \(String(describing: option)) to type \(InputType.self)")

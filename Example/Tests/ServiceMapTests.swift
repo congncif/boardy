@@ -1,15 +1,5 @@
-//
-//  ServiceMapTests.swift
-//  Boardy_Tests
-//
-//  SLICE S4 — ServiceMap and bulk board registration.
-//  See docs/02-working-docs/review/2026-08-02-coverage-plan.md §4 items 1.4 and 1.9.
-//
-
 @testable import Boardy
-#if canImport(CwlPreconditionTesting)
-    import CwlPreconditionTesting
-#endif
+import BoardyLegacy
 import XCTest
 
 // MARK: - Local ServiceMap fixtures
@@ -62,24 +52,14 @@ final class ServiceMapTests: XCTestCase {
         XCTAssertTrue(installed.serviceMap.mainboard === motherboard)
     }
 
-    /// A board with no motherboard traps. preconditionFailure is the documented precondition,
-    /// so assert it fires — catch it with CwlPreconditionTesting.catchBadInstruction.
-    func testUninstalledBoardServiceMapTrapsWithPrecondition() throws {
-        let orphan = RecordingBoard(identifier: .orphan)
+    func testServiceMapFollowsTheNewOwnerAfterReinstallation() {
+        let board = RecordingBoard(identifier: .alpha)
+        let original = Motherboard(boards: [board])
+        original.removeBoard(board)
+        XCTAssertNil(board.delegate)
 
-        #if canImport(CwlPreconditionTesting)
-            var assertionCalled = false
-            let exceptionGuard: CwlPreconditionTesting.BadInstructionException? =
-                CwlPreconditionTesting.catchBadInstruction {
-                    assertionCalled = true
-                    _ = orphan.serviceMap
-                }
-
-            XCTAssertNotNil(exceptionGuard)
-            XCTAssertTrue(assertionCalled)
-        #else
-            throw XCTSkip("CwlPreconditionTesting is only available in the CocoaPods/Xcode test host")
-        #endif
+        let replacement = Motherboard(boards: [board])
+        XCTAssertTrue(board.serviceMap.mainboard === replacement)
     }
 
     // MARK: Contract 2 — Module extension pattern
@@ -176,7 +156,7 @@ final class ServiceMapTests: XCTestCase {
     /// Both forms are given the *same* identifiers, so the comparison is between the two overloads
     /// rather than between two unrelated registrations — a divergence in either direction shows up
     /// as a mismatch instead of as a silent pass.
-    func testRegisterBoardsVariadicAndArrayFormsAgree() {
+    func testArrayAndVariadicRegistrationsProduceEquivalentBoards() {
         let identifiers: [BoardID] = [.alpha, .beta, .gamma]
 
         let variadic = BoardContainer()

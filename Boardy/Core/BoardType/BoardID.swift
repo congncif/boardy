@@ -32,6 +32,50 @@ public struct BoardID: LosslessStringConvertible, ExpressibleByStringLiteral, Ha
 
     public let rawValue: String
 
+    // Hợp đồng đi cùng đường định tuyến. Hash và equality v1 vẫn theo rawValue.
+    // Keep a unique barrier token alive while a pending task or its cached
+    // board still uses this address. Public IDs still compare by rawValue.
+    var barrierToken: BarrierValueToken?
+
+    internal private(set) var contract: (any PortContract.Type)?
+
+    func bound(to type: any PortContract.Type) -> BoardID {
+        var copy = self
+        copy.contract = type
+        return copy
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(rawValue)
+    }
+
+    // Một ID lấy từ board đã cài không trao quyền thay factory typed.
+    var permitsReplacement: Bool { contract == nil }
+
+    func acceptsBoard(_ board: any ActivatableBoard) -> Bool {
+        let actual = board.identifier
+        return (contract != nil || !(board is any TypedBoard)) && self == actual && accepts(actual)
+            && (contract ?? actual.contract)?.acceptsBoard(board) != false
+    }
+
+    func validated(_ board: (any ActivatableBoard)?, registered: BoardID? = nil) -> (any ActivatableBoard)? {
+        guard let board else { return nil }
+        // Chỉ lookup v1 thuần mới hỗ trợ factory trả ID khác.
+        guard let type = registered?.contract ?? contract ?? board.identifier.contract else { return board is any TypedBoard ? nil : board }
+        guard acceptsBoard(board), board.identifier.accepts(bound(to: type)),
+              type.acceptsBoard(board) else { return nil }
+        return board
+    }
+
+    func matches(_ output: BoardOutputModel) -> Bool {
+        self == output.identifier && accepts(output.identifier)
+            && contract?.acceptsOutput(output.data) != false
+    }
+
+    func accepts(_ request: BoardID) -> Bool {
+        contract == request.contract
+    }
+
     public init(stringLiteral value: StringLiteralType) {
         rawValue = value
     }

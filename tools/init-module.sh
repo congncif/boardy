@@ -2,15 +2,13 @@
 
 set -euo pipefail
 
-readonly REVISION="62e618beba9900a26970deb722f12163c77c319f"
-readonly REPOSITORY_URL="https://github.com/ifsolution/module-structure-template.git"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 readonly SCRIPT_DIR
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-readonly REPO_ROOT
-LOCAL_TMP_ROOT="${BOARDY_LOCAL_TMPDIR:-$REPO_ROOT/.build-local/tmp}"
-readonly LOCAL_TMP_ROOT
-
+V2=false
+if [[ "${1:-}" == --v2 ]]; then
+    V2=true
+    shift
+fi
 NAME="${1:-}"
 PREFIX="${2:-DAD}"
 
@@ -39,26 +37,19 @@ fi
 echo "● Module name set to $NAME"
 echo "● Module prefix set to $PREFIX"
 
-mkdir -p "$LOCAL_TMP_ROOT"
+VERSION=v1
+if [[ "$V2" == true ]]; then VERSION=v2; fi
+cp -R "$SCRIPT_DIR/templates/$VERSION/Module/." .
 
-WORK_DIR="$(mktemp -d "$LOCAL_TMP_ROOT/init-module.XXXXXX")"
-readonly WORK_DIR
-readonly CHECKOUT_DIR="$WORK_DIR/module-structure-template"
-trap 'rm -rf "$WORK_DIR"' EXIT
-
-git clone --filter=blob:none "$REPOSITORY_URL" "$CHECKOUT_DIR"
-git -C "$CHECKOUT_DIR" checkout --detach "$REVISION"
-
-ACTUAL_REVISION="$(git -C "$CHECKOUT_DIR" rev-parse HEAD)"
-readonly ACTUAL_REVISION
-if [[ "$ACTUAL_REVISION" != "$REVISION" ]]; then
-    echo "Revision mismatch: expected $REVISION, got $ACTUAL_REVISION" >&2
-    exit 1
+if [[ "$V2" == true ]]; then
+    PORT="$(tr '[:upper:]' '[:lower:]' <<<"${NO_PREFIX_NAME:0:1}")${NO_PREFIX_NAME:1}"
+    for file in IO/Interface/___VARIABLE_moduleName___IOInterface.swift Sources/Integration/___VARIABLE_moduleName___ModulePlugin.swift Sources/Components/CombineFlows/___VARIABLE_moduleName___Board.swift; do
+        sed -i '' "s/___VARIABLE_portName___/${PORT}/g" "$file"
+    done
+    LOCAL_MAP="Sources/Components/__DAD__PluginsServiceMap.swift"
+    sed -i '' "s/__DAD__/${NAME}Plugins/g; s/___VARIABLE_serviceMap___/mod${NAME}Plugins/g; s/___VARIABLE_moduleName___/${NAME}Plugins/g" "$LOCAL_MAP"
+    mv "$LOCAL_MAP" "Sources/Components/${NAME}PluginsServiceMap.swift"
 fi
-echo "Verified module-structure-template revision $ACTUAL_REVISION"
-
-rm -rf "$CHECKOUT_DIR/.git"
-cp -R "$CHECKOUT_DIR"/. .
 
 echo "👉 Renmame module name"
 

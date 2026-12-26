@@ -3,24 +3,30 @@
 //  EmployeeManagement
 //
 //  Created by NGUYEN CHI CONG on 23/8/24.
-//  Compatible with Boardy 1.55.1 or later
+//  Boardy 2.0
 //
 
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import Foundation
 
 // MARK: - ID
 
-public extension BoardID {
+extension BoardID {
     static let pubEmployeeManagement: BoardID = "pub.mod.EmployeeManagement.EmployeeManagement"
+}
+
+public extension BoardPort where IO == EmployeeManagementIO {
+    static var employeeManagement: BoardPort<EmployeeManagementIO> {
+        .init(.pubEmployeeManagement)
+    }
 }
 
 // MARK: - Interface
 
-public typealias EmployeeManagementMainDestination = MainboardGenericDestination<EmployeeManagementInput, EmployeeManagementOutput, EmployeeManagementCommand, EmployeeManagementAction>
+public typealias EmployeeManagementMainDestination = PortDestination<EmployeeManagementIO>
 
 extension MotherboardType where Self: FlowManageable {
-    func ioEmployeeManagement(_ identifier: BoardID = .pubEmployeeManagement) -> EmployeeManagementMainDestination {
-        EmployeeManagementMainDestination(destinationID: identifier, mainboard: self)
+    func ioEmployeeManagement() -> EmployeeManagementMainDestination {
+        EmployeeManagementMainDestination(port: .employeeManagement, mainboard: self)
     }
 }

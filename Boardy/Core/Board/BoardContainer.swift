@@ -32,7 +32,7 @@ extension BoardID {
 ///   deliberate, use ``BoardDynamicProducer/registerBoard(_:replacingExisting:factory:)``.
 public final class BoardContainer: BoardDynamicProducer {
     private var externalProducer: ActivatableBoardProducer?
-    private var container: [BoardID: BoardConstructor] = [:]
+    private var container: [BoardID: BoardRegistration] = [:]
     private var gatewayContainer: [BoardID: BoardConstructor] = [:]
 
     public init(externalProducer: ActivatableBoardProducer? = nil) {
@@ -46,7 +46,7 @@ public final class BoardContainer: BoardDynamicProducer {
     /// changed; use `registerBoard(_:replacingExisting:factory:)` when the choice matters.
     public func registerBoard(_ identifier: BoardID, factory: @escaping BoardConstructor) {
         #if DEBUG
-            if container[identifier] != nil {
+            if let index = container.index(forKey: identifier), container.keys[index].permitsReplacement {
                 print("⚠️ [BoardContainer] Board with identifier \(identifier) is already registered. The existing factory is replaced. Use registerBoard(_:replacingExisting:factory:) to state which one you want.")
             }
         #endif
@@ -55,13 +55,14 @@ public final class BoardContainer: BoardDynamicProducer {
     }
 
     public func registerBoard(_ identifier: BoardID, replacingExisting: Bool, factory: @escaping BoardConstructor) {
-        guard container[identifier] == nil else {
-            guard replacingExisting else { return }
-            container[identifier] = factory
-            return
+        guard identifier.contract == nil else { return }
+        if let index = container.index(forKey: identifier) {
+            guard replacingExisting, container.keys[index].permitsReplacement else { return }
+            // Dictionary giữ key cũ khi chỉ thay value. Lưu cả hợp đồng mới khi nâng v1 lên v2.
+            container.remove(at: index)
         }
 
-        container[identifier] = factory
+        container[identifier] = BoardRegistration(identifier, constructor: factory)
     }
 
     public func registerBoards(_ identifiers: [BoardID], factory: @escaping BoardConstructor) {
@@ -90,14 +91,39 @@ public final class BoardContainer: BoardDynamicProducer {
         }
     }
 
-    public func produceBoard(identifier: BoardID) -> ActivatableBoard? {
-        if let boardFactory = container[identifier] {
-            boardFactory(identifier)
-        } else if let board = externalProducer?.produceBoard(identifier: identifier) {
-            board
-        } else {
-            nil
+    @discardableResult
+    public func register(_ registration: BoardRegistration) -> Bool {
+        let id = registration.identifier
+        if let existing = container[id] {
+            guard existing.identifier.permitsReplacement, id.contract != nil else { return false }
+            container.removeValue(forKey: id)
         }
+        container[id] = registration
+        return true
+    }
+
+    public func produceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        if let entry = container[port.id] { return entry.make(for: port) }
+        guard let board = externalProducer?.produceBoard(for: port), port.id.acceptsBoard(board) else { return nil }
+        return board
+    }
+
+    public func matchBoard<IO>(from source: BoardPort<IO>, to destination: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        if let target = container[destination.id], !target.matches(destination) { return nil }
+        if let entry = container[source.id] { return entry.make(from: source, to: destination) }
+        guard let board = externalProducer?.matchBoard(from: source, to: destination),
+              destination.id.acceptsBoard(board) else { return nil }
+        return board
+    }
+
+    public func produceBoard(identifier: BoardID) -> ActivatableBoard? {
+        guard identifier.contract == nil else { return nil }
+        if let index = container.index(forKey: identifier) {
+            let stored = container.keys[index]
+            guard stored.accepts(identifier) else { return nil }
+            return identifier.validated(container.values[index].constructor(stored), registered: stored)
+        }
+        return identifier.validated(externalProducer?.produceBoard(identifier: identifier))
     }
 
     public func produceGatewayBoard(identifier: BoardID) -> (any ActivatableBoard)? {
@@ -105,7 +131,7 @@ public final class BoardContainer: BoardDynamicProducer {
         return if let boardFactory = gatewayContainer[id] {
             boardFactory(id)
         } else if let boardFactory = gatewayContainer[.wildcard.gateway] {
-            boardFactory(.wildcard.gateway)
+            boardFactory(id)
         } else if let board = externalProducer?.produceGatewayBoard(identifier: identifier) {
             board
         } else {
@@ -114,12 +140,13 @@ public final class BoardContainer: BoardDynamicProducer {
     }
 
     public func matchBoard(withIdentifier identifier: BoardID, to anotherIdentifier: BoardID) -> ActivatableBoard? {
-        if let boardFactory = container[identifier] {
-            boardFactory(anotherIdentifier)
-        } else if let board = externalProducer?.matchBoard(withIdentifier: identifier, to: anotherIdentifier) {
-            board
-        } else {
-            nil
+        guard identifier.contract == nil, anotherIdentifier.contract == nil,
+              container[anotherIdentifier]?.identifier.contract == nil else { return nil }
+        if let index = container.index(forKey: identifier) {
+            let stored = container.keys[index]
+            guard stored.accepts(identifier), stored.accepts(anotherIdentifier) else { return nil }
+            return anotherIdentifier.validated(container.values[index].constructor(anotherIdentifier), registered: stored)
         }
+        return anotherIdentifier.validated(externalProducer?.matchBoard(withIdentifier: identifier, to: anotherIdentifier), registered: identifier)
     }
 }

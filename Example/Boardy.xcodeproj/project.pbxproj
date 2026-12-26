@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		000000000000BD1A0C0129A3 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A2 /* TestSupport.swift */; };
+		000000000000BD1A0C0129A5 /* GatewayBarrierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A4 /* GatewayBarrierTests.swift */; };
+		000000000000BD1A0C0129A7 /* FlowPrimitiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A6 /* FlowPrimitiveTests.swift */; };
+		000000000000BD1A0C0129A9 /* ComponentKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A8 /* ComponentKitTests.swift */; };
+		000000000000BD1A0C0129AB /* ServiceMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129AA /* ServiceMapTests.swift */; };
+		000000000000BD1A0C0129AD /* ContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129AC /* ContextTests.swift */; };
+		000000000000BD1A0C0129B1 /* FlowRegistrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129B0 /* FlowRegistrationTests.swift */; };
 		1C0B003BDA9E4E1663AC13AF /* Pods_Boardy_Tests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DA3E23CB05B885CC6E500BF4 /* Pods_Boardy_Tests.framework */; };
 		20F2115725447C2E00C0D1AC /* UIColor+Random.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20F2115625447C2E00C0D1AC /* UIColor+Random.swift */; };
 		270351C125C2BD26007AF693 /* AttachableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 270351C025C2BD26007AF693 /* AttachableTests.swift */; };
@@ -15,20 +22,10 @@
 		272E7EF127547992001A2FDC /* CodableBoardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 272E7EF027547992001A2FDC /* CodableBoardTests.swift */; };
 		275DD8D027D9977B00C622F1 /* LauncherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 275DD8CF27D9977B00C622F1 /* LauncherTests.swift */; };
 		2766A4652706B22300C04DA9 /* ProducerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2766A4642706B22300C04DA9 /* ProducerTests.swift */; };
-		000000000000BD1A0C0129A3 /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A2 /* TestSupport.swift */; };
-		000000000000BD1A0C0129A5 /* GatewayBarrierTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A4 /* GatewayBarrierTests.swift */; };
-		000000000000BD1A0C0129A7 /* FlowPrimitiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A6 /* FlowPrimitiveTests.swift */; };
-		000000000000BD1A0C0129A9 /* ComponentKitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129A8 /* ComponentKitTests.swift */; };
-		000000000000BD1A0C0129AB /* ServiceMapTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129AA /* ServiceMapTests.swift */; };
-		000000000000BD1A0C0129B1 /* FlowRegistrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129B0 /* FlowRegistrationTests.swift */; };
-		000000000000BD1A0C0129AD /* ContextTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000BD1A0C0129AC /* ContextTests.swift */; };
-		BD1A0C0129A1000000000002 /* ComposableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1A0C0129A1000000000001 /* ComposableTests.swift */; };
 		2766A4672706ED7200C04DA9 /* PluginTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2766A4662706ED7200C04DA9 /* PluginTests.swift */; };
 		2776F43126DD0F4900680B7F /* TaskBoardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2776F43026DD0F4900680B7F /* TaskBoardTests.swift */; };
 		277BC12926D9EEF400BDEA8F /* AdapterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 277BC12826D9EEF400BDEA8F /* AdapterTests.swift */; };
 		277BC12B26D9F75C00BDEA8F /* InteractableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 277BC12A26D9F75C00BDEA8F /* InteractableTests.swift */; };
-		278F26CD25AD4271005BD3EC /* CwlPosixPreconditionTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 278F26CC25AD4271005BD3EC /* CwlPosixPreconditionTesting */; };
-		278F26CF25AD4271005BD3EC /* CwlPreconditionTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 278F26CE25AD4271005BD3EC /* CwlPreconditionTesting */; };
 		279F720C25CBC8E9000160C6 /* LifecycleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 279F720B25CBC8E9000160C6 /* LifecycleTests.swift */; };
 		27D665E2250DCB10008B6E48 /* UIViewController+Visible.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27D665E1250DCB10008B6E48 /* UIViewController+Visible.swift */; };
 		27E40B9226CF533D00A0F634 /* BlockTaskTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E40B9126CF533D00A0F634 /* BlockTaskTests.swift */; };
@@ -42,6 +39,12 @@
 		607FACE01AFB9204008FA782 /* LaunchScreen.xib in Resources */ = {isa = PBXBuildFile; fileRef = 607FACDE1AFB9204008FA782 /* LaunchScreen.xib */; };
 		607FACEC1AFB9204008FA782 /* FlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 607FACEB1AFB9204008FA782 /* FlowTests.swift */; };
 		A653AF4FA28B9EDDA23CC75C /* Pods_Boardy_Example.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 332F4C45DEAAF8E1227D9F45 /* Pods_Boardy_Example.framework */; };
+		BD1A0C0129A1000000000002 /* ComposableTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD1A0C0129A1000000000001 /* ComposableTests.swift */; };
+		E132AB2926D9EEF400BDEA8F /* PortChainTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E132AB2826D9EEF400BDEA8F /* PortChainTests.swift */; };
+		E133AB2926D9EEF400BDEA8F /* CombinedFlowSpecificationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E133AB2826D9EEF400BDEA8F /* CombinedFlowSpecificationTests.swift */; };
+		E135AB2926D9EEF400BDEA8F /* ExampleFeatureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E135AB2826D9EEF400BDEA8F /* ExampleFeatureTests.swift */; };
+		E232AF2926D9EEF400BDEA8F /* LegacyModuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E232AF2826D9EEF400BDEA8F /* LegacyModuleTests.swift */; };
+		FE9CB12926D9EEF400BDEA8F /* PortTypeSafetyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE9CB12826D9EEF400BDEA8F /* PortTypeSafetyTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +58,13 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		000000000000BD1A0C0129A2 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129A4 /* GatewayBarrierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayBarrierTests.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129A6 /* FlowPrimitiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowPrimitiveTests.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129A8 /* ComponentKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentKitTests.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129AA /* ServiceMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceMapTests.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129AC /* ContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextTests.swift; sourceTree = "<group>"; };
+		000000000000BD1A0C0129B0 /* FlowRegistrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowRegistrationTests.swift; sourceTree = "<group>"; };
 		0223BEAB17654F44CD87C09D /* Boardy.podspec */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = Boardy.podspec; path = ../Boardy.podspec; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.ruby; };
 		20F2115625447C2E00C0D1AC /* UIColor+Random.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIColor+Random.swift"; sourceTree = "<group>"; };
 		270351C025C2BD26007AF693 /* AttachableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachableTests.swift; sourceTree = "<group>"; };
@@ -63,14 +73,6 @@
 		272E7EF027547992001A2FDC /* CodableBoardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodableBoardTests.swift; sourceTree = "<group>"; };
 		275DD8CF27D9977B00C622F1 /* LauncherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LauncherTests.swift; sourceTree = "<group>"; };
 		2766A4642706B22300C04DA9 /* ProducerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProducerTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129A2 /* TestSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestSupport.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129A4 /* GatewayBarrierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GatewayBarrierTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129A6 /* FlowPrimitiveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowPrimitiveTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129A8 /* ComponentKitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComponentKitTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129AA /* ServiceMapTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ServiceMapTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129B0 /* FlowRegistrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowRegistrationTests.swift; sourceTree = "<group>"; };
-		000000000000BD1A0C0129AC /* ContextTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContextTests.swift; sourceTree = "<group>"; };
-		BD1A0C0129A1000000000001 /* ComposableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposableTests.swift; sourceTree = "<group>"; };
 		2766A4662706ED7200C04DA9 /* PluginTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PluginTests.swift; sourceTree = "<group>"; };
 		2776F43026DD0F4900680B7F /* TaskBoardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskBoardTests.swift; sourceTree = "<group>"; };
 		277BC12826D9EEF400BDEA8F /* AdapterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdapterTests.swift; sourceTree = "<group>"; };
@@ -95,10 +97,16 @@
 		607FACEB1AFB9204008FA782 /* FlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowTests.swift; sourceTree = "<group>"; };
 		A3F3EFDB8C97D43BCBEFBF53 /* Pods-Boardy_Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Boardy_Tests.release.xcconfig"; path = "Target Support Files/Pods-Boardy_Tests/Pods-Boardy_Tests.release.xcconfig"; sourceTree = "<group>"; };
 		A822C48314F8709050510197 /* LICENSE */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text; name = LICENSE; path = ../LICENSE; sourceTree = "<group>"; };
+		BD1A0C0129A1000000000001 /* ComposableTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposableTests.swift; sourceTree = "<group>"; };
 		CD6975A05E011FC51CAA37B5 /* Pods-Boardy_Example.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Boardy_Example.debug.xcconfig"; path = "Target Support Files/Pods-Boardy_Example/Pods-Boardy_Example.debug.xcconfig"; sourceTree = "<group>"; };
 		DA3E23CB05B885CC6E500BF4 /* Pods_Boardy_Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_Boardy_Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		E132AB2826D9EEF400BDEA8F /* PortChainTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortChainTests.swift; sourceTree = "<group>"; };
+		E133AB2826D9EEF400BDEA8F /* CombinedFlowSpecificationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CombinedFlowSpecificationTests.swift; sourceTree = "<group>"; };
+		E135AB2826D9EEF400BDEA8F /* ExampleFeatureTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ../submodules/Tests/ExampleFeatureTests.swift; sourceTree = "<group>"; };
+		E232AF2826D9EEF400BDEA8F /* LegacyModuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacyModuleTests.swift; sourceTree = "<group>"; };
 		E8F8B79072CAD035AEBD8CFE /* Pods-Boardy_Example.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Boardy_Example.release.xcconfig"; path = "Target Support Files/Pods-Boardy_Example/Pods-Boardy_Example.release.xcconfig"; sourceTree = "<group>"; };
 		EA26B0595F35F7C96559D91A /* Pods-Boardy_Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Boardy_Tests.debug.xcconfig"; path = "Target Support Files/Pods-Boardy_Tests/Pods-Boardy_Tests.debug.xcconfig"; sourceTree = "<group>"; };
+		FE9CB12826D9EEF400BDEA8F /* PortTypeSafetyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortTypeSafetyTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -114,9 +122,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				278F26CD25AD4271005BD3EC /* CwlPosixPreconditionTesting in Frameworks */,
 				1C0B003BDA9E4E1663AC13AF /* Pods_Boardy_Tests.framework in Frameworks */,
-				278F26CF25AD4271005BD3EC /* CwlPreconditionTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -192,6 +198,11 @@
 			isa = PBXGroup;
 			children = (
 				277BC12826D9EEF400BDEA8F /* AdapterTests.swift */,
+				FE9CB12826D9EEF400BDEA8F /* PortTypeSafetyTests.swift */,
+				E232AF2826D9EEF400BDEA8F /* LegacyModuleTests.swift */,
+				E135AB2826D9EEF400BDEA8F /* ExampleFeatureTests.swift */,
+				E133AB2826D9EEF400BDEA8F /* CombinedFlowSpecificationTests.swift */,
+				E132AB2826D9EEF400BDEA8F /* PortChainTests.swift */,
 				272E7EF027547992001A2FDC /* CodableBoardTests.swift */,
 				270351C025C2BD26007AF693 /* AttachableTests.swift */,
 				27058ADF26DA4281008FB4F6 /* BarrierTests.swift */,
@@ -276,6 +287,7 @@
 				607FACE11AFB9204008FA782 /* Sources */,
 				607FACE21AFB9204008FA782 /* Frameworks */,
 				607FACE31AFB9204008FA782 /* Resources */,
+				B7D613A9789EC92C18D2DF57 /* [CP] Embed Pods Frameworks */,
 			);
 			buildRules = (
 			);
@@ -283,10 +295,6 @@
 				607FACE71AFB9204008FA782 /* PBXTargetDependency */,
 			);
 			name = Boardy_Tests;
-			packageProductDependencies = (
-				278F26CC25AD4271005BD3EC /* CwlPosixPreconditionTesting */,
-				278F26CE25AD4271005BD3EC /* CwlPreconditionTesting */,
-			);
 			productName = Tests;
 			productReference = 607FACE51AFB9204008FA782 /* Boardy_Tests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
@@ -322,9 +330,6 @@
 				Base,
 			);
 			mainGroup = 607FACC71AFB9204008FA782;
-			packageReferences = (
-				278F26CB25AD4271005BD3EC /* XCRemoteSwiftPackageReference "CwlPreconditionTesting" */,
-			);
 			productRefGroup = 607FACD11AFB9204008FA782 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -368,11 +373,8 @@
 				"${BUILT_PRODUCTS_DIR}/Boardy/Boardy.framework",
 				"${BUILT_PRODUCTS_DIR}/Dashboard/Dashboard.framework",
 				"${BUILT_PRODUCTS_DIR}/DashboardPlugins/DashboardPlugins.framework",
-				"${BUILT_PRODUCTS_DIR}/DiffableDataSources/DiffableDataSources.framework",
-				"${BUILT_PRODUCTS_DIR}/DifferenceKit/DifferenceKit.framework",
 				"${BUILT_PRODUCTS_DIR}/EmployeeManagement/EmployeeManagement.framework",
 				"${BUILT_PRODUCTS_DIR}/EmployeeManagementPlugins/EmployeeManagementPlugins.framework",
-				"${BUILT_PRODUCTS_DIR}/SiFUtilities/SiFUtilities.framework",
 				"${BUILT_PRODUCTS_DIR}/UIComposable/UIComposable.framework",
 			);
 			name = "[CP] Embed Pods Frameworks";
@@ -382,11 +384,8 @@
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Boardy.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Dashboard.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DashboardPlugins.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DiffableDataSources.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/DifferenceKit.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/EmployeeManagement.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/EmployeeManagementPlugins.framework",
-				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/SiFUtilities.framework",
 				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/UIComposable.framework",
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -414,6 +413,28 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
+			showEnvVarsInLog = 0;
+		};
+		B7D613A9789EC92C18D2DF57 /* [CP] Embed Pods Frameworks */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+				"${PODS_ROOT}/Target Support Files/Pods-Boardy_Tests/Pods-Boardy_Tests-frameworks.sh",
+				"${BUILT_PRODUCTS_DIR}/Boardy/Boardy.framework",
+				"${BUILT_PRODUCTS_DIR}/UIComposable/UIComposable.framework",
+				"${BUILT_PRODUCTS_DIR}/BoardyLegacy/BoardyLegacy.framework",
+			);
+			name = "[CP] Embed Pods Frameworks";
+			outputPaths = (
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/Boardy.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/UIComposable.framework",
+				"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/BoardyLegacy.framework",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "\"${PODS_ROOT}/Target Support Files/Pods-Boardy_Tests/Pods-Boardy_Tests-frameworks.sh\"\n";
 			showEnvVarsInLog = 0;
 		};
 		F94DC7B318F858100031ADF9 /* [CP] Check Pods Manifest.lock */ = {
@@ -474,6 +495,11 @@
 				27F4F05826E499ED005BAC34 /* ResultBoardTests.swift in Sources */,
 				27058AE026DA4281008FB4F6 /* BarrierTests.swift in Sources */,
 				277BC12926D9EEF400BDEA8F /* AdapterTests.swift in Sources */,
+				FE9CB12926D9EEF400BDEA8F /* PortTypeSafetyTests.swift in Sources */,
+				E232AF2926D9EEF400BDEA8F /* LegacyModuleTests.swift in Sources */,
+				E135AB2926D9EEF400BDEA8F /* ExampleFeatureTests.swift in Sources */,
+				E133AB2926D9EEF400BDEA8F /* CombinedFlowSpecificationTests.swift in Sources */,
+				E132AB2926D9EEF400BDEA8F /* PortChainTests.swift in Sources */,
 				277BC12B26D9F75C00BDEA8F /* InteractableTests.swift in Sources */,
 				2776F43126DD0F4900680B7F /* TaskBoardTests.swift in Sources */,
 				279F720C25CBC8E9000160C6 /* LifecycleTests.swift in Sources */,
@@ -558,7 +584,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -604,7 +630,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
@@ -620,7 +646,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				DEVELOPMENT_TEAM = GN2TJJDQ3F;
 				INFOPLIST_FILE = Boardy/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -640,7 +666,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				DEVELOPMENT_TEAM = GN2TJJDQ3F;
 				INFOPLIST_FILE = Boardy/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -666,7 +692,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = Tests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -689,7 +715,7 @@
 					"$(inherited)",
 				);
 				INFOPLIST_FILE = Tests/Info.plist;
-				IPHONEOS_DEPLOYMENT_TARGET = 14.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -734,30 +760,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		278F26CB25AD4271005BD3EC /* XCRemoteSwiftPackageReference "CwlPreconditionTesting" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mattgallagher/CwlPreconditionTesting.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		278F26CC25AD4271005BD3EC /* CwlPosixPreconditionTesting */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 278F26CB25AD4271005BD3EC /* XCRemoteSwiftPackageReference "CwlPreconditionTesting" */;
-			productName = CwlPosixPreconditionTesting;
-		};
-		278F26CE25AD4271005BD3EC /* CwlPreconditionTesting */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 278F26CB25AD4271005BD3EC /* XCRemoteSwiftPackageReference "CwlPreconditionTesting" */;
-			productName = CwlPreconditionTesting;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 607FACC81AFB9204008FA782 /* Project object */;
 }
