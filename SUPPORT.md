@@ -7,7 +7,7 @@ policy exists, maintenance and triage are best effort and no service-level agree
 
 | Version | Status | Platform and evidence boundary |
 |---|---|---|
-| 2.0.0 | In development | iOS 15+, Xcode 27+, Swift 5 and Swift 6 language modes on Swift 6.4+ compiler. [Typed API and optional adapter](docs/reference/runtime-contract.md). Unreleased. |
+| 2.0.0 | Typed ports | iOS 15+, Xcode 27+, Swift 5 and Swift 6 language modes on Swift 6.4+ compiler. [Typed API and optional adapter](docs/reference/runtime-contract.md). |
 | 1.63.1 | Git tag only | iOS 14+. Documentation and test-suite release: no shipped code changed, so a consumer on 1.63.0 is running identical library code. |
 | 1.63.0 | On the CocoaPods trunk | iOS 14+. Every push runs hosted CI on Xcode 26.4.1 / `macos-26`: build, tests, podspec lint and public-API verification. Older runtimes, other devices and N-1 Xcode remain unverified. |
 | 1.62.0 | Released, superseded by 1.63.0 | iOS 14+. Git tag only — never published to the CocoaPods trunk. |

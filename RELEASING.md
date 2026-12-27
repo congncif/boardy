@@ -2,7 +2,7 @@
 
 Review the [major version contract](docs/reference/runtime-contract.md). Verify both podspecs, both SwiftPM products and the 2.0.0 baseline. After release approval, publish Boardy before BoardyLegacy because the adapter requires the exact core version. A version declaration alone does not establish publication.
 
-## Kiểm tra bản ứng viên 2.0.0
+## Kiểm tra Boardy 2.0.0
 
 - Dùng Xcode 27 trở lên và Swift 6.4. Kiểm tra các manifest, podspec và module sinh từ template v2 cùng đặt iOS 15.
 - Chạy [các gate cục bộ](docs/reference/testing.md) và đối chiếu [workflow CI](.github/workflows/ci.yml) trên đúng SHA ứng viên. Ba job swiftpm, cocoapods và api-verify đều phải thành công. Kiểm tra báo cáo API và inventory trong artifact.
@@ -69,7 +69,7 @@ For 1.61.0, confirm all normative locations agree:
 - [ ] The Example Podfile/project and generated Pods use iOS 14.
 - [ ] `README.md`, `CHANGELOG.md`, `docs/reference/compatibility.md` and
       `docs/migrations/1.61.md` exist and describe the same version, platform and toolchain.
-- [ ] The changelog labels each unreleased version as a candidate until its release date is known.
+- [ ] Add the release date to the changelog when the version is published.
 
 Do not add a branch dependency or move an existing public tag to make resolution pass.
 

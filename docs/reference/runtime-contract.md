@@ -1,6 +1,6 @@
 # Boardy 2.0 distribution and runtime contract
 
-This checkout declares 2.0.0. Publication is pending. Both products target iOS 15 or later. Xcode 27 supplies the Swift 6.4 compiler. SwiftPM builds the framework in Swift 5 language mode and accepts clients in both Swift 5 and Swift 6 language modes.
+Boardy 2.0.0 and BoardyLegacy 2.0.0 target iOS 15 or later. Xcode 27 supplies the Swift 6.4 compiler. SwiftPM builds the framework in Swift 5 language mode and accepts clients in both Swift 5 and Swift 6 language modes.
 
 | Module | Dependency | Scope |
 |---|---|---|

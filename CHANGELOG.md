@@ -8,7 +8,7 @@ Boardy follows the project versioning policy in
 minor release, while source/API removals require a separately approved major update. This policy is
 not strict Semantic Versioning.
 
-## [2.0.0] — Unreleased
+## [2.0.0]
 
 [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
 

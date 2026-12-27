@@ -5,7 +5,7 @@ This directory holds the immutable textual baselines used to verify source compa
 
 | Artifact | Role | SHA-256 |
 |---|---|---|
-| `Boardy-2.0.0.swiftinterface` | Bản 2.0 chưa phát hành sau khi tách routing v1. | `7bfff36ba7c2f74fea92b7461d747a8deb12a795988b8e29e1fd5ac3ea2d5ddb` |
+| `Boardy-2.0.0.swiftinterface` | Baseline 2.0 sau khi tách routing v1. | `7bfff36ba7c2f74fea92b7461d747a8deb12a795988b8e29e1fd5ac3ea2d5ddb` |
 | `Boardy-1.62.0.swiftinterface` | 1.x baseline. | `37c9a630b003e60c3e854726fb87d92022670b1e8a1cb2d41cb7d398b8c4ac91` |
 | `Boardy-1.61.0.swiftinterface` | Previous released line; retained as the release record. | `21ff72a7fd1c4eb0062aac23c0d4d9748c37a9b39fe1e5abbd64e4dc6d9ee85a` |
 | `Boardy-1.60.1.swiftinterface` | Retained for provenance and for re-running the 1.60.1 → 1.61.0 comparison. | `a29d4bb97a6214d477c3fa739366616d911393a2d557c5d4d62c69c834454bb9` |

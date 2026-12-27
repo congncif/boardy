@@ -460,7 +460,7 @@ Phạm vi đối chiếu gồm public interface của Boardy, mã nguồn, [Boar
 | 3. Client và flows | PortIO, destination, barrier, gateway, typed flows, chain và CombinedFlow | Đúng kênh, cạnh, thứ tự, scope và lifetime. |
 | 4. ComponentKit và Example | Migrate cả sáu họ theo §5. Sau đó Authentication, Dashboard, EmployeeManagement | Có kiểm tra lazy activation, task và child ở cả Debug, Release. |
 | 5. Tooling và tài liệu | Generator, template v2, lint, fixture, Quick Start, migration, DocC, skill, changelog và inventory | Sinh lại được từ nguồn v1 ngoại tuyến. Client không cần Legacy. |
-| 6. Chốt API | Capture interface và graph, review diff theo §6, chạy đầy đủ gate | Chỉ cập nhật baseline 2.0 chưa phát hành sau khi duyệt diff. Giữ baseline 1.x và provenance. |
+| 6. Chốt API | Capture interface và graph, review diff theo §6, chạy đầy đủ gate | Chỉ cập nhật baseline 2.0 sau khi duyệt diff. Giữ baseline 1.x và provenance. |
 
 Các bước là thứ tự làm việc trong cùng đợt thay đổi major. Không phát hành các trạng thái trung gian có hai mô hình port hoặc client không build được.
 

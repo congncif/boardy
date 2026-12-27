@@ -27,7 +27,7 @@ For separate IO, choose **Public Block Task**, **Public Single Task** or **Publi
 
 ## Command line
 
-In an empty directory run `bash /path/to/boardy/tools/init-module.sh --v2 DADCheckout`. This generates DADCheckout, a `.checkout` port, a FlowBoard factory and a typed plugin. Omitting `--v2` selects v1. The v2 podspec targets iOS 15+ and the Boardy 2.x line. Use a local checkout until publication.
+In an empty directory run `bash /path/to/boardy/tools/init-module.sh --v2 DADCheckout`. This generates DADCheckout, a `.checkout` port, a FlowBoard factory and a typed plugin. Omitting `--v2` selects v1. The v2 podspec targets iOS 15+ and the Boardy 2.x line.
 
 ## Verification
 

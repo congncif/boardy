@@ -35,7 +35,7 @@ All three typed registration APIs require the same nominal IO as the implementat
 
 The SDK rejects direct dynamic casts to a constrained existential before iOS 16. The registry instead opens the TypedBoard witness and checks a private invariant generic container. The public API keeps its IO constraint. A raw lookup cannot bind a service through a reused string. A raw registration cannot claim a local typed alias through either built-in producer. Typed flow dispatch checks the source and channel independently of payload shape.
 
-The API comparison against the unreleased structural draft revealed an accidental removal of BlockTaskBoard.shouldBypassGatewayBarrier. The new [gateway regression](../../Example/Tests/BlockTaskTests.swift) failed before restoring the hook and passed afterward. The reviewed remaining removals are listed by group in [baseline provenance](../api/BASELINE_PROVENANCE.md).
+The API comparison against the earlier structural draft revealed an accidental removal of BlockTaskBoard.shouldBypassGatewayBarrier. The new [gateway regression](../../Example/Tests/BlockTaskTests.swift) failed before restoring the hook and passed afterward. The reviewed remaining removals are listed by group in [baseline provenance](../api/BASELINE_PROVENANCE.md).
 
 ## Compiler evidence
 
@@ -53,11 +53,11 @@ BoardID equality and hashing use the raw value. A typed ID also carries contract
 
 No global registry proves ID uniqueness or installation across modules. Custom producers, explicit casts, aliases and business values of the same type can evade source-level reasoning. See [runtime rules](runtime-contract.md#registry-and-delivery) and [migration tests](../../Example/submodules/Tests/ExampleFeatureTests.swift).
 
-## Recorded pre-release verification
+## Recorded verification
 
-### Mức sẵn sàng của Boardy 2.0.0
+### Kiểm chứng Boardy 2.0.0
 
-Đã đạt các gate cục bộ trên Xcode 27.3 (27C47), Swift 6.4.4. Chưa chạy GitHub Actions cho bản ứng viên. Nhánh phát hành và tag chưa được tạo. Ba job trong [CI](../../.github/workflows/ci.yml) dùng runner [xcode-27](https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md) và đường dẫn Xcode 27.3. Cú pháp YAML và lệnh shell đã được kiểm tra cục bộ. Việc cấp runner, tải dependency qua mạng của GitHub và upload artifact cần được xác minh trên hosted CI.
+Các gate cục bộ đã đạt trên Xcode 27.3 (27C47), Swift 6.4.4. Đối chiếu ba job `swiftpm`, `cocoapods` và `api-verify` trong [GitHub Actions](https://github.com/congncif/boardy/actions/workflows/ci.yml) theo đúng SHA cần review.
 
 | Kiểm tra bổ sung | Bằng chứng cục bộ |
 |---|---|

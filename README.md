@@ -55,7 +55,7 @@ The extra contract and registration code pays off when features are reused, work
 
 **iOS 15+ · Xcode 27+ · Swift tools 6.4 · Swift 5 and Swift 6 language modes · UIKit**
 
-This checkout declares 2.0.0, currently unreleased. The major update breaks source and ABI compatibility. [Read the migration guide](docs/migrations/2.0.md) before upgrading.
+Boardy 2.0.0 breaks source and ABI compatibility with 1.x. [Read the migration guide](docs/migrations/2.0.md) before upgrading.
 
 In Xcode, add this checkout as a local Swift package and select `Boardy`. For CocoaPods, adjust the path relative to the Podfile.
 
