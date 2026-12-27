@@ -66,7 +66,7 @@ No global registry proves ID uniqueness or installation across modules. Custom p
 | SwiftPM | Manifest dùng Swift tools 6.4. Hai client BoardySmoke và BoardySmokeSwift5 build lần lượt ở Swift 6 và Swift 5 language mode với cả arm64 và x86_64 simulator. |
 | CocoaPods | `pod install --deployment` và lint hai podspec thành công. Lint dùng deployment target 15.0 cho cả dependency UIComposable cũ. |
 | Release cho thiết bị | Build Example không ký, kiểm tra bằng vtool cho kết quả platform IOS, minos 15.0, SDK 27.3. Chưa kiểm tra cài đặt trên thiết bị. |
-| API | Hai graph trùng SHA-256 với target arm64-apple-ios15.0-simulator. Inventory có 884 khai báo. |
+| API | Hai graph trùng SHA-256 với target arm64-apple-ios15.0-simulator. Inventory có 825 khai báo. |
 
 [Xcode 27 hỗ trợ Swift 6.4 và deployment target iOS từ 15](https://developer.apple.com/support/xcode/). Đây là mốc của Boardy 2.0. [Yêu cầu nộp ứng dụng](https://developer.apple.com/support/upcoming-requirements/) là chính sách riêng của Apple.
 
@@ -83,9 +83,13 @@ Boardy và BoardyLegacy dùng Swift 5 language mode. Client có thể dùng cả
 | Port và lint | 12 tên port, 7 test lint và 0 cảnh báo BoardPort |
 | CocoaPods | 282 test |
 | Template | 7 biến thể có IOInterface, 19 biến thể Board và kiểm tra module CLI cùng client |
-| Public API | Hai graph từ swiftinterface có cùng SHA-256 với 164 node cấp cao nhất |
+| Public API | Hai graph từ swiftinterface có cùng SHA-256 với 152 node cấp cao nhất |
 
-### Các hành vi được bổ sung sau khi rà coverage
+### Coverage sau khi tách BoardyLegacy
+
+G2 đo được 4.855/5.919 dòng Boardy (82,02%), 3.255/3.853 dòng Core (84,48%), 185/345 dòng BoardyLegacy (53,62%) và 416/511 dòng ExampleFeatures (81,41%). Việc chuyển file sang adapter làm thay đổi mẫu số của từng target.
+
+### Các hành vi được bổ sung trước khi tách BoardyLegacy
 
 | SwiftPM Debug | Trước | Sau | Dòng đã chạy |
 |---|---:|---:|---:|

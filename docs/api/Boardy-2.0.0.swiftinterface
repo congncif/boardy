@@ -455,7 +455,6 @@ public protocol PortIO<IO> {
   var actionFlow: Boardy.PortActionFlow<Self.IO> { get }
 }
 public struct PortDestination<IO> : Boardy.PortIO where IO : Boardy.BoardIO {
-  public init(port: Boardy.BoardPort<IO>, mainboard: any Boardy.FlowManageable & Boardy.MotherboardType)
   public var activation: Boardy.PortActivation<IO> {
     get
   }
@@ -1075,92 +1074,15 @@ extension Boardy.BoardCommand where Input : Swift.ExpressibleByNilLiteral {
 public protocol Completable {
   func complete(_ isDone: Swift.Bool)
 }
-public struct MainboardCompleter : Boardy.Completable {
-  public func complete(_ isDone: Swift.Bool = true)
-}
-public struct BoardCompleter : Boardy.Completable {
-  public func complete(_ isDone: Swift.Bool = true)
-}
-extension Boardy.ActivatableBoard {
-  public func completer(_ destinationID: Boardy.BoardID) -> Boardy.BoardCompleter
-}
-extension Boardy.MotherboardType {
-  public func completer(_ destinationID: Boardy.BoardID) -> Boardy.MainboardCompleter
-}
 public protocol BoardActivating {
   associatedtype Input
   func activate(with input: Self.Input)
-}
-public protocol BoardActivatingDestination {
-  var destinationID: Boardy.BoardID { get }
 }
 extension Boardy.BoardActivating where Self.Input : Swift.ExpressibleByNilLiteral {
   public func activate()
 }
 extension Boardy.BoardActivating where Self.Input == () {
   public func activate()
-}
-public struct MainboardActivation<Input> : Boardy.BoardActivating, Boardy.BoardActivatingDestination {
-  public let destinationID: Boardy.BoardID
-  public func activate(with input: Input)
-}
-public struct BoardActivation<Input> : Boardy.BoardActivating, Boardy.BoardActivatingDestination {
-  public let destinationID: Boardy.BoardID
-  public func activate(with input: Input)
-}
-extension Boardy.MainboardActivation {
-  public func barrier(scope: Boardy.ActivationBarrierScope = .application, with input: Input) -> Boardy.ActivationBarrier
-  public func uniqueBarrier(scope: Boardy.ActivationBarrierScope = .application, with input: Input) -> Boardy.ActivationBarrier where Input : Swift.Hashable
-}
-extension Boardy.BoardActivation {
-  public func barrier(scope: Boardy.ActivationBarrierScope = .application, with input: Input) -> Boardy.ActivationBarrier
-  public func uniqueBarrier(scope: Boardy.ActivationBarrierScope = .application, with input: Input) -> Boardy.ActivationBarrier where Input : Swift.Hashable
-}
-extension Boardy.BoardActivatingDestination {
-  public func barrier(scope: Boardy.ActivationBarrierScope = .application, option: Boardy.ActivationBarrierOption = .void) -> Boardy.ActivationBarrier
-}
-public protocol FlowHandling {
-  associatedtype Output
-  func addTarget<Target>(_ target: Target, action: @escaping (Target, Self.Output) -> Swift.Void)
-  func bind(to bus: Boardy.Bus<Self.Output>, where condition: @escaping (Self.Output) -> Swift.Bool)
-  func sendOutput<OutBoard>(through board: OutBoard) where OutBoard : Boardy.GuaranteedOutputSendingBoard, Self.Output == OutBoard.OutputType
-  func handle(_ handler: @escaping (Self.Output) -> Swift.Void)
-  func activate<NextActivation>(_ activation: NextActivation, where condition: @escaping (Self.Output) -> Swift.Bool) where NextActivation : Boardy.BoardActivating, Self.Output == NextActivation.Input
-}
-extension Boardy.FlowHandling {
-  public func activate<NextActivation>(_ activation: NextActivation) where NextActivation : Boardy.BoardActivating, Self.Output == NextActivation.Input
-  public func bind(to bus: Boardy.Bus<Self.Output>)
-}
-extension Boardy.FlowHandling {
-  public func bind(to bus: Boardy.Bus<Self.Output?>)
-  public func bind(to bus: Boardy.Bus<Self.Output>, where condition: @escaping (Self.Output) -> Swift.Bool)
-  public func bind(to bus: Boardy.Bus<Self.Output?>, where condition: @escaping (Self.Output) -> Swift.Bool)
-  public func sendOutput<OutBoard>(through board: OutBoard) where OutBoard : Boardy.GuaranteedOutputSendingBoard, OutBoard.OutputType == Self.Output?
-}
-extension Boardy.FlowHandling where Self.Output == () {
-  public func addTarget<Target>(_ target: Target, action: @escaping (Target) -> Swift.Void)
-  public func handle(_ handler: @escaping () -> Swift.Void)
-}
-public struct FlowHandler<Output> : Boardy.FlowHandling {
-  public func addTarget<Target>(_ target: Target, action: @escaping (Target, Output) -> Swift.Void)
-  public func bind(to bus: Boardy.Bus<Output>)
-  public func sendOutput<OutBoard>(through board: OutBoard) where Output == OutBoard.OutputType, OutBoard : Boardy.GuaranteedOutputSendingBoard
-  public func handle(_ handler: @escaping (Output) -> Swift.Void)
-  public func activate<NextActivation>(_ activation: NextActivation, where condition: @escaping (Output) -> Swift.Bool) where Output == NextActivation.Input, NextActivation : Boardy.BoardActivating
-  public var specifications: Boardy.GuaranteedOutputSpecifications<Output> {
-    get
-  }
-}
-public struct CompletionFlowHandler {
-  public func handle(_ handler: @escaping (_ isDone: Swift.Bool) -> Swift.Void)
-  public func addTarget<Target>(_ target: Target, action: @escaping (Target, Swift.Bool) -> Swift.Void)
-}
-public struct ActionFlowHandler<Action> where Action : Boardy.BoardFlowAction {
-  public func handle(_ handler: @escaping (Action) -> Swift.Void)
-  public func addTarget<Target>(_ target: Target, action: @escaping (Target, Action) -> Swift.Void)
-}
-extension Boardy.FlowManageable {
-  public func completionFlow(_ identifier: Boardy.BoardID) -> Boardy.CompletionFlowHandler
 }
 public protocol BoardInteracting {
   associatedtype IncomeCommand
@@ -1171,14 +1093,6 @@ extension Boardy.BoardInteracting where Self.IncomeCommand == () {
 }
 extension Boardy.BoardInteracting where Self.IncomeCommand : Swift.ExpressibleByNilLiteral {
   public func send()
-}
-public struct MainboardInteraction<Input> : Boardy.BoardInteracting {
-  public func send(command: Input)
-  public typealias IncomeCommand = Input
-}
-public struct BoardInteraction<Input> : Boardy.BoardInteracting {
-  public func send(command: Input)
-  public typealias IncomeCommand = Input
 }
 public protocol LauncherPlugin {
   func prepareForLaunching(withOptions options: Boardy.MainOptions) -> Boardy.ModuleComponent
@@ -1446,24 +1360,6 @@ final public class ResultTaskBoard<IO> : Boardy.Board, Boardy.TypedBoard where I
   final public func shouldBypassGatewayBarrier() -> Swift.Bool
   final public func activate(with input: Boardy.ResultTaskBoard<IO>.Input)
   @objc deinit
-}
-open class ServiceMap {
-  final public let mainboard: any Boardy.FlowManageable & Boardy.MotherboardType
-  required public init(mainboard: any Boardy.FlowManageable & Boardy.MotherboardType)
-  @objc deinit
-}
-extension Boardy.MotherboardType where Self : Boardy.FlowManageable {
-  public var serviceMap: Boardy.ServiceMap {
-    get
-  }
-}
-extension Boardy.IdentifiableBoard {
-  public var serviceMap: Boardy.ServiceMap {
-    get
-  }
-}
-extension Boardy.ServiceMap {
-  public func link<MapType>(_: MapType.Type = MapType.self) -> MapType where MapType : Boardy.ServiceMap
 }
 public protocol TaskingBoard : Boardy.ActivatableBoard, Boardy.InstallableBoard {
   var isCompleted: Swift.Bool { get }

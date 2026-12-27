@@ -140,7 +140,27 @@ trap 'rm -rf "$TEMP_ROOT"' EXIT
 
 INTERFACE_TEMP="$TEMP_ROOT/Boardy.swiftinterface"
 API_TEMP="$TEMP_ROOT/Boardy.api.json"
-cp "$PUBLIC_INTERFACE" "$INTERFACE_TEMP"
+# Giữ cách viết của baseline 2.x, chỉ chuẩn hóa bản sao public.
+python3 - "$PUBLIC_INTERFACE" > "$INTERFACE_TEMP" <<'PYTHON'
+import re
+import sys
+
+# Swift 6.4 in Boardy::Alert.Boardy::Style cho Boardy.Alert.Style.
+# Giữ nguyên literal (giá trị mặc định, thông báo availability) và comment.
+tokens = re.compile(r'"(?:\\.|[^"\\])*"|//.*|\.Boardy::|\b(Boardy|Foundation|ObjectiveC|Swift|UIComposable|UIKit)::')
+
+def normalize(match):
+    if match.group(1):
+        return match.group(1) + "."
+    return "." if match[0] == ".Boardy::" else match[0]
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    for line in source:
+        if line.startswith("// swift-module-flags: "):
+            line = re.sub(r" -language-mode 5(?=\s|$)", " -swift-version 5", line)
+            line = re.sub(r" -package-name BoardyRuntime(?=\s|$)", "", line)
+        sys.stdout.write(tokens.sub(normalize, line))
+PYTHON
 
 FRAMEWORK_ARGUMENTS=()
 for framework_parent in "${FRAMEWORK_SEARCH_PATHS[@]}"; do
