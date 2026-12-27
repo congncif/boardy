@@ -5,7 +5,7 @@ This checkout declares 2.0.0. Publication is pending. Both products target iOS 1
 | Module | Dependency | Scope |
 |---|---|---|
 | `Boardy` | UIComposable | Ports, typed IO, flows, producers, plugins and runtime |
-| `BoardyLegacy` | Matching Boardy version | Selected 1.x selectors, destinations and adapters for raw callbacks |
+| `BoardyLegacy` | Matching Boardy version | `ServiceMap`, `link()`, selector và destination theo ID, completion, flow handler và callback v1 |
 
 Boardy has no dependency on BoardyLegacy. The SwiftPM Example imports only the core product. The root test target and the secondary CocoaPods test target also exercise BoardyLegacy. Authentication, Dashboard and EmployeeManagement use Boardy directly.
 

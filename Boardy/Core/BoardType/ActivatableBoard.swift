@@ -61,7 +61,7 @@ public struct ActivationBarrier {
     private let unidentifiedIdentifier: BoardID?
     private let uniqueToken: BarrierValueToken?
 
-    init(
+    package init(
         identifier: BoardID,
         scope: ActivationBarrierScope,
         option: ActivationBarrierOption

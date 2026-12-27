@@ -34,7 +34,7 @@ public extension BoardPort where IO == LoginIO {
 
 ## So với ServiceMap
 
-Giữ `ServiceMap`, `serviceMap` và `link()` cho module v1. Mã v2 mới không tạo `ServiceMap`, `link()` hoặc extension kiểu `modAuthentication.ioLogin`. Khi migrate, thay đường dẫn cũ bằng port tương ứng.
+Chỉ `BoardyLegacy` cung cấp `ServiceMap`, `serviceMap` và `link()` cho module v1. Mã v2 mới không tạo `ServiceMap`, `link()` hoặc extension kiểu `modAuthentication.ioLogin`. Khi migrate, thay đường dẫn cũ bằng port tương ứng.
 
 | Cũ | v2 |
 |---|---|

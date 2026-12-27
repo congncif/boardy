@@ -15,6 +15,7 @@ not strict Semantic Versioning.
 ### Breaking changes
 
 - Giới hạn constructor `PortDestination` ở SPI khai báo port. Caller v2 dùng `main.io(.port)`.
+- Chuyển `ServiceMap`, `serviceMap`, `link()`, selector completion và các kiểu IO raw sang `BoardyLegacy`.
 - Specialize ComponentKit boards by service IO. Separate typed registry and flow operations from raw ID calls. Update custom producers and motherboards as described in the migration guide.
 - Move supported 1.x selectors and destinations into the optional [BoardyLegacy](docs/reference/runtime-contract.md) module for SwiftPM and CocoaPods. The bridge uses Swift package access.
 - Boardy 2.0 yêu cầu iOS 15+, Xcode 27+ và Swift tools 6.4. Framework tương thích với client ở cả Swift 5 và Swift 6 language mode trên compiler đó. CI kiểm chứng cả hai mode.

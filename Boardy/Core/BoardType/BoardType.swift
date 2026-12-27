@@ -132,7 +132,7 @@ public extension IdentifiableBoard {
         sendToMotherboard(data: model)
     }
 
-    internal func nextToBoard<Input>(_ input: BoardInput<Input>) {
+    package func nextToBoard<Input>(_ input: BoardInput<Input>) {
         nextToBoard(model: input)
     }
 
@@ -146,7 +146,7 @@ public extension IdentifiableBoard {
         sendToMotherboard(data: command)
     }
 
-    internal func interactWithOtherBoard<Input>(_ input: BoardCommand<Input>) {
+    package func interactWithOtherBoard<Input>(_ input: BoardCommand<Input>) {
         interactWithOtherBoard(command: input)
     }
 
@@ -168,8 +168,14 @@ public extension IdentifiableBoard {
 
 // MARK: - CompleteAction
 
+package extension ActivatableBoard {
+    func completeLegacyBoard(_ id: BoardID, isDone: Bool) {
+        sendToMotherboard(data: CompleteAction(identifier: id, isDone: isDone))
+    }
+}
+
 // Special action to indicate the board completed & should be removed.
-struct CompleteAction {
-    let identifier: BoardID
-    let isDone: Bool
+package struct CompleteAction {
+    package let identifier: BoardID
+    package let isDone: Bool
 }

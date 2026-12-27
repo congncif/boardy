@@ -33,7 +33,9 @@ internal extension MotherboardType {
         DebugLog.logActivation(icon: "🚚 [Interaction]", source: self, destination: interactBoard, data: command.data)
         interactBoard.interact(command: command.data)
     }
+}
 
+package extension MotherboardType {
     func interactWithBoard<Input>(_ input: BoardCommand<Input>) {
         interactWithBoard(command: input)
     }

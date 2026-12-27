@@ -101,7 +101,7 @@ public extension MotherboardType {
         activateBoard(identifier: model.identifier, withOption: model.option)
     }
 
-    internal func activateBoard(_ input: BoardInput<some Any>) {
+    package func activateBoard(_ input: BoardInput<some Any>) {
         activateBoard(model: input)
     }
 

@@ -11,6 +11,6 @@ func restricted(_ board: any ActivatableBoard, _ main: Motherboard, _ delivery: 
 }
 
 func noBridge(_ main: Motherboard, _ board: any ActivatableBoard, _ delivery: BoardDelivery) {
-    _ = MainboardActivation<Int>(destinationID: "fake", mainboard: main) // expected-error {{is inaccessible due to 'package'}}
+    _ = MainboardActivation<Int>(destinationID: "fake", mainboard: main) // expected-error {{cannot find 'MainboardActivation' in scope}}
     _ = delivery.legacyActivation(for: board) // expected-error {{is inaccessible due to 'package'}}
 }

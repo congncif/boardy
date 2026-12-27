@@ -49,8 +49,10 @@ public struct BoardID: LosslessStringConvertible, ExpressibleByStringLiteral, Ha
         hasher.combine(rawValue)
     }
 
+    package var hasPortContract: Bool { contract != nil }
+
     // Một ID lấy từ board đã cài không trao quyền thay factory typed.
-    var permitsReplacement: Bool { contract == nil }
+    var permitsReplacement: Bool { !hasPortContract }
 
     func acceptsBoard(_ board: any ActivatableBoard) -> Bool {
         let actual = board.identifier

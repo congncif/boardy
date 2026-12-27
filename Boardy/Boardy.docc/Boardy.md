@@ -58,7 +58,6 @@ Retain the Motherboard for the lifetime of the flow. Change board and flow colle
 - ``TypedModuleBuilderPlugin``
 - ``PluginLauncher``
 - ``LauncherPlugin``
-- ``ServiceMap``
 
 ### Tasks and activation checks
 
