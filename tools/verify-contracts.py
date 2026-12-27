@@ -46,13 +46,21 @@ with tempfile.TemporaryDirectory() as tmp:
                     "-I", products, Path(__file__).resolve().parents[1] / "Example/Tests/ContractFailures/ContractProbe.swift",
                     products / "Boardy.o", products / "BoardyLegacy.o", products / "UIComposable.o",
                     "-profile-generate", "-o", executable], check=True)
-    subprocess.run(simctl + ["bootstatus", udid, "-b"], check=True, timeout=120)
+    subprocess.run(simctl + ["bootstatus", udid, "-b"], check=True, timeout=240)
     try:
         for name in ["control", *cases]:
-            result = subprocess.run(simctl + ["spawn", udid, executable, name],
-                                    capture_output=True, text=True, timeout=30,
-                                    env=dict(os.environ, SIMCTL_CHILD_LLVM_PROFILE_FILE="/dev/null"))
-            output = result.stdout + result.stderr
+            # Lần nạp UIKit đầu tiên trên máy CI có thể chậm dù bootstatus đã hoàn tất.
+            # Dùng file để việc chờ simctl không phụ thuộc EOF của pipe kế thừa.
+            timeout = 180 if name == "control" else 60
+            log = Path(tmp) / f"{name}.log"
+            with log.open("wb") as stream:
+                try:
+                    result = subprocess.run(simctl + ["spawn", udid, executable, name],
+                                            stdout=stream, stderr=subprocess.STDOUT, timeout=timeout,
+                                            env=dict(os.environ, SIMCTL_CHILD_LLVM_PROFILE_FILE="/dev/null"))
+                except subprocess.TimeoutExpired:
+                    raise SystemExit(f"FAIL {name} (timeout {timeout}s)\n{log.read_text(errors='replace')}")
+            output = log.read_text(errors="replace")
             if name == "control":
                 passed = result.returncode == 0 and "control passed" in output
             else:
@@ -60,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     fragment in output for fragment in cases[name])
             if not passed:
                 raise SystemExit(f"FAIL {name} (exit {result.returncode})\n{output}")
-            print("PASS", name)
+            print("PASS", name, flush=True)
     finally:
         if device["state"] == "Shutdown":
             subprocess.run(simctl + ["shutdown", udid], check=True)
