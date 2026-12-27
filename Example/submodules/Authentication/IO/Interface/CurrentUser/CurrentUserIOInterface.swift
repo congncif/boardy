@@ -20,13 +20,3 @@ public extension BoardPort where IO == CurrentUserIO {
         .init(.pubCurrentUser)
     }
 }
-
-// MARK: - Interface
-
-public typealias CurrentUserMainDestination = PortDestination<CurrentUserIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioCurrentUser() -> CurrentUserMainDestination {
-        CurrentUserMainDestination(port: .currentUser, mainboard: self)
-    }
-}

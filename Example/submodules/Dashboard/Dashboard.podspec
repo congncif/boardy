@@ -19,4 +19,5 @@ Pod::Spec.new do |s|
   s.source_files = "IO/**/*.swift"
 
   s.dependency "Boardy"
+  s.dependency "Authentication"
 end

@@ -22,7 +22,11 @@ let package = Package(
         .library(name: "BoardyExampleFeatures", targets: features + features.map { $0 + "Plugins" })
     ],
     dependencies: [.package(name: "Boardy", path: "../..")],
-    targets: features.map { .target(name: $0, dependencies: [boardy], path: $0 + "/IO") } + [
+    targets: features.map { name in
+        .target(name: name,
+                dependencies: [boardy] + (name == "Dashboard" ? [.target(name: "Authentication")] : []),
+                path: name + "/IO")
+    } + [
         plugin("Authentication", storyboard: "Login/LoginViewController.storyboard"),
         plugin("EmployeeManagement", storyboard: "List/EmployeeListViewController.storyboard", imports: ["Authentication"]),
         plugin("Dashboard", storyboard: "DashboardViewController.storyboard", imports: ["Authentication", "EmployeeManagement"]),

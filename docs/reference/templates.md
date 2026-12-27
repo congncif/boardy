@@ -1,12 +1,12 @@
 # Generating BoardPort code in Xcode
 
-Run `bash tools/install-template.sh` at the repository root. It copies [bundled templates](../../tools/templates/README.md) without downloading external repositories. Four entries carry the **Boardy v2** prefix. The installer preserves existing v1 entries and installs missing ones. Both versions share Service Map. Set `BOARDY_TEMPLATE_DIR` to test an isolated installation.
+Run `bash tools/install-template.sh` at the repository root. It copies [bundled templates](../../tools/templates/README.md) without downloading external repositories. Four entries carry the **Boardy v2** prefix. The installer preserves existing v1 entries and installs missing ones. Boardy v2 templates use `BoardPort` directly. Set `BOARDY_TEMPLATE_DIR` to test an isolated installation.
 
-The v2 IOInterface template imports the declaration SPI, limits ID visibility and generates a `PortDestination` accessor without an arbitrary ID argument. For v1 templates used with 2.0, link and import BoardyLegacy alongside Boardy where legacy destinations remain. See [migration constraints](../migrations/2.0.md).
+Template IOInterface v2 dùng SPI khai báo port, giữ ID internal và chỉ sinh `BoardPort` public. Caller dùng `main.io(.port)`. Với template v1 trên 2.0, link `BoardyLegacy` và import cả hai module trong từng file dùng map hoặc destination cũ. See [migration constraints](../migrations/2.0.md).
 
 ## Login in Authentication
 
-1. In Authentication, select **Boardy v2 IO Interface**, set Module Name to `Login`, port name to `login` and visibility to Public. If using ServiceMap, create `AuthenticationServiceMap` first with Service Map.
+1. In Authentication, select **Boardy v2 IO Interface**, set Module Name to `Login`, port name to `login` and visibility to Public.
 2. Declare `public typealias Output = User` inside `LoginIO` in InOut. Keep the same port name when generating the board.
 3. In AuthenticationPlugins, select **Boardy v2 Full UI Board**. Enter `Login` and `login`, choose MVC, VIP or SwiftUI, enable Use Interface Module and enter `Authentication`. Disabling this option generates internal IO with an ID such as `.modLogin`.
 4. For a new launcher, choose **Boardy v2 Module Integration** with the same names and IO module. For an existing launcher, replace the old entry for that ID in `modulePlugins`.
@@ -38,4 +38,4 @@ bash tools/verify-boardy-v2.sh
 python3 tools/verify-templates.py
 ```
 
-The second command installs into a temporary directory, expands template variables, fills business placeholders with `()` for type checking and compiles IO modules for iOS Simulator. It checks legacy ServiceMap interoperability and incorrect input. The Xcode wizard, storyboards and unfinished business behavior remain outside this check.
+The second command installs into a temporary directory, expands template variables, fills business placeholders with `()` for type checking and compiles IO modules for iOS Simulator. It checks that v2 emits no ServiceMap files and rejects incorrect input. The Xcode wizard, storyboards and unfinished business behavior remain outside this check.

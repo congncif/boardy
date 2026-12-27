@@ -7,9 +7,19 @@
 //
 
 import Boardy
+import Authentication
 import Foundation
 
-public enum DashboardIO: BoardIO {}
+public enum DashboardIntent {
+    case currentUserRequested(CurrentUserObserver?)
+    case loginRequested
+    case logoutRequested
+    case employeeManagementRequested
+}
+
+public enum DashboardIO: BoardIO {
+    public typealias Output = DashboardIntent
+}
 
 public typealias DashboardInput = DashboardIO.Input
 public typealias DashboardOutput = DashboardIO.Output

@@ -26,6 +26,7 @@ PODS:
   - BoardyLegacy (2.0.0):
     - Boardy (= 2.0.0)
   - Dashboard (0.1.0):
+    - Authentication
     - Boardy
   - DashboardPlugins (0.1.0):
     - Authentication
@@ -84,7 +85,7 @@ SPEC CHECKSUMS:
   AuthenticationPlugins: d4b5bf5e61bf982195d5c3ec02338c16654c2aa4
   Boardy: 0d0009a86812ab9de1f3628a8bc4bea38031836b
   BoardyLegacy: d1f96281fe51e532d0e22b284d457ebc4bc91b82
-  Dashboard: 5e22e694df5d01debab1c54abd6c1ffc6ead8181
+  Dashboard: 6fee0cc54c725881b08cdda18b9cf45bb1ec621f
   DashboardPlugins: ee889740c05d639b153016c84ecf3c177e61c783
   EmployeeManagement: 9e01795e74ff0cba587c46e31c4f843b01f89ccc
   EmployeeManagementPlugins: ded8d44a5b7eedf9b9a4fe4d90b93a6f2f40e438

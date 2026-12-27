@@ -15,7 +15,7 @@
 //        FlowBoard<DashboardIO>(identifier: identifier, producer: producer) { _ in
 //            // <#register flows#>
 //        } flowActivation: { it, _ in
-//            it.motherboard.serviceMap.modDashboard.ioDashboard.activation.activate()
+//            it.motherboard.io(.dashboard).activation.activate()
 //        }
 //    }
 // }

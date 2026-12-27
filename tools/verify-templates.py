@@ -45,6 +45,8 @@ with tempfile.TemporaryDirectory() as temp:
     regenerated = tmp / "regenerated"
     subprocess.run([sys.executable, root / "tools/boardy_templates.py", regenerated], check=True)
     subprocess.run(["diff", "-qr", root / "tools/templates/v2", regenerated], check=True)
+    assert not list((regenerated / "Xcode").rglob("*ServiceMap*"))
+    assert not list((regenerated / "Module").rglob("*ServiceMap*"))
     templates = tmp / "Templates"
     module = tmp / "DADCheckout"
     module.mkdir()
@@ -56,6 +58,15 @@ with tempfile.TemporaryDirectory() as temp:
     legacy_module.mkdir()
     subprocess.run(["bash", root / "tools/init-module.sh", "DADCheckout"], cwd=legacy_module, check=True)
     assert "BoardPort" not in (legacy_module / "IO/Interface/CheckoutIOInterface.swift").read_text()
+    for relative, map_name in (("IO/Shared/CheckoutServiceMap.swift", "DADCheckout"),
+                               ("Sources/Components/DADCheckoutPluginsServiceMap.swift", "DADCheckoutPlugins")):
+        source = (legacy_module / relative).read_text()
+        assert f"class {map_name}ServiceMap: ServiceMap" in source
+        assert f"var mod{map_name}: {map_name}ServiceMap" in source
+    for source in legacy_module.rglob("*.swift"):
+        assert "___VARIABLE_" not in source.name + source.read_text(), source
+        assert "__DAD__" not in source.read_text(), source
+
     subprocess.run(["bash", root / "tools/init-module.sh", "--v2", "DADCheckout"], cwd=module, check=True)
     assert len(list(templates.glob("Boardy v2 *.xctemplate"))) == 4
     for path in templates.glob("Boardy v2 *.xctemplate"):
@@ -64,10 +75,8 @@ with tempfile.TemporaryDirectory() as temp:
         if path.name.endswith("Module Integration.xctemplate"):
             assert any(opt["Identifier"] == "interfaceModuleName" for opt in opts)
     io = templates / "Boardy v2 IO Interface.xctemplate"
-    service = templates / "Service Map.xctemplate/Public"
     api = tmp / "Shop"
-    render(service, api, "Shop", "Shop")
-    render(io / "PublicwithServiceMap", api, "Login", "Shop")
+    render(io / "Public", api, "Login", "Shop")
     check("Shop", api, True)
     client = tmp / "Client"
     client.mkdir()
@@ -76,15 +85,13 @@ import Boardy
 import Shop
 func run(_ main: any FlowMotherboard) {
     main.io(.login).activation.activate()
-    main.serviceMap.modShop.ioLogin.activation.activate()
 }
 """)
     check("Client", client)
-    # Client của template không được lấy ID hoặc chọn lại kiểu qua ServiceMap.
+    # Client của template không được lấy ID hoặc chọn lại kiểu qua BoardPort.
     for expression, diagnostic in [
         ("BoardID.pubLogin", "inaccessible"),
         ("main.io(.login).activation.destinationID", "has no member"),
-        ("main.serviceMap.modShop.ioLogin.activation(with: Int.self)", "cannot call value"),
     ]:
         file = tmp / "Bypass.swift"
         file.write_text(f"import Boardy\nimport Shop\nfunc bad(_ main: any FlowMotherboard) {{ _ = {expression} }}")
@@ -109,9 +116,8 @@ func run(_ main: any FlowMotherboard) {
         render(variant, dest, "Cart", "Shop")
         if "only" in variant.name:
             render(io / (variant.name.split()[0] + " InOut only"), dest, "Cart", "Shop")
-        render(service, dest, "Shop", "Shop")
         check(dest.name, dest)
-    assert len(list(io.glob("*/*IOInterface.swift"))) == 11
+    assert len(list(io.glob("*/*IOInterface.swift"))) == 7
     for kind, count in (("Full UI Board", 6), ("Non-UI Board", 13)):
         assert len(list(templates.glob(f"Boardy v2 {kind}.xctemplate/*/*Board.swift"))) == count
         for variant in sorted((templates / ("Boardy v2 " + kind + ".xctemplate")).iterdir()):
@@ -132,9 +138,7 @@ func run(_ main: any FlowMotherboard) {
                 task_io = tmp / (key + "IO")
                 render(io / ("Public " + task), task_io, "Login", "Shop")
                 check("Shop", task_io, True)
-            if not external:
-                render(service, dest, "Store", "Store")
-            elif any("static func registration(" in f.read_text() for f in dest.glob("*Board.swift")):
+            if external and any("static func registration(" in f.read_text() for f in dest.glob("*Board.swift")):
                 render(templates / "Boardy v2 Module Integration.xctemplate", dest, "Login", "Store")
             check("Example" + key, dest)
             if custom_io:

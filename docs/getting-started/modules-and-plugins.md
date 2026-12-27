@@ -50,4 +50,4 @@ Only `.employeeManagement` is registered at the root. The `.employeeList` port i
 
 [testEmployeeManagementActivatesItsPrivateListInsideTheParent](../../Example/submodules/Tests/ExampleFeatureTests.swift) verifies that the root cannot resolve the private list while the nested Motherboard can produce the list. The [visibility fixture](../../Example/Tests/CompileFailures/EmployeeListIsInternal.swift.fixture) checks access from a client.
 
-[CLI scaffolding](../reference/templates.md) · [ServiceMap](../guides/service-map.md) · [Deep links](deep-links.md) · [Gateway barriers](../guides/activation-barriers.md)
+[CLI scaffolding](../reference/templates.md) · [BoardPort access](../guides/board-port.md) · [Deep links](deep-links.md) · [Gateway barriers](../guides/activation-barriers.md)

@@ -99,8 +99,18 @@ def seal_interface(source, name, port):
     source = source.replace("import Boardy", "@_spi(BoardPortDeclaration) import Boardy")
     source = source.replace("public extension BoardID", "extension BoardID")
     source = source.replace("MainboardGenericDestination<", "PortDestination<")
-    source = re.sub(rf"func io{name}\(_ identifier: BoardID = \.\w+\)", f"func io{name}()", source)
-    return source.replace("destinationID: identifier, mainboard: self", f"port: .{port}, mainboard: self")
+    # BoardPort is the complete public v2 entry point. Do not generate a
+    # second destination accessor or a ServiceMap extension around it.
+    return source.split("\n// MARK: - Interface", 1)[0].rstrip() + "\n"
+
+
+def remove_service_map_files(root):
+    """Keep ServiceMap compatibility in v1, while v2 emits only BoardPort."""
+    for path in sorted(root.rglob("*"), reverse=True):
+        if path.is_file() and ("ServiceMap" in path.name or "withServiceMap" in path.name):
+            path.unlink()
+        elif path.is_dir() and ("ServiceMap" in path.name or "withServiceMap" in path.name):
+            shutil.rmtree(path)
 
 
 def typed_launcher(source, port):
@@ -167,6 +177,12 @@ def generate_xcode(source, destination):
         info = output / "TemplateInfo.plist"
         config = plistlib.loads(info.read_bytes())
         config["Description"] = "Boardy v2 — " + template.stem
+        config["Options"] = [option for option in config.get("Options", [])
+                             if option.get("Identifier") != "withServiceMap"]
+        for option in config.get("Options", []):
+            if option.get("Identifier") == "scopeType":
+                option["Values"] = [value for value in option.get("Values", [])
+                                     if "ServiceMap" not in value]
         config["Options"].insert(1, dict(Identifier="portName", Name="Tên port",
             Description="Tên Swift dạng lowerCamelCase, ví dụ login. Dùng cùng tên ở IO và plugin.",
             Type="text", NotPersisted=True, Required=True))
@@ -186,6 +202,7 @@ def generate_xcode(source, destination):
                         re.sub(r"^(typealias|enum) ", r"public \1 ", types.read_text(), flags=re.M))
         info.write_bytes(plistlib.dumps(config, sort_keys=False))
         upgrade(output, PORT)
+        remove_service_map_files(output)
 
 
 def generate(destination):
@@ -193,11 +210,14 @@ def generate(destination):
     generate_xcode(source / "Xcode", destination / "Xcode")
     module = shutil.copytree(source / "Module", destination / "Module")
     upgrade(module, PORT)
+    remove_service_map_files(module)
+    # Git không lưu thư mục rỗng. Giữ kết quả giống nhau sau checkout sạch.
+    shared = module / "IO/Shared"
+    if shared.is_dir() and not any(shared.iterdir()):
+        shared.rmdir()
     for spec in module.glob("*.podspec"):
         text = spec.read_text().replace('  s.dependency "SiFUtilities"\n', '').replace('s.ios.deployment_target = "11.0"', 's.ios.deployment_target = "15.0"')
         spec.write_text(re.sub(r'^(  s.dependency "Boardy(?:/ModulePlugin)?")$', r'\1, "~> 2.0"', text, flags=re.M))
-    local = module / "Sources/Components" / (NAME + "ServiceMap.swift")
-    local.rename(local.with_name("__DAD__PluginsServiceMap.swift"))
 
 
 if __name__ == "__main__":

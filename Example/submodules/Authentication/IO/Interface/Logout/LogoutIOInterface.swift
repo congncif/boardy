@@ -20,13 +20,3 @@ public extension BoardPort where IO == LogoutIO {
         .init(.pubLogout)
     }
 }
-
-// MARK: - Interface
-
-public typealias LogoutMainDestination = PortDestination<LogoutIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioLogout() -> LogoutMainDestination {
-        LogoutMainDestination(port: .logout, mainboard: self)
-    }
-}

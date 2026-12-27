@@ -130,7 +130,7 @@ func startLogin(on main: any FlowMotherboard) {
 `main.io(port)` returns `some PortIO<IO>`. See [testActivationAndCommandReachDistinctOutputAndActionChannels](Example/Tests/PortTypeSafetyTests.swift) for `interaction.send(command:)` and `actionFlow.handle` alongside activation and output.
 
 - [Create a module](docs/getting-started/modules-and-plugins.md) or [generate a scaffold](docs/reference/templates.md).
-- [Chain steps and combine outputs](docs/guides/flows-and-lifetime.md) or [preserve ServiceMap accessors](docs/guides/service-map.md).
+- [Chain steps and combine outputs](docs/guides/flows-and-lifetime.md) or [access a workflow through BoardPort](docs/guides/board-port.md).
 - [Review threading and runtime guarantees](docs/reference/compatibility.md).
 
 ## Example and verification

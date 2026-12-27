@@ -9,7 +9,6 @@
 import Authentication
 import Boardy
 import Dashboard
-import EmployeeManagement
 import Foundation
 import UIKit
 
@@ -23,7 +22,6 @@ final class DashboardBoard: ModernContinuableBoard, TypedBoard {
     init(identifier: BoardID, builder: DashboardBuildable, producer: ActivatableBoardProducer) {
         self.builder = builder
         super.init(identifier: identifier, boardProducer: producer)
-        registerFlows()
     }
 
     /// Build and run an instance of Boardy micro-service
@@ -35,28 +33,22 @@ final class DashboardBoard: ModernContinuableBoard, TypedBoard {
         let navigationController = UINavigationController(rootViewController: viewController)
         window.rootViewController = navigationController
     }
-
-    // MARK: Private properties
 }
 
 extension DashboardBoard: DashboardDelegate {
     func loadData(with listener: CurrentUserObserver?) {
-        serviceMap.mainboard.io(.currentUser).activation.activate(with: CurrentUserInput(observer: listener))
+        sendOutput(.currentUserRequested(listener))
     }
 
     func openLogin() {
-        serviceMap.mainboard.io(.login).activation.activate()
+        sendOutput(.loginRequested)
     }
 
     func doLogout() {
-        serviceMap.mainboard.io(.logout).activation.activate()
+        sendOutput(.logoutRequested)
     }
 
     func openEmployeeManagement() {
-        serviceMap.mainboard.io(.employeeManagement).activation.activate()
+        sendOutput(.employeeManagementRequested)
     }
-}
-
-private extension DashboardBoard {
-    func registerFlows() {}
 }

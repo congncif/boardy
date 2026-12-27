@@ -26,7 +26,7 @@ Three regression runs before fixes produced 16, 12 and 5 failed assertions respe
 | PR 3 | Specifications exposed IDs and only the first repeated ID was checked | Restrict ID access and check every [specification](../../Boardy/Core/BoardType/CombinedFlow.swift) |
 | Registration | Direct registration or replacement could lose identity or metadata | Share the checked factory path across producer, registration and plugin. Preserve aliases and prevent downgrades |
 | PR 4 | Generated accessors accepted arbitrary IDs and incorrect task inputs | The [generator](../../tools/boardy_templates.py) preserves wrapper input types and internal IDs |
-| PR 5 | ServiceMap let Login callers reselect Int | Migrated accessors return PortDestination without an ID override |
+| PR 5 | Generated accessors added a second public route and let Login callers reselect Int | v2 exposes `BoardPort` through `main.io(.login)` and generates no ServiceMap or destination accessor |
 | PR 6 | Explicit type selection bypassed earlier lint checks | [Gate 5](lint.md) checks raw calls, SPI imports and erased types |
 
 ## RFC 003
@@ -39,7 +39,7 @@ The API comparison against the unreleased structural draft revealed an accidenta
 
 ## Compiler evidence
 
-A client importing Boardy and Authentication originally compiled six invalid Login expressions. After the changes all six failed. They extracted the activation ID to send Int, supplied an arbitrary barrier option, extracted IDs from flow or port specifications, rebound the Login ID to an integer port or reselected the ServiceMap input.
+A client importing Boardy and Authentication originally compiled six invalid Login expressions. After the changes all six failed. They extracted the activation ID to send Int, supplied an arbitrary barrier option, extracted IDs from flow or port specifications, or rebound the Login ID to an integer port. The v2 caller surface has no ServiceMap input to reselect.
 
 The original pre-split audit checked 23 expressions across [ClientBypass](../../Example/Tests/CompileFailures/ClientBypass.swift.fixture), [RawConvenience](../../Example/Tests/CompileFailures/RawConvenience.swift.fixture) and [ErasedBoardBypass](../../Example/Tests/CompileFailures/ErasedBoardBypass.swift.fixture). These historical counts describe that run.
 
@@ -79,10 +79,10 @@ Boardy và BoardyLegacy dùng Swift 5 language mode. Client có thể dùng cả
 | SwiftPM Debug | 272 test thư viện, 10 test tích hợp và 1 XCUITest |
 | SwiftPM Release | 272 test thư viện với ENABLE_TESTABILITY=YES |
 | Hợp đồng runtime | 1 đối chứng thành công và 17 tiến trình dừng đúng nguyên nhân |
-| Compiler | Từ chối 34 fixture, kiểm tra riêng import của client |
+| Compiler | Từ chối 35 fixture, kiểm tra riêng import của client |
 | Port và lint | 12 tên port, 7 test lint và 0 cảnh báo BoardPort |
 | CocoaPods | 282 test |
-| Template | 11 biến thể IO, 19 biến thể Board và kiểm tra module CLI cùng client |
+| Template | 7 biến thể có IOInterface, 19 biến thể Board và kiểm tra module CLI cùng client |
 | Public API | Hai graph từ swiftinterface có cùng SHA-256 với 164 node cấp cao nhất |
 
 ### Các hành vi được bổ sung sau khi rà coverage

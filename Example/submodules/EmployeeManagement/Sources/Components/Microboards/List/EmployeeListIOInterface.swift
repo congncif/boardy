@@ -20,13 +20,3 @@ extension BoardPort where IO == EmployeeListIO {
         .init(.modEmployeeList)
     }
 }
-
-// MARK: - Interface
-
-typealias EmployeeListMainDestination = PortDestination<EmployeeListIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioEmployeeList() -> EmployeeListMainDestination {
-        EmployeeListMainDestination(port: .employeeList, mainboard: self)
-    }
-}

@@ -20,13 +20,3 @@ public extension BoardPort where IO == ___VARIABLE_moduleName___IO {
         .init(.pub___VARIABLE_moduleName___)
     }
 }
-
-// MARK: - Interface
-
-public typealias ___VARIABLE_moduleName___MainDestination = PortDestination<___VARIABLE_moduleName___IO>
-
-public extension MotherboardType where Self: FlowManageable {
-    func io___VARIABLE_moduleName___() -> ___VARIABLE_moduleName___MainDestination {
-        ___VARIABLE_moduleName___MainDestination(port: .___VARIABLE_portName___, mainboard: self)
-    }
-}

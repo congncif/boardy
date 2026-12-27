@@ -14,6 +14,7 @@ not strict Semantic Versioning.
 
 ### Breaking changes
 
+- Giới hạn constructor `PortDestination` ở SPI khai báo port. Caller v2 dùng `main.io(.port)`.
 - Specialize ComponentKit boards by service IO. Separate typed registry and flow operations from raw ID calls. Update custom producers and motherboards as described in the migration guide.
 - Move supported 1.x selectors and destinations into the optional [BoardyLegacy](docs/reference/runtime-contract.md) module for SwiftPM and CocoaPods. The bridge uses Swift package access.
 - Boardy 2.0 yêu cầu iOS 15+, Xcode 27+ và Swift tools 6.4. Framework tương thích với client ở cả Swift 5 và Swift 6 language mode trên compiler đó. CI kiểm chứng cả hai mode.
@@ -41,7 +42,7 @@ not strict Semantic Versioning.
 ### Changed
 
 - Validate producer results before installation, protect aliases, scope typed actions by ID and prevent delivery replay across objects.
-- Migrate Login, CurrentUser, Logout, Dashboard and EmployeeManagement in Example. Keep EmployeeList internal, preserve ID strings and ServiceMap call syntax, and keep the adapter out of the application target.
+- Giữ ID của Login, CurrentUser, Logout, Dashboard và EmployeeManagement. [Case study Dashboard](docs/guides/board-port.md#case-study-dashboard) chuyển Output sang `DashboardIntent` và nối các nhánh tại plugin. EmployeeList vẫn là port nội bộ.
 
 ## [1.63.1] - 2026-08-03
 

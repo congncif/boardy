@@ -15,7 +15,7 @@ func invalid(_ m: any FlowMotherboard) {
     _ = BoardPort.login.outputSpecification.identifier // expected-error {{has no member 'identifier'}}
     _ = BoardPort<Service0IO>("pub.mod.Authentication.Login") // expected-error {{initializer is inaccessible due to '@_spi'}}
     _ = BoardID.pubLogin // expected-error {{'pubLogin' is inaccessible}}
-    m.serviceMap.modAuthentication.ioLogin.activation(with: Int.self).activate(with: 42) // expected-error {{cannot call value of non-function type}}
+    _ = m.serviceMap.modAuthentication // expected-error {{value of type 'ServiceMap' has no member 'modAuthentication'}}
     _ = m.io(.login).activation.barrier(with: 42) // expected-error {{cannot convert value of type 'Int'}}
     m.io(.login).flow.activate(FakeActivation()) // expected-error {{cannot convert value of type 'FakeActivation'}} expected-error {{generic parameter 'Next' could not be inferred}}
     m.io(.login).interaction.send(command: 1) // expected-error {{cannot convert value of type 'Int'}}

@@ -194,7 +194,7 @@ public struct PortDestination<IO: BoardIO>: PortIO {
 }
 ```
 
-Giữ `some PortIO<IO>` cho `.io` để chỉ công bố bốn kênh như [RFC 002](002-type-safe-ports.md). ServiceMap trả `PortDestination<LoginIO>` nếu cần cả completion và completer. Owner được giữ yếu, khi owner mất thì các lệnh không tác động lên motherboard khác. Các wrapper chỉ có initializer nội bộ. Không công khai ID, quyền tạo từ ID, chọn lại kiểu, `withOption:` hay lấy đối tượng vận chuyển bên dưới.
+Giữ `some PortIO<IO>` cho `.io` để chỉ công bố bốn kênh như [RFC 002](002-type-safe-ports.md). Code nội bộ có thể tạo `PortDestination<LoginIO>` nếu cần cả completion và completer. Caller dùng `main.io(.login)`. Owner được giữ yếu, khi owner mất thì các lệnh không tác động lên motherboard khác. Các wrapper chỉ có initializer nội bộ. Không công khai ID, quyền tạo từ ID, chọn lại kiểu, `withOption:` hay lấy đối tượng vận chuyển bên dưới.
 
 | Kiểu đích | Thành viên công khai | Ràng buộc |
 |---|---|---|
@@ -430,7 +430,7 @@ Phạm vi đối chiếu gồm public interface của Boardy, mã nguồn, [Boar
 | `BoardPort<I,O,C,A>`, `SimpleBoardPort<I,O>` | **Phá tương thích nguồn và ABI.** Thay bằng `BoardPort<FeatureIO>`. Bỏ SimpleBoardPort, kể cả khi chỉ cần input/output. Không tạo `AnonymousIO<I,O>` dùng chung vì sẽ làm mất định danh nghiệp vụ. |
 | `PortIO<I,O,C,A>`, `PortDestination<I,O,C,A>`, `io` | Đổi còn một IO. Generic helper dùng `D: PortIO`, `D.IO.Output` thay cho `D.O`. Giữ cú pháp `.io(.feature)`. |
 | `PortActivation<Input>`, `PortFlow<Output>`, interaction, action, completion | Generic mang IO. Đổi annotation tường minh. Giữ cú pháp thao tác trên payload. Raw handler cũ không phải kiểu trả về từ destination mới. |
-| `ServiceMap`, `ioLogin()`, `LoginMainDestination` | Giữ cách truy cập. Có thể giữ alias feature trỏ tới `PortDestination<LoginIO>`. Không nhận ID tùy ý. |
+| `ServiceMap`, `ioLogin()`, `LoginMainDestination` | Chỉ giữ trong compatibility code v1 nếu cần. V2 bỏ namespace map và destination alias, caller dùng `main.io(.login)`. |
 | `Board`, `ModernContinuableBoard`, `ContinuousBoard`, installation, UI context, content watching | Giữ vai trò lớp cha và lifecycle. Board tính năng chuyển sang `TypedBoard`. Helper generic hiện yêu cầu `Guaranteed*` phải chuyển sang `TypedBoard` nếu phục vụ Board mới. |
 | `Guaranteed*`, `DedicatedBoard`, `AdaptableBoard`, `ActivatableBoard`, `InteractableBoard` | Giữ cho hạ tầng và mã cũ. Không tự cấp IO. Các hook raw không thay thế yêu cầu typed. Các convenience qua `BoardyLegacy` không điều khiển route typed. |
 | `BoardRegistration`, result builder, `BoardProducer`, `BoardContainer`, box, custom producer | Kiểu registration xóa generic bên trong. Thay constraint trên constructor. Thêm yêu cầu nhận registration nguyên vẹn cho dynamic producer. Bulk theo ID vẫn raw. So sánh token khi gỡ. |
@@ -446,7 +446,7 @@ Phạm vi đối chiếu gồm public interface của Boardy, mã nguồn, [Boar
 
 ### 6.1. Các thay đổi hành vi dễ bỏ sót
 
-- [ExampleFeatureTests](../../../Example/submodules/Tests/ExampleFeatureTests.swift) kiểm chứng plugin, ServiceMap, storyboard và phạm vi Board con bằng implementation thật trong Example.
+- [ExampleFeatureTests](../../../Example/submodules/Tests/ExampleFeatureTests.swift) kiểm chứng plugin, BoardPort, storyboard và phạm vi Board con bằng implementation thật trong Example.
 - API `getBoard(identifier:)`, `produceBoard(identifier:)` và `removeBoard(withIdentifier:)` cũ không được coi chuỗi trùng là bằng chứng IO. Bổ sung thao tác quản trị theo port cho các nhu cầu thật, gồm `removeBoard(for:)` và `produceBoard(for:)` đối chiếu đúng hợp đồng. Custom producer vẫn có trách nhiệm trả instance phù hợp với yêu cầu framework.
 - Observer toàn cục, callback theo ID, bridge legacy và wildcard gateway cần migrate tường minh. Đánh giá riêng các ứng dụng dùng chúng cho analytics, điều hướng và kiểm soát truy cập. Khi chưa cài được gateway tương ứng, không tự động bỏ qua một kiểm tra bắt buộc.
 - Swift không phân biệt hai địa chỉ cùng một IO ở compile time. Không dùng cùng IO cho hai service cần tách biệt. Định danh IO không bảo đảm registration tồn tại, không chứng minh dữ liệu trả về đúng nghiệp vụ và không làm cho thao tác concurrent trở nên an toàn.
@@ -457,7 +457,7 @@ Phạm vi đối chiếu gồm public interface của Boardy, mã nguồn, [Boar
 |---|---|---|
 | 1. Kiểm chứng chữ ký | Fixture dương và âm cho associated type mặc định, primary associated type, `some PortIO<IO>`, mở existential sau xóa kiểu, inference `.login`, chuỗi `->>`, handler Never, wrapper đặc biệt | Biên dịch client riêng và cùng module trên Swift 6.4 và toolchain CI. Swift 5 language mode trên compiler mới không thay cho kiểm tra compiler tối thiểu. |
 | 2. Core và registry | Đổi BoardIO, port, TypedBoard, cả ba registration, producer, plugin, route và delivery trong cùng đợt | Gọi qua producer, container, plugin existential và custom producer. Không có đường fallback theo bốn kiểu. |
-| 3. Client và flows | PortIO, destination, ServiceMap, barrier, gateway, typed flows, chain và CombinedFlow | Đúng kênh, cạnh, thứ tự, scope và lifetime. |
+| 3. Client và flows | PortIO, destination, barrier, gateway, typed flows, chain và CombinedFlow | Đúng kênh, cạnh, thứ tự, scope và lifetime. |
 | 4. ComponentKit và Example | Migrate cả sáu họ theo §5. Sau đó Authentication, Dashboard, EmployeeManagement | Có kiểm tra lazy activation, task và child ở cả Debug, Release. |
 | 5. Tooling và tài liệu | Generator, template v2, lint, fixture, Quick Start, migration, DocC, skill, changelog và inventory | Sinh lại được từ nguồn v1 ngoại tuyến. Client không cần Legacy. |
 | 6. Chốt API | Capture interface và graph, review diff theo §6, chạy đầy đủ gate | Chỉ cập nhật baseline 2.0 chưa phát hành sau khi duyệt diff. Giữ baseline 1.x và provenance. |
@@ -472,7 +472,7 @@ Các bước là thứ tự làm việc trong cùng đợt thay đổi major. Kh
 
 ### 7.2. Xcode, CLI, lint và tài liệu
 
-- Sửa [generator](../../../tools/boardy_templates.py) rồi sinh lại [bản v2](../../../tools/templates/v2). Bản nguồn v1 và đường cài v1 giữ nguyên. Bao phủ **11 biến thể IO và 19 biến thể Board** gồm 10 class, 2 Flow, 2 Single Task, 2 Single Result Task, 2 Block Task và 1 Barrier. Cập nhật cả template Module Integration, ServiceMap và `init-module.sh --v2`.
+- Sửa [generator](../../../tools/boardy_templates.py) rồi sinh lại [bản v2](../../../tools/templates/v2). Bản nguồn v1 và đường cài v1 giữ nguyên. Bao phủ các biến thể IO và 19 biến thể Board gồm 10 class, 2 Flow, 2 Single Task, 2 Single Result Task, 2 Block Task và 1 Barrier. Cập nhật cả template Module Integration và `init-module.sh --v2`; v2 không sinh ServiceMap.
 - Sinh IO nominal một lần ở đúng module. Board thường chỉ có `typealias IO`, activation và logic cần thiết. Bỏ stub barrier trả nil và command rỗng. Factory trả lớp cụ thể, mọi biến thể đều đăng ký bằng port. Kiểm tra target chứa IO độc lập với target implementation. Không sinh raw ID ở plugin.
 - [port_lint.py](../../../tools/port_lint.py) hiện tìm static member bằng regex trên `BoardPort<…>`. Cập nhật nhận diện IO, visibility, ID, port, alias và kênh trong file riêng. Bổ sung lỗi raw registration, hook cũ, kiểu bị xóa, lạm dụng SPI và import Legacy. [G4/G5](../../../tools/check_ports.py) phải phát hiện khi parser bỏ sót declaration hoặc trả tập rỗng. Đối chiếu danh sách theo module và service, không chỉ đếm tên duy nhất.
 - Chuyển tài liệu RFC 002 thành mốc lịch sử sau khi B được triển khai. Đồng bộ BOARDY_2, ComponentKit, migration, audit, templates, lint, compatibility, ví dụ skill và quy tắc tạo Board cho agent.
@@ -483,13 +483,13 @@ Các tiêu chí dưới đây là điều kiện nghiệm thu sau duyệt. Số 
 
 | Nhóm | Bằng chứng cần có |
 |---|---|
-| Compile dương | IO toàn mặc định, IO đủ bốn kênh, IO riêng và công khai, cùng IO nhiều địa chỉ, factory concrete, cùng IO khác implementation, ServiceMap, chain ba bước và toàn bộ ComponentKit. |
+| Compile dương | IO toàn mặc định, IO đủ bốn kênh, IO riêng và công khai, cùng IO nhiều địa chỉ, factory concrete, cùng IO khác implementation, chain ba bước và toàn bộ ComponentKit. |
 | Compile âm về danh tính | Hai IO khác tên có **chính xác cùng bốn kiểu**. Tráo port, destination, activation, flow, interaction, action, alias, cả ba factory và child trong builder đều bị từ chối. Board chỉ conform bốn Guaranteed và factory trả existential bị từ chối ở đường typed. |
 | Compile âm về dữ liệu | Thiếu activation, thiếu handler Void hoặc enum, gửi lệnh cho Never, sai output/action, sai cả hai cạnh chain, sai kiểu CombinedFlow, sai wrapper Block Task, sai generic adapter, truy cập child nội bộ, tạo port hoặc delivery từ client thường. |
 | Runtime registry | Cùng ID khác IO ở cùng scope bị từ chối, scope độc lập hoạt động riêng. Sai IO dù trùng bốn payload, raw trùng ID, đổi binding, gỡ giả, producer tái nhập, sai owner, cache cũ, alias đổi IO, retry hợp lệ, plugin qua existential và box. |
 | Runtime delivery | Optional nil, output Void, command Void đúng một lần, replay, sai kênh, nguồn đã bị thay, output cũng là action/model điều khiển, không rò sang observer raw. Kiểm tra dương và âm qua adapter Legacy riêng. |
 | Runtime flow và lifecycle | Hai action cùng kiểu khác port, nhiều observer, handler tái nhập, chuỗi dài, collection và các arity 2–5, thứ tự, duplicate, optional nil, reset, complete, gateway và barrier trễ, task cancel và callback sau khi hủy. |
-| Tích hợp | Gọi từ app tới plugin thật, ServiceMap và child scope. Cài template ngoại tuyến, sinh lại, diff, biên dịch module IO, plugin và client độc lập. Kiểm tra đường Legacy riêng. |
+| Tích hợp | Gọi từ app tới plugin thật bằng BoardPort và child scope. Cài template ngoại tuyến, sinh lại, diff, biên dịch module IO, plugin và client độc lập. Kiểm tra đường Legacy riêng. |
 
 1. Chạy `bash tools/verify-boardy-v2.sh` cho G1–G5 và `python3 tools/verify-templates.py`. Giữ đủ mục đích của 25 fixture âm cũ. Thay cú pháp cũ để chúng thất bại đúng diagnostic dự kiến, không vì sai số generic hay thiếu import. Có fixture dương cùng setup.
 2. Chạy workspace Debug đầy đủ, Release có test registry, delivery, flow và ComponentKit, SwiftPM trên iOS Simulator, client SwiftPM smoke, lint cả hai podspec và build library evolution cho cả hai module. Ghi riêng test bị skip, compiler, SDK, deployment target kiểm chứng, runtime thực tế và CI.

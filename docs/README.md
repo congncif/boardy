@@ -26,7 +26,8 @@ See the [guides index](guides/README.md).
 
 - [Flows and board lifetime](guides/flows-and-lifetime.md)
 - [ComponentKit](guides/component-kit.md)
-- [ServiceMap and PortDestination](guides/service-map.md)
+- [BoardPort access](guides/board-port.md)
+- [Case study Dashboard và routing boundary](guides/board-port.md#case-study-dashboard)
 - [Activation and gateway barriers](guides/activation-barriers.md)
 - [Usage guide in Vietnamese](guides/usage-guide-vi.md)
 - [Feature case studies](guides/examples/login-port.md)

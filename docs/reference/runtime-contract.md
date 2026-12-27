@@ -28,7 +28,7 @@ end
 
 ## Migration boundary
 
-New clients import Boardy and the feature IO module. Only port declarations need `@_spi(BoardPortDeclaration) import Boardy`. Keep IDs internal and return `PortDestination` from migrated ServiceMap accessors.
+New clients import Boardy and the feature IO module. Only port declarations need `@_spi(BoardPortDeclaration) import Boardy`. Keep IDs internal and access services through `main.io(.port)`.
 
 The following transitional client explicitly imports both modules.
 
@@ -52,7 +52,7 @@ Keep that flag out of applications. Do not import `BoardyBridge` or use `@testab
 
 ## Service identity
 
-A `BoardIO` enum defines one service. `BoardPort<IO>` binds its routing ID. A `TypedBoard` names the same IO through its associated type, and each typed factory must satisfy `B.IO == IO`. An alias uses the same IO with another address. Two independent services need distinct enums even if their payloads are identical. See [RFC 003](../architecture/rfcs/003-typed-board.md).
+A `BoardIO` enum defines one service. `BoardPort<IO>` binds its routing ID. A `TypedBoard` names the same IO through its associated type, and each typed factory must satisfy `B.IO == IO`. An alias uses the same IO with another address. Two independent services need distinct enums even if their payloads are identical. Ordinary callers use `main.io(.port)`. Port and `PortDestination` constructors stay behind `BoardPortDeclaration` SPI. See [RFC 003](../architecture/rfcs/003-typed-board.md).
 
 ## Registry and delivery
 

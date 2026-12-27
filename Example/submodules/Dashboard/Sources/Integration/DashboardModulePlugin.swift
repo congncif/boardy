@@ -3,11 +3,13 @@
 //  DashboardPlugins
 //
 //  Created by NGUYEN CHI CONG on 22/8/24.
-//  Compatible with Boardy 1.56 or later
+//  Boardy 2.0
 //
 
 import Boardy
+import Authentication
 import Dashboard
+import EmployeeManagement
 import Foundation
 
 struct DashboardURLOpenerPlugin: GuaranteedURLOpenerPlugin {
@@ -35,7 +37,22 @@ public struct DashboardLauncherPlugin: LauncherPlugin {
             ],
             urlOpenerPlugins: [
                 DashboardURLOpenerPlugin(),
-            ]
+            ],
+            launchSettings: { main in
+                main.io(.dashboard).flow.handle { [weak main] intent in
+                    guard let main else { return }
+                    switch intent {
+                    case let .currentUserRequested(observer):
+                        main.io(.currentUser).activation.activate(with: CurrentUserInput(observer: observer))
+                    case .loginRequested:
+                        main.io(.login).activation.activate()
+                    case .logoutRequested:
+                        main.io(.logout).activation.activate()
+                    case .employeeManagementRequested:
+                        main.io(.employeeManagement).activation.activate()
+                    }
+                }
+            }
         )
     }
 }

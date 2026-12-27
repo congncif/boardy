@@ -20,13 +20,3 @@ public extension BoardPort where IO == AuthenticationIO {
         .init(.pubAuthentication)
     }
 }
-
-// MARK: - Interface
-
-public typealias AuthenticationMainDestination = PortDestination<AuthenticationIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioAuthentication() -> AuthenticationMainDestination {
-        AuthenticationMainDestination(port: .authentication, mainboard: self)
-    }
-}

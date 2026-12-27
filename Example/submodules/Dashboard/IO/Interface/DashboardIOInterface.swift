@@ -20,13 +20,3 @@ public extension BoardPort where IO == DashboardIO {
         .init(.pubDashboard)
     }
 }
-
-// MARK: - Interface
-
-public typealias DashboardMainDestination = PortDestination<DashboardIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioDashboard() -> DashboardMainDestination {
-        DashboardMainDestination(port: .dashboard, mainboard: self)
-    }
-}

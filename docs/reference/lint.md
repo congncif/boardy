@@ -17,9 +17,6 @@ The scanner looks for old patterns such as `main.activation(.pubLogin)`, `main.m
 ```swift
 main.io(.login).flow.handle { user in print(user.username) }
 main.io(.login).activation.activate()
-
-// Alternative activation through the migrated ServiceMap accessor
-// main.serviceMap.modAuthentication.ioLogin.activation.activate()
 ```
 
 The rule also covers `ioDestination`, `activateBoard(identifier:)`, `registerBoard`, `BoardRegistration`, `->>`, explicit `Any.self` or `Any?.self` and selectors that reselect a type with `with:`. Prefer typed registration. Supported legacy selectors live in [BoardyLegacy](../migrations/2.0.md).

@@ -18,7 +18,7 @@ The initial prototype used Swift 6.4.4, Boardy 1.63.1 and Authentication built f
 
 ## Public interface
 
-[BoardPort.swift](../../../Boardy/Core/BoardType/BoardPort.swift) defines the contract. Only IO declarations use `@_spi(BoardPortDeclaration) import Boardy`. The opaque result of `io(_:)` exposes the four channels of a `PortDestination` that holds the ID and references its owner weakly. PortActivation and PortFlow constrain payloads and forwarding. Migrated ServiceMap accessors use the same wrappers. See [LoginIOInterface](../../../Example/submodules/Authentication/IO/Interface/Login/LoginIOInterface.swift).
+[BoardPort.swift](../../../Boardy/Core/BoardType/BoardPort.swift) defines the contract. Only IO declarations use `@_spi(BoardPortDeclaration) import Boardy`. The opaque result of `io(_:)` exposes the four channels of a `PortDestination` that holds the ID and references its owner weakly. PortActivation and PortFlow constrain payloads and forwarding. Callers use `main.io(.port)` directly. See [LoginIOInterface](../../../Example/submodules/Authentication/IO/Interface/Login/LoginIOInterface.swift).
 
 ## Composition
 

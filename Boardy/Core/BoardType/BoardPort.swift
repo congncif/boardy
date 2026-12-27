@@ -142,7 +142,7 @@ public struct PortDestination<IO: BoardIO>: PortIO {
     fileprivate let port: BoardPort<IO>
     fileprivate weak var owner: (any FlowMotherboard)?
 
-    public init(port: BoardPort<IO>, mainboard: any FlowMotherboard) {
+    @_spi(BoardPortDeclaration) public init(port: BoardPort<IO>, mainboard: any FlowMotherboard) {
         self.port = port
         owner = mainboard
     }

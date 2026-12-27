@@ -20,13 +20,3 @@ public extension BoardPort where IO == EmployeeManagementIO {
         .init(.pubEmployeeManagement)
     }
 }
-
-// MARK: - Interface
-
-public typealias EmployeeManagementMainDestination = PortDestination<EmployeeManagementIO>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioEmployeeManagement() -> EmployeeManagementMainDestination {
-        EmployeeManagementMainDestination(port: .employeeManagement, mainboard: self)
-    }
-}

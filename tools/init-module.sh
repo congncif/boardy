@@ -46,9 +46,16 @@ if [[ "$V2" == true ]]; then
     for file in IO/Interface/___VARIABLE_moduleName___IOInterface.swift Sources/Integration/___VARIABLE_moduleName___ModulePlugin.swift Sources/Components/CombineFlows/___VARIABLE_moduleName___Board.swift; do
         sed -i '' "s/___VARIABLE_portName___/${PORT}/g" "$file"
     done
-    LOCAL_MAP="Sources/Components/__DAD__PluginsServiceMap.swift"
-    sed -i '' "s/__DAD__/${NAME}Plugins/g; s/___VARIABLE_serviceMap___/mod${NAME}Plugins/g; s/___VARIABLE_moduleName___/${NAME}Plugins/g" "$LOCAL_MAP"
-    mv "$LOCAL_MAP" "Sources/Components/${NAME}PluginsServiceMap.swift"
+else
+    # Chỉ template v1 có map public và map riêng của plugin.
+    render_service_map() {
+        local folder="$1" map="$2" filename="$3"
+        local template="$folder/___VARIABLE_moduleName___ServiceMap.swift"
+        sed -i '' "s/__DAD__/${map}/g; s/___VARIABLE_serviceMap___/mod${map}/g; s/___VARIABLE_moduleName___/${filename}/g" "$template"
+        mv "$template" "$folder/${filename}ServiceMap.swift"
+    }
+    render_service_map IO/Shared "$NAME" "$NO_PREFIX_NAME"
+    render_service_map Sources/Components "${NAME}Plugins" "${NAME}Plugins"
 fi
 
 echo "👉 Renmame module name"
@@ -72,17 +79,8 @@ echo "👉 Renmame no-prefix name"
 sed -i '' "s/___VARIABLE_moduleName___/${NO_PREFIX_NAME}/g" "IO/Interface/___VARIABLE_moduleName___IOInterface.swift"
 sed -i '' "s/___VARIABLE_moduleName___/${NO_PREFIX_NAME}/g" "IO/Interface/___VARIABLE_moduleName___InOut.swift"
 
-sed -i '' "s/___VARIABLE_moduleName___/${NO_PREFIX_NAME}/g" "IO/Shared/___VARIABLE_moduleName___ServiceMap.swift"
-sed -i '' "s/__DAD__/${NAME}/g" "IO/Shared/___VARIABLE_moduleName___ServiceMap.swift"
-sed -i '' "s/___VARIABLE_serviceMap___/mod${NAME}/g" "IO/Shared/___VARIABLE_moduleName___ServiceMap.swift"
-
-VAR_MOD_NAME="$(tr '[:upper:]' '[:lower:]' <<<"${NO_PREFIX_NAME:0:1}")${NO_PREFIX_NAME:1}"
-# sed -i '' "s/___VARIABLE_serviceMap___/${VAR_MOD_NAME}/g" "IO/Shared/___VARIABLE_moduleName___ServiceMap.swift"
-
 mv "IO/Interface/___VARIABLE_moduleName___IOInterface.swift" "IO/Interface/${NO_PREFIX_NAME}IOInterface.swift"
 mv "IO/Interface/___VARIABLE_moduleName___InOut.swift" "IO/Interface/${NO_PREFIX_NAME}InOut.swift"
-mv "IO/Shared/___VARIABLE_moduleName___ServiceMap.swift" "IO/Shared/${NO_PREFIX_NAME}ServiceMap.swift"
-
 echo "👉 Renmame Module Integration"
 
 sed -i '' "s/___VARIABLE_moduleName___/${NO_PREFIX_NAME}/g" "Sources/Integration/___VARIABLE_moduleName___ModulePlugin.swift"

@@ -12,6 +12,7 @@ private final class Application: MainComponent {
     let options: MainOptions = .default
     let registry = BoardProducer()
     var producer: any BoardDynamicProducer { registry }
+    private var launchSettings = [(any FlowMotherboard) -> Void]()
 
     init() {
         let launchers: [any LauncherPlugin] = [
@@ -20,10 +21,18 @@ private final class Application: MainComponent {
             DashboardLauncherPlugin()
         ]
         for launcher in launchers {
-            for plugin in launcher.prepareForLaunching(withOptions: options).modulePlugins {
+            let component = launcher.prepareForLaunching(withOptions: options)
+            for plugin in component.modulePlugins {
                 plugin.apply(for: self)
             }
+            launchSettings.append(component.launchSettings)
         }
+    }
+
+    func makeMainboard() -> Motherboard {
+        let main = Motherboard(boardProducer: registry)
+        launchSettings.forEach { $0(main) }
+        return main
     }
 }
 
@@ -51,7 +60,7 @@ final class ExampleFeatureTests: XCTestCase {
 
     func testLoginNotifiesTheCurrentUserObserverOnlyForValidInput() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let state = AuthStateProvider.shared
         let saved = state.currentUser
         state.update(user: nil)
@@ -73,22 +82,19 @@ final class ExampleFeatureTests: XCTestCase {
         XCTAssertEqual(delegate.names, ["alice"])
     }
 
-    func testLoginPortAndServiceMapObserveTheSameRegisteredSource() throws {
+    func testLoginPortObservesTheRegisteredSource() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let login = try XCTUnwrap(main.getOrProduceBoard(for: .login) as? LoginBoard)
         var direct = [String]()
-        var mapped = [String]()
         main.io(.login).flow.handle { direct.append($0.username) }
-        main.serviceMap.modAuthentication.ioLogin.flow.handle { mapped.append($0.username) }
         login.sendOutput(User(username: "alice"))
         XCTAssertEqual(direct, ["alice"])
-        XCTAssertEqual(mapped, direct)
     }
 
     func testLogoutPreservesNilAndDoesNotNotifyTheAuthenticationRoot() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let logout = try XCTUnwrap(main.getOrProduceBoard(for: .logout) as? LogoutBoard)
         var outputs = [String?]()
         main.io(.logout).flow.handle { outputs.append($0?.username) }
@@ -99,7 +105,7 @@ final class ExampleFeatureTests: XCTestCase {
 
     func testDashboardInstallsItsNavigationControllerAndLoadsTheCurrentUser() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let window = UIWindow(frame: UIScreen.main.bounds)
         main.putIntoContext(window)
         main.io(.dashboard).activation.activate()
@@ -108,13 +114,13 @@ final class ExampleFeatureTests: XCTestCase {
         dashboard.loadViewIfNeeded()
         XCTAssertTrue(main.installedBoard(for: .currentUser) is CurrentUserBoard)
         let first = main.installedBoard(for: .dashboard)
-        main.serviceMap.modDashboard.ioDashboard.activation.activate()
+        main.io(.dashboard).activation.activate()
         XCTAssertTrue(main.installedBoard(for: .dashboard) === first)
     }
 
     func testEmployeeManagementActivatesItsPrivateListInsideTheParent() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let navigation = UINavigationController(rootViewController: UIViewController())
         main.putIntoContext(navigation)
         main.io(.employeeManagement).activation.activate()
@@ -132,10 +138,10 @@ final class ExampleFeatureTests: XCTestCase {
 
     func testEmployeeListCanBeRecreatedInItsOwnScope() throws {
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let navigation = UINavigationController(rootViewController: UIViewController())
         main.putIntoContext(navigation)
-        main.serviceMap.modEmployeeManagement.ioEmployeeManagement.activation.activate()
+        main.io(.employeeManagement).activation.activate()
         let parent = try XCTUnwrap(main.installedBoard(for: .employeeManagement)
             as? EmployeeManagementBoardFactory.EmployeeManagementFlow)
         let local = parent.motherboard
@@ -203,7 +209,7 @@ final class DashboardJourneyTests: XCTestCase {
         defer { state.update(user: saved) }
         state.update(user: nil)
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let window = UIWindow(frame: UIScreen.main.bounds)
         let screen = try dashboard(in: main, window: window)
         waitForGreeting("Not logged in yet", on: screen)
@@ -213,7 +219,7 @@ final class DashboardJourneyTests: XCTestCase {
         let presenter = PresentationRecorder()
         window.rootViewController = presenter
         var outputs = [String]()
-        main.serviceMap.modAuthentication.ioLogin.flow.handle { outputs.append($0.username) }
+        main.io(.login).flow.handle { outputs.append($0.username) }
 
         button.sendActions(for: .touchUpInside)
         let login = try XCTUnwrap(presenter.presentations.first as? LoginViewController)
@@ -251,14 +257,14 @@ final class DashboardJourneyTests: XCTestCase {
         defer { state.update(user: saved) }
         state.update(user: User(username: "alice"))
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let window = UIWindow(frame: UIScreen.main.bounds)
         let screen = try dashboard(in: main, window: window)
         waitForGreeting("Hello, alice", on: screen)
         let button = try button(in: screen, action: "loginButtonTapped")
         let presenter = PresentationRecorder()
         window.rootViewController = presenter
-        main.serviceMap.modAuthentication.ioLogout.flow.handle { _ in XCTFail("Logout before confirmation") }
+        main.io(.logout).flow.handle { _ in XCTFail("Logout before confirmation") }
 
         button.sendActions(for: .touchUpInside)
 
@@ -275,7 +281,7 @@ final class DashboardJourneyTests: XCTestCase {
         defer { state.update(user: saved) }
         state.update(user: User(username: "alice"))
         let app = Application()
-        let main = Motherboard(boardProducer: app.registry)
+        let main = app.makeMainboard()
         let window = UIWindow(frame: UIScreen.main.bounds)
         let screen = try dashboard(in: main, window: window)
         waitForGreeting("Hello, alice", on: screen)

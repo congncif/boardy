@@ -65,7 +65,7 @@ xcodebuild test -scheme Boardy-Package -configuration Release \
 | Gateway và barrier | PortBarrierTests, [ActivatableBarrierBoardTests](../../Example/Tests/ActivatableBarrierBoardTests.swift), [GatewayBarrierTests](../../Example/Tests/GatewayBarrierTests.swift) | Mở hoặc từ chối đúng yêu cầu. Không giải phóng yêu cầu cũ khi thay Board. |
 | Tác vụ | [TaskBoardTests](../../Example/Tests/TaskBoardTests.swift), [ResultBoardTests](../../Example/Tests/ResultBoardTests.swift), [BlockTaskTests](../../Example/Tests/BlockTaskTests.swift) | Progress, thành công, lỗi, hủy, callback lặp hoặc trễ, hàng đợi và executor. |
 | Plugin, URL và UI | [LauncherTests](../../Example/Tests/LauncherTests.swift), [ComponentKitTests](../../Example/Tests/ComponentKitTests.swift), [ComposableTests](../../Example/Tests/ComposableTests.swift) | Chọn đúng handler, giữ tham số, kiểm tra chặn URL, hiển thị UI và kết nối Board con. |
-| Tích hợp ứng dụng | [ExampleFeatureTests](../../Example/submodules/Tests/ExampleFeatureTests.swift) | Nhấn nút trên storyboard, quan sát đăng nhập và thời điểm phát output, xác nhận yêu cầu đăng xuất, kiểm tra ServiceMap và phạm vi EmployeeList. |
+| Tích hợp ứng dụng | [ExampleFeatureTests](../../Example/submodules/Tests/ExampleFeatureTests.swift) | Nhấn nút trên storyboard, quan sát đăng nhập và thời điểm phát output, xác nhận yêu cầu đăng xuất, kiểm tra BoardPort và phạm vi EmployeeList. |
 | Tương thích v1 | [LegacyModuleTests](../../Example/Tests/LegacyModuleTests.swift), [InteractableTests](../../Example/Tests/InteractableTests.swift) | Selector, command và adapter cũ hoạt động ở route raw. |
 
 ## Quy ước viết test
