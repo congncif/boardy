@@ -25,8 +25,12 @@ final class LogoutTests: XCTestCase {
         let logout = app.buttons["Logout"]
         XCTAssertTrue(logout.waitForExistence(timeout: 5))
         let passwordPrompt = app.sheets["Save Password?"]
-        if passwordPrompt.waitForExistence(timeout: 2) {
-            passwordPrompt.buttons["Not Now"].tap()
+        // Trên simulator mới, iOS có thể hiện sheet sau khi Dashboard đã cập nhật.
+        if passwordPrompt.waitForExistence(timeout: 15) {
+            let dismiss = passwordPrompt.buttons["Not Now"]
+            XCTAssertTrue(dismiss.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+            dismiss.tap()
+            XCTAssertTrue(passwordPrompt.waitForNonExistence(timeout: 10), app.debugDescription)
         }
         XCTAssertTrue(greeting.exists)
         XCTAssertTrue(employees.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)

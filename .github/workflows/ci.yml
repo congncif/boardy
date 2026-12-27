@@ -16,7 +16,7 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -55,10 +55,9 @@ jobs:
             | grep -E 'minos 15[.]0$'
 
   cocoapods:
-    needs: swiftpm
     runs-on: xcode-27
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Kiểm tra toolchain
         run: |
           xcodebuild -version
@@ -84,11 +83,10 @@ jobs:
 
 
   api-verify:
-    needs: swiftpm
     runs-on: xcode-27
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
@@ -159,7 +157,7 @@ jobs:
 
       - name: Upload API verification artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: public-api-verification
           path: |

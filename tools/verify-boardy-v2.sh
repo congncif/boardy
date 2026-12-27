@@ -27,7 +27,9 @@ run_gate() {
     if "$@" >"$logs/$name.log" 2>&1; then
         echo "PASS [$name]"
     else
-        tail -20 "$logs/$name.log"
+        # Xcode thường ghi assertion trước phần tổng kết của test suite.
+        grep -E 'error:|Assertion Failure|XCTAssert|Test Case .* failed' "$logs/$name.log" | tail -30 || true
+        tail -40 "$logs/$name.log"
         echo "FAIL [$name]"
         exit 1
     fi
