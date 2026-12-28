@@ -60,6 +60,16 @@ final class LauncherTests: XCTestCase {
                                     handler: { [weak self] _ in self?.blockInvocations += 1 })
     }()
 
+    func testRepeatedLaunchActivatesEntryWithoutAddingFlowHandlers() {
+        let context = NSObject()
+        for host in ["orders", "profile", "orders"] {
+            launcher.launch(in: context) { main in
+                main.io(link).activation.activate(with: host)
+            }
+        }
+        XCTAssertEqual(receivedHosts, ["orders", "profile", "orders"])
+    }
+
     func testBlockOpenerPassesTheParsedHostToThePort() {
         XCTAssertEqual(launcher.open(link: "single://orders"), ["block"])
         XCTAssertEqual(receivedHosts, ["orders"])

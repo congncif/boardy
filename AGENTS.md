@@ -26,7 +26,8 @@ Boardy là mô-đun in-process. Các feature dùng chung address space, failure 
 - Mỗi service có một enum riêng conform `BoardIO` và một `BoardPort<IO>` với ID ổn định.
 - Board triển khai `TypedBoard`, đặt `typealias IO` đúng contract và forward ID do registry cung cấp.
 - Composition root đăng ký bằng `registerBoard(port:factory:)`, `BoardRegistration(port:constructor:)` hoặc `TypedModuleBuilderPlugin`.
-- Nối workflow bằng `->>`. Kiểm tra business order kể cả khi các kiểu dữ liệu vẫn tương thích.
+- Ưu tiên IO Interface để nối workflow. Nhận output bằng `flow.handle` hoặc `flow.addTarget`, rồi chọn bước và gọi `activation.activate`. Dùng `->>` cho chuỗi tuyến tính khi mọi output đều chuyển nguyên vẹn sang input kế tiếp. Kiểm tra thứ tự nghiệp vụ và số lần kích hoạt kể cả khi kiểu đã khớp.
+- Đăng ký flow một lần cho mỗi Motherboard trong `launchSettings` của `initialize` hoặc `instantiate`, hoặc trong `ModuleComponent.launchSettings` nếu module sở hữu flow. Closure `launch` chỉ kích hoạt entry point. Không đăng ký lại flow trong `activate`.
 - Giữ view state và business logic trong controller hoặc view model. Board chỉ làm glue cho lifecycle, delegate và output.
 - Dùng nested Motherboard khi một workflow nhiều bước cần xuất hiện như một board duy nhất với parent.
 

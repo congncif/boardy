@@ -39,7 +39,48 @@ private final class TransformBoard<IO: BoardIO>: Board, TypedBoard where IO.Comm
     func activate(with input: IO.Input) { sendOutput(transform(input)) }
 }
 
+private final class CountEventsBoard: Board, TypedBoard {
+    typealias IO = FormatCountIO
+
+    func activate(with input: Int) {
+        sendOutput("pending")
+        sendOutput(String(input))
+    }
+}
+
 final class PortChainTests: XCTestCase {
+    func testChainForwardsEveryOutputOfOneActivation() {
+        let producer = BoardProducer()
+        producer.registerBoard(port: .formatCount) { CountEventsBoard(identifier: $0) }
+        producer.registerBoard(port: .validateCount) { TransformBoard<ValidateCountIO>($0) { $0 == "42" } }
+        let main = Motherboard(boardProducer: producer)
+        var results = [Bool]()
+        main.io(.validateCount).flow.handle { results.append($0) }
+        main.registerFlowSteps(.formatCount ->> .validateCount)
+
+        main.io(.formatCount).activation.activate(with: 42)
+
+        XCTAssertEqual(results, [false, true])
+    }
+
+    func testHandlerFiltersEventsAndConvertsTheNextInput() {
+        let producer = BoardProducer()
+        producer.registerBoard(port: .formatCount) { CountEventsBoard(identifier: $0) }
+        producer.registerBoard(port: .scoreCount) { TransformBoard<ScoreCountIO>($0) { $0 ? 1.5 : 0 } }
+        let main = Motherboard(boardProducer: producer)
+        let score = main.io(.scoreCount)
+        var results = [Double]()
+        score.flow.handle { results.append($0) }
+        main.io(.formatCount).flow.handle { text in
+            guard let count = Int(text) else { return }
+            score.activation.activate(with: count == 42)
+        }
+
+        main.io(.formatCount).activation.activate(with: 42)
+
+        XCTAssertEqual(results, [1.5])
+    }
+
     func testThreePortChainPreservesEndpointsAndPropagatesValues() {
         let producer = BoardProducer()
         producer.registerBoard(port: .formatCount) { id in TransformBoard<FormatCountIO>(id) { String($0) } }

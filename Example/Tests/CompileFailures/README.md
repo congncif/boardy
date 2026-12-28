@@ -8,4 +8,4 @@ NominalFactory and NominalChannels deliberately use different service types with
 
 NominalRouting covers invalid destinations, aliases and gateway inputs. RawTypedFactory rejects constructing a port specification from a raw specification, reaching private wrapper state and sending a Void signal to a Never command.
 
-[PortForwarding](PortForwarding.swift.fixture) kiểm tra riêng bốn đường gọi public. Khi nguồn phát String, compiler phải từ chối kích hoạt đích nhận Int, nối Bus<Int> và chuyển tiếp qua Board phát Int. Lệnh truyền String vào command Bool cũng phải bị từ chối. Các port được truyền vào hàm dưới dạng tham số để kiểm tra như một client không có SPI khai báo.
+[PortForwarding](PortForwarding.swift.fixture) kiểm tra cả cách gọi tường minh trong `flow.handle` và cách chuyển tiếp bằng `flow.activate`. Khi nguồn phát String, compiler phải từ chối truyền thẳng giá trị đó tới đích nhận Int, nối Bus<Int> và chuyển tiếp qua Board phát Int. Lệnh truyền String vào command Bool cũng phải bị từ chối. Các port được truyền vào hàm dưới dạng tham số để kiểm tra như một client không có SPI khai báo.
