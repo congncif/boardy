@@ -25,16 +25,18 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, TypedBoard {
     /// Build and run an instance of Boardy micro-service
     func activate(with input: IO.Input) {
         let controller = builder.build(withDelegate: self, input: input)
+        let activationID = UUID()
+        startBus.connect(target: controller) { target, requestedID in
+            guard activationID == requestedID else { return }
+            target.becomeActive()
+        }
         attachObject(controller)
-        watch(content: controller)
-        controller.becomeActive()
+        startBus.transport(input: activationID)
     }
 
     // MARK: Private properties
 
-    private var controller: ___VARIABLE_moduleName___Controllable? {
-        lastAvailableWatchedContent()
-    }
+    private let startBus = Bus<UUID>()
 }
 
 extension ___VARIABLE_moduleName___Board: ___VARIABLE_moduleName___Delegate {

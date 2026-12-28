@@ -27,38 +27,31 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, TypedBoard {
     func activate(with input: IO.Input) {
         let component = builder.build(withDelegate: self, input: input)
         let viewController = component.userInterface
-        watch(content: component.controller)
-        motherboard.putIntoContext(viewController)
-
-        // Show content
-        rootViewController.present(viewController, animated: true)
-
-        // Connect event buses
-        completeBus.connect(target: self) { target, isDone in
-            target.rootViewController.dismiss(animated: true) { [weak target] in
-                target?.complete(isDone)
+        dismissBus.connect(target: viewController) { [weak self] target, event in
+            guard target === event.source else { return }
+            let isDone = event.isDone
+            target.dismiss(animated: true) { [weak self] in
+                self?.complete(isDone)
             }
         }
+        motherboard.putIntoContext(viewController)
+        rootViewController.present(viewController, animated: true)
     }
 
     // MARK: Private properties
 
-    private let completeBus = Bus<Bool>()
-
-    private var controller: ___VARIABLE_moduleName___Controllable? {
-        lastAvailableWatchedContent()
-    }
+    private let dismissBus = Bus<(source: ___VARIABLE_moduleName___UserInterface, isDone: Bool)>()
 }
 
 extension ___VARIABLE_moduleName___Board: ___VARIABLE_moduleName___Delegate {
     func loadData() {}
 
-    func close(_ isDone: Bool) {
-        completeBus.transport(input: isDone)
+    func close(from source: ___VARIABLE_moduleName___UserInterface, isDone: Bool) {
+        dismissBus.transport(input: (source, isDone))
     }
 
-    func performCompletion(_ isDone: Bool) {
-        completeBus.transport(input: isDone)
+    func performCompletion(_ output: ___VARIABLE_moduleName___Output) {
+        sendOutput(output)
     }
 }
 

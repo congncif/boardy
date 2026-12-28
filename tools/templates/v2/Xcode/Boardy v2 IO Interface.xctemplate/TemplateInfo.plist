@@ -28,9 +28,9 @@
 			<key>Identifier</key>
 			<string>portName</string>
 			<key>Name</key>
-			<string>Tên port</string>
+			<string>Port Name</string>
 			<key>Description</key>
-			<string>Tên Swift dạng lowerCamelCase, ví dụ login. Dùng cùng tên ở IO và plugin.</string>
+			<string>Use the same lowerCamelCase name in both the interface and the plugin, e.g. login.</string>
 			<key>Type</key>
 			<string>text</string>
 			<key>NotPersisted</key>
@@ -80,6 +80,6 @@
 	<key>SortOrder</key>
 	<string>1</string>
 	<key>Summary</key>
-	<string>This generates IDM classes</string>
+	<string>Create a Boardy v2 IO Interface</string>
 </dict>
 </plist>

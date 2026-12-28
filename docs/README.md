@@ -4,6 +4,7 @@ Boardy is a Swift framework for coordinating workflows across iOS modules. This 
 
 ## Start here
 
+- [Tạo app và chạy UI test](getting-started/bootstrap.md) · [Thêm Board và module](getting-started/workflow.md) · [Từ điển tools](reference/tools.md)
 - [README](../README.md) for the product overview and quick start.
 - [Introducing Boardy](getting-started/introducing-boardy.md) for the core design.
 - [Adding a feature](getting-started/adding-a-feature.md) for a new Board and module.

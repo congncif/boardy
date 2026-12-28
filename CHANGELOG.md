@@ -8,6 +8,16 @@ Boardy follows the project versioning policy in
 minor release, while source/API removals require a separately approved major update. This policy is
 not strict Semantic Versioning.
 
+## [Unreleased]
+
+- Component báo sự kiện cho Board qua delegate. Board dùng bus có lọc đích để phản hồi. Template UI, Attachable và scaffold bỏ tracing mặc định. Khi cập nhật code gọi template UI, truyền nguồn vào `close(from:isDone:)` và truyền output vào `performCompletion(_:)`.
+
+- Thêm `tools/init-project.sh` cho Starter dùng SwiftPM hoặc CocoaPods, kèm UI test và [hướng dẫn khởi đầu](docs/getting-started/README.md).
+- `tools/init-module.sh` mặc định sinh module v2 với IO, VIP, launcher, Package.swift và hai podspec. Chọn `--v1` để giữ cấu trúc cũ.
+- Đồng nhất nhãn của bốn template Xcode v2 bằng tiếng Anh.
+- `tools/install-template.sh` mặc định thay v1 bằng v2 và dọn file ServiceMap cũ. Dùng `--v1` để cài lại bộ cũ.
+- Full UI Board v2 mặc định dựng UI bằng code. MVC và VIP có thể chọn tạo thêm storyboard.
+
 ## [2.0.0]
 
 [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)

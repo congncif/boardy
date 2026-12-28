@@ -29,8 +29,6 @@ final class ___VARIABLE_moduleName___ViewController: UIViewController, ___VARIAB
     }
 
     // MARK: Private computed & temporary properties
-
-    // MARK: IBOutlets / IBActions
 }
 
 // MARK: - Behaviors
@@ -40,5 +38,7 @@ extension ___VARIABLE_moduleName___ViewController: ___VARIABLE_moduleName___View
 // MARK: - Private methods
 
 private extension ___VARIABLE_moduleName___ViewController {
-    func setupView() {}
+    func setupView() {
+        view.backgroundColor = .systemBackground
+    }
 }

@@ -28,9 +28,13 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, GuaranteedBo
     /// Build and run an instance of Boardy micro-service
     func activate(withGuaranteedInput input: InputType) {
         let controller = builder.build(withDelegate: self, input: input)
+        let activationID = UUID()
+        startBus.connect(target: controller) { target, requestedID in
+            guard activationID == requestedID else { return }
+            target.becomeActive()
+        }
         attachObject(controller)
-        watch(content: controller)
-        controller.becomeActive()
+        startBus.transport(input: activationID)
     }
 
     /// Setup a barrier that needs to be overcome before activating
@@ -41,9 +45,7 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, GuaranteedBo
 
     // MARK: Private properties
 
-    private var controller: ___VARIABLE_moduleName___Controllable? {
-        lastAvailableWatchedContent()
-    }
+    private let startBus = Bus<UUID>()
 }
 
 extension ___VARIABLE_moduleName___Board: ___VARIABLE_moduleName___Delegate {

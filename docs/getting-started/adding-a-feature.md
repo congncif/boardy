@@ -1,5 +1,7 @@
 # Adding a feature
 
+[Bài thực hành thêm Review vào Checkout](workflow.md)
+
 Start with the [standalone example](../README.md#quick-start) for a single board. For a UI module, define the contract before wiring the screen.
 
 1. **Identify the data.** List the initial input, output, commands and events. [CurrentUserInput](../../Example/submodules/Authentication/IO/Interface/CurrentUser/CurrentUserInOut.swift) holds a weak observer. The caller must retain it to keep receiving updates.

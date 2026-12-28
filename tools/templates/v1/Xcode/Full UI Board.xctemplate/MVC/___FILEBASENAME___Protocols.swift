@@ -17,13 +17,13 @@ protocol ___VARIABLE_moduleName___Controllable: AnyObject {}
 
 /// Use for ViewController sending messages to outside directly
 protocol ___VARIABLE_moduleName___ActionDelegate: AnyObject {
-    func close(_ isDone: Bool)
+    func close(from source: ___VARIABLE_moduleName___UserInterface, isDone: Bool)
 }
 
 /// Use for Controller (Interactor) sending messages to outside
 protocol ___VARIABLE_moduleName___ControlDelegate: AnyObject {
     func loadData()
-    func performCompletion(_ isDone: Bool)
+    func performCompletion(_ output: ___VARIABLE_moduleName___Output)
 }
 
 /// Interface combined of above two delegates for convenience using purpose

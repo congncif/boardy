@@ -28,9 +28,9 @@
 			<key>Identifier</key>
 			<string>portName</string>
 			<key>Name</key>
-			<string>Tên port</string>
+			<string>Port Name</string>
 			<key>Description</key>
-			<string>Tên Swift dạng lowerCamelCase, ví dụ login. Dùng cùng tên ở IO và plugin.</string>
+			<string>Use the same lowerCamelCase name in both the interface and the plugin, e.g. login.</string>
 			<key>Type</key>
 			<string>text</string>
 			<key>NotPersisted</key>
@@ -76,9 +76,9 @@
 			<key>Required</key>
 			<true/>
 			<key>Name</key>
-			<string>Use Interface Module instead of IOInterface</string>
+			<string>Use Interface Module</string>
 			<key>Description</key>
-			<string>The IO Interface will be import from Module Interface</string>
+			<string>Import an existing interface module.</string>
 			<key>Type</key>
 			<string>checkbox</string>
 			<key>Default</key>
@@ -98,7 +98,7 @@
 		</dict>
 		<dict>
 			<key>Description</key>
-			<string>The name of the module to create</string>
+			<string>Name of the module declaring the port.</string>
 			<key>Identifier</key>
 			<string>interfaceModuleName</string>
 			<key>Name</key>
@@ -123,6 +123,6 @@
 	<key>SortOrder</key>
 	<string>1</string>
 	<key>Summary</key>
-	<string>This generates IDM classes</string>
+	<string>Create a Boardy v2 Non-UI Board</string>
 </dict>
 </plist>

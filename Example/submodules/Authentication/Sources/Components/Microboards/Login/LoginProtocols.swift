@@ -17,12 +17,13 @@ protocol LoginControllable: AnyObject {}
 // MARK: - Outward
 
 /// Use for ViewController sending messages to outside directly
-protocol LoginActionDelegate: AnyObject {}
+protocol LoginActionDelegate: AnyObject {
+    func userDidLogin(_ user: LoginOutput, from source: LoginUserInterface)
+}
 
 /// Use for Controller (Interactor) sending messages to outside
 protocol LoginControlDelegate: AnyObject {
     func loadData()
-    func userDidLogin(_ user: LoginOutput)
 }
 
 /// Interface combined of above two delegates for convenience using purpose

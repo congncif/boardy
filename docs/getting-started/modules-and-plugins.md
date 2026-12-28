@@ -1,5 +1,7 @@
 # Modules and plugins
 
+[Tạo app và khởi động PluginLauncher](bootstrap.md#composition-root)
+
 Keep public contracts in an **IO target** and implementations in a **Plugins target**. Clients import IO. Each plugin depends on its IO module. The app assembles launchers at startup.
 
 ## Launching Example

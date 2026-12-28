@@ -1,0 +1,22 @@
+platform :ios, '15.0'
+use_frameworks!
+
+target 'Starter' do
+  pod 'Boardy', :path => "___BOARDY_PATH___"
+  %w[Checkout Receipt].each do |name|
+    pod name, :path => "Modules/#{name}"
+    pod "#{name}Plugins", :path => "Modules/#{name}"
+  end
+end
+
+# UIComposable 1.0.x khai báo iOS 10. Xcode 27 yêu cầu tối thiểu iOS 15.
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      settings = config.build_settings
+      if settings.fetch('IPHONEOS_DEPLOYMENT_TARGET', '15.0').to_f < 15
+        settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+      end
+    end
+  end
+end

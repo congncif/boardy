@@ -1,14 +1,17 @@
-"""Kiểm tra template đã cài với framework Debug simulator từ verify_boardy_v2.sh."""
+"""Kiểm tra template đã cài với framework Debug simulator từ verify-boardy-v2.sh."""
+import json
 import os
 import platform
 import plistlib
 import re
+import shutil
 import subprocess
 import tempfile
 import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
+os.environ["BOARDY_PATH"] = str(root)
 products = root / ".build-local/example-app/Build/Products/Debug-iphonesimulator"
 legacy_products = root / ".build-local/swiftpm-check/Build/Products/Debug-iphonesimulator"
 swift = ["xcrun", "--sdk", "iphonesimulator", "swiftc", "-swift-version", "5",
@@ -39,9 +42,30 @@ def render(folder, output, name, target):
         (output / source.name.replace("___FILEBASENAME___", name)).write_text(text)
 
 
+def check_component_communication():
+    # Tracing chỉ được thêm khi điều tra lỗi. Không dùng nó để chọn đích nhận sự kiện.
+    for folder in (root / "tools/templates", root / "Example/submodules"):
+        for path in folder.rglob("*Board.swift"):
+            text = path.read_text()
+            for pattern in (r"\bwatch\s*\(\s*content:", r"\w*WatchedContent", r"\battachedObject\s*\(",
+                            r"rootViewController\.dismiss\(", r"\w+Bus\.connect\(target: self\)"):
+                assert not re.search(pattern, text), (path, pattern)
+            if "dismissBus.connect" in text:
+                assert "guard target === " in text, path
+                assert "dismissBus.transport(input:" in text, path
+                assert text.index("dismissBus.connect") < text.index("motherboard.putIntoContext"), path
+            if "Full UI Board.xctemplate" in str(path):
+                assert "dismissBus.connect(target: viewController)" in text, path
+                assert "func close(from source:" in text, path
+            if path.parent.name.startswith("Attachable"):
+                assert "guard activationID == requestedID" in text, path
+    print("PASS ComponentCommunication")
+
+
+check_component_communication()
 with tempfile.TemporaryDirectory() as temp:
     tmp = Path(temp)
-    # So sánh bản lưu trong repo với kết quả sinh mới từ template v1.
+    # Kiểm tra kết quả đóng gói Xcode và scaffold độc lập.
     regenerated = tmp / "regenerated"
     subprocess.run([sys.executable, root / "tools/boardy_templates.py", regenerated], check=True)
     subprocess.run(["diff", "-qr", root / "tools/templates/v2", regenerated], check=True)
@@ -50,13 +74,34 @@ with tempfile.TemporaryDirectory() as temp:
     templates = tmp / "Templates"
     module = tmp / "DADCheckout"
     module.mkdir()
-    subprocess.run(["bash", root / "tools/install-template.sh"], check=True,
-                   env=dict(os.environ, BOARDY_TEMPLATE_DIR=str(templates)))
-    for legacy in (root / "tools/templates/v1/Xcode").glob("*.xctemplate"):
-        subprocess.run(["diff", "-qr", legacy, templates / legacy.name], check=True)
+
+    def install(*args):
+        subprocess.run(["bash", root / "tools/install-template.sh", *args], check=True,
+                       env=dict(os.environ, BOARDY_TEMPLATE_DIR=str(templates)))
+
+    install("--v1")
+    legacy_templates = tmp / "v1"
+    shutil.copytree(templates, legacy_templates)
+    subprocess.run(["diff", "-qr", root / "tools/templates/v1/Xcode", legacy_templates], check=True)
+    unrelated = templates / "Other.xctemplate"
+    unrelated.mkdir()
+    marker = unrelated / "keep"
+    marker.write_text("keep")
+    io = templates / "Boardy v2 IO Interface.xctemplate"
+    for flags in [(), ("--v2",)]:
+        io.mkdir(exist_ok=True)
+        (io / "ServiceMap+Old.swift").touch()
+        (io / "PublicwithServiceMap").mkdir()
+        install(*flags)
+        assert marker.read_text() == "keep"
+        subprocess.run(["diff", "-qr", "-x", unrelated.name, regenerated / "Xcode", templates], check=True)
+    for source in regenerated.rglob("*"):
+        if source.suffix in (".swift", ".plist"):
+            assert "ServiceMap" not in source.read_text(), source
+    print("PASS Upgrade")
     legacy_module = tmp / "legacy"
     legacy_module.mkdir()
-    subprocess.run(["bash", root / "tools/init-module.sh", "DADCheckout"], cwd=legacy_module, check=True)
+    subprocess.run(["bash", root / "tools/init-module.sh", "--v1", "DADCheckout"], cwd=legacy_module, check=True)
     assert "BoardPort" not in (legacy_module / "IO/Interface/CheckoutIOInterface.swift").read_text()
     for relative, map_name in (("IO/Shared/CheckoutServiceMap.swift", "DADCheckout"),
                                ("Sources/Components/DADCheckoutPluginsServiceMap.swift", "DADCheckoutPlugins")):
@@ -67,14 +112,43 @@ with tempfile.TemporaryDirectory() as temp:
         assert "___VARIABLE_" not in source.name + source.read_text(), source
         assert "__DAD__" not in source.read_text(), source
 
-    subprocess.run(["bash", root / "tools/init-module.sh", "--v2", "DADCheckout"], cwd=module, check=True)
+    subprocess.run(["bash", root / "tools/init-module.sh", "DADCheckout"], cwd=module, check=True)
+    init = ["bash", root / "tools/init-module.sh"]
+    explicit = tmp / "Explicit v2"
+    explicit.mkdir()
+    subprocess.run(init + ["--v2", "DADCheckout"], cwd=explicit, check=True)
+    subprocess.run(["diff", "-qr", module, explicit], check=True)
+    assert subprocess.run(init + ["DADCheckout"], cwd=module, capture_output=True).returncode != 0
+    for source in module.rglob("*"):
+        if source.is_file():
+            assert "___" not in source.name + source.read_text(), source
+    manifest = json.loads(subprocess.check_output(["swift", "package", "dump-package"], cwd=module))
+    assert {p["name"] for p in manifest["products"]} == {"DADCheckout", "DADCheckoutPlugins"}
+    assert {t["path"] for t in manifest["targets"]} == {"IO", "Sources"}
+    assert Path(manifest["dependencies"][0]["fileSystem"][0]["path"]).resolve() == root
+    assert len(list(module.glob("*.podspec"))) == 2
+    print("PASS ModuleScaffold")
+    for kind in ("spm", "cocoapods"):
+        app = tmp / ("Starter " + kind)
+        subprocess.run(["bash", root / "tools/init-project.sh", "--" + kind, app], check=True)
+        project = app / "Starter.xcodeproj/project.pbxproj"
+        subprocess.run(["plutil", "-lint", project], check=True)
+        assert (app / "Podfile").exists() == (kind == "cocoapods")
+        for feature in ("Checkout", "Receipt"):
+            assert (app / f"Modules/{feature}/IO/Interface/{feature}IOInterface.swift").exists()
+            assert (app / f"Modules/{feature}/{feature}Plugins.podspec").exists()
+        for file in app.rglob("*"):
+            if file.is_file():
+                assert "___BOARDY_PATH___" not in file.read_text(), file
+        print("PASS Starter", kind)
     assert len(list(templates.glob("Boardy v2 *.xctemplate"))) == 4
     for path in templates.glob("Boardy v2 *.xctemplate"):
         opts = plistlib.loads((path / "TemplateInfo.plist").read_bytes())["Options"]
+        for opt in opts:
+            assert opt.get("Name", "").isascii() and opt.get("Description", "").isascii(), opt
         assert any(opt["Identifier"] == "portName" for opt in opts)
         if path.name.endswith("Module Integration.xctemplate"):
             assert any(opt["Identifier"] == "interfaceModuleName" for opt in opts)
-    io = templates / "Boardy v2 IO Interface.xctemplate"
     api = tmp / "Shop"
     render(io / "Public", api, "Login", "Shop")
     check("Shop", api, True)
@@ -100,7 +174,7 @@ func run(_ main: any FlowMotherboard) {
             raise SystemExit(f"Kiểm tra {expression} thất bại: {result.stderr}")
     print("PASS ClientBoundary")
     old = tmp / "LegacyIO"
-    render(templates / "IO Interface.xctemplate/Public", old, "Old", "LegacyIO")
+    render(legacy_templates / "IO Interface.xctemplate/Public", old, "Old", "LegacyIO")
     accessor = next(old.glob("*IOInterface.swift"))
     accessor.write_text(accessor.read_text().replace("import Boardy", "import Boardy\nimport BoardyLegacy"))
     check("LegacyIO", old, legacy=True)
@@ -118,12 +192,36 @@ func run(_ main: any FlowMotherboard) {
             render(io / (variant.name.split()[0] + " InOut only"), dest, "Cart", "Shop")
         check(dest.name, dest)
     assert len(list(io.glob("*/*IOInterface.swift"))) == 7
-    for kind, count in (("Full UI Board", 6), ("Non-UI Board", 13)):
+    ui = templates / "Boardy v2 Full UI Board.xctemplate"
+    options = plistlib.loads((ui / "TemplateInfo.plist").read_bytes())["Options"]
+    boxes = [opt for opt in options if opt["Type"] == "checkbox"]
+    assert [opt["Identifier"] for opt in boxes] == ["useInterfaceModule", "useStoryboard"]
+    assert boxes[1]["Default"] == "false"
+    assert boxes[1]["RequiredOptions"] == {"architecture": ["MVC", "VIP"]}
+    for architecture in ("MVC", "VIP", "SwiftUI"):
+        for suffix in ("", "useInterfaceModule"):
+            for resource in ([""] if architecture == "SwiftUI" else ["", "useStoryboard"]):
+                variant = ui / (architecture + suffix + resource)
+                builder = next(variant.glob("*Builder.swift")).read_text()
+                resources = [f for f in variant.iterdir() if f.suffix in (".xib", ".storyboard")]
+                assert len(resources) == int(bool(resource)), variant
+                if resource:
+                    assert "UIStoryboard(" in builder
+                    scene = tmp / "CartViewController.storyboard"
+                    scene.write_text(resources[0].read_text().replace("___VARIABLE_moduleName___", "Cart")
+                                     .replace("___TARGETNAME___", "Store"))
+                    subprocess.run(["xcrun", "ibtool", "--compile", tmp / (variant.name + ".storyboardc"),
+                                    "--minimum-deployment-target", "15.0", scene], check=True)
+                else:
+                    assert "UIStoryboard" not in builder and "Bundle.module" not in builder
+                    assert "ViewController(" in builder
+    print("PASS UIResources")
+    for kind, count in (("Full UI Board", 10), ("Non-UI Board", 13)):
         assert len(list(templates.glob(f"Boardy v2 {kind}.xctemplate/*/*Board.swift"))) == count
         for variant in sorted((templates / ("Boardy v2 " + kind + ".xctemplate")).iterdir()):
             if not variant.is_dir():
                 continue
-            external = variant.name.endswith("useInterfaceModule")
+            external = "useInterfaceModule" in variant.name
             key = variant.name.replace(" ", "")
             dest = tmp / key
             render(variant, dest, "Login" if external else "Cart", "Store")

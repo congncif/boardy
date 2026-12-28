@@ -1,5 +1,6 @@
 # Reference
 
+- [Từ điển tools](tools.md)
 - [Boardy 2.0 runtime contract](runtime-contract.md)
 - [Compatibility](compatibility.md)
 - [Testing](testing.md)

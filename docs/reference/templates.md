@@ -1,15 +1,28 @@
-# Generating BoardPort code in Xcode
+# Tạo BoardPort trong Xcode
 
-Run `bash tools/install-template.sh` at the repository root. It copies [bundled templates](../../tools/templates/README.md) without downloading external repositories. Four entries carry the **Boardy v2** prefix. The installer preserves existing v1 entries and installs missing ones. Boardy v2 templates use `BoardPort` directly. Set `BOARDY_TEMPLATE_DIR` to test an isolated installation.
+Chạy `bash tools/install-template.sh` hoặc `bash tools/install-template.sh --v2` từ gốc repo để cài 4 template **Boardy v2** dùng `BoardPort`. Script thay toàn bộ các gói Boardy trùng tên, gỡ v1 cùng Service Map và giữ nguyên template khác. Sao lưu trước nếu đã tùy biến các gói này. Dùng `--v1` để chuyển về bộ cũ hoặc đặt `BOARDY_TEMPLATE_DIR` để cài riêng. Nguồn [đóng gói sẵn](../../tools/templates/README.md) hỗ trợ cài offline.
 
-Template IOInterface v2 dùng SPI khai báo port, giữ ID internal và chỉ sinh `BoardPort` public. Caller dùng `main.io(.port)`. Với template v1 trên 2.0, link `BoardyLegacy` và import cả hai module trong từng file dùng map hoặc destination cũ. See [migration constraints](../migrations/2.0.md).
+Template IOInterface v2 dùng SPI khai báo port, giữ ID internal và chỉ sinh `BoardPort` public. Caller dùng `main.io(.port)`. Với template v1 trên 2.0, link `BoardyLegacy` và import cả hai module trong từng file dùng map hoặc destination cũ. Xem [giới hạn migration](../migrations/2.0.md).
 
-## Login in Authentication
+## Chọn cách tạo UI
 
-1. In Authentication, select **Boardy v2 IO Interface**, set Module Name to `Login`, port name to `login` and visibility to Public.
-2. Declare `public typealias Output = User` inside `LoginIO` in InOut. Keep the same port name when generating the board.
-3. In AuthenticationPlugins, select **Boardy v2 Full UI Board**. Enter `Login` and `login`, choose MVC, VIP or SwiftUI, enable Use Interface Module and enter `Authentication`. Disabling this option generates internal IO with an ID such as `.modLogin`.
-4. For a new launcher, choose **Boardy v2 Module Integration** with the same names and IO module. For an existing launcher, replace the old entry for that ID in `modulePlugins`.
+Trong **Boardy v2 Full UI Board**, MVC và VIP có checkbox **Generate XIB / Storyboard** cho cả IO nội bộ và **Use Interface Module**.
+
+- Mặc định bỏ chọn. Builder khởi tạo `LoginViewController()`. Viết giao diện trong `setupView()`, không cần resource hay `Bundle.module`.
+- Khi chọn, Xcode tạo thêm `LoginViewController.storyboard` như trước. Đưa storyboard vào cùng target với controller. Với Swift Package, khai báo resource trong target để có `Bundle.module`.
+
+Template hiện có storyboard, chưa có mẫu XIB riêng. SwiftUI luôn dùng `ContentView` bằng code.
+
+## Quy ước giao tiếp
+
+VIP, MVC và SwiftUI dùng [delegate và Event Bus](../getting-started/workflow.md#interface-giữa-board-và-component). View gọi `actionDelegate.close(from: self, isDone: true)` khi yêu cầu đóng. Controller dùng `performCompletion(output)` để báo kết quả nghiệp vụ. Board nối bus trước khi present và lọc đúng nguồn khi có nhiều màn hình. Template không cài sẵn tracing.
+
+## Tạo Login trong Authentication
+
+1. Trong Authentication, chọn **Boardy v2 IO Interface**, điền **Module Name** là `Login`, **Port Name** là `login`, **Access Level** là `Public`.
+2. Khai báo `public typealias Output = User` trong `LoginIO` nếu cần trả về User. Đảm bảo kiểu User là public và Board gọi `sendOutput(user)` khi đăng nhập thành công.
+3. Trong AuthenticationPlugins, chọn **Boardy v2 Full UI Board**. Điền `Login` và `login`, chọn VIP, MVC hoặc SwiftUI. Bật **Use Interface Module** và điền **Interface Module Name** là `Authentication`. Nếu bỏ chọn, template tạo IO nội bộ với ID như `.modLogin`.
+4. Khi module chưa có launcher, dùng **Boardy v2 Module Integration** với cùng tên và module IO. Nếu đã có launcher, thêm factory sau vào `modulePlugins`. Mỗi ID chỉ đăng ký một lần trong cùng registry.
 
 ```swift
 TypedModuleBuilderPlugin(port: .login) { id, _, local in
@@ -17,25 +30,25 @@ TypedModuleBuilderPlugin(port: .login) { id, _, local in
 }
 ```
 
-The default factory creates a parameterless builder. Inject dependencies at the factory as in [Example Login](../../Example/submodules/Authentication/Sources/Integration/AuthenticationModulePlugin.swift). For a child, return `LoginBoardFactory.registration(producer: local)` inside the parent's `registrations` closure. Register each service once.
+Factory mặc định tạo Builder không có tham số. Truyền dependency ở factory như [Example Login](../../Example/submodules/Authentication/Sources/Integration/AuthenticationModulePlugin.swift). Khi tạo Board con, trả `LoginBoardFactory.registration(producer: local)` trong closure `registrations` của parent.
 
-## Non-UI boards
+## Board không có UI
 
-All variants generate concrete factories and typed registrations, including task and barrier boards. Each factory forwards the supplied ID. A FlowBoard with a command requires a flowInteraction closure.
+Mỗi biến thể có factory và typed registration, kể cả task và barrier. Factory chuyển tiếp ID được cấp. Với FlowBoard nhận command, triển khai closure `flowInteraction`.
 
-For separate IO, choose **Public Block Task**, **Public Single Task** or **Public Single Result Task** as appropriate. The IO input is `BlockTaskParameter<Payload, Output>` for Block Task and `BarrierRequest<Output>` for Barrier. Use the same type on the accessor. Complete all placeholders, especially task completion. See [ComponentKit](../guides/component-kit.md).
+Khi tách IO, chọn **Public Block Task**, **Public Single Task** hoặc **Public Single Result Task** tương ứng. Input của Block Task là `BlockTaskParameter<Payload, Output>`. Input của Barrier là `BarrierRequest<Output>`. Giữ cùng kiểu ở accessor. Điền các placeholder nghiệp vụ, đặc biệt là completion của task. Xem [ComponentKit](../guides/component-kit.md).
 
-## Command line
+## Dòng lệnh
 
-In an empty directory run `bash /path/to/boardy/tools/init-module.sh --v2 DADCheckout`. This generates DADCheckout, a `.checkout` port, a FlowBoard factory and a typed plugin. Omitting `--v2` selects v1. The v2 podspec targets iOS 15+ and the Boardy 2.x line.
+Trong thư mục trống, chạy `bash /path/to/boardy/tools/init-module.sh DADCheckout`. V2 mặc định sinh `DADCheckout`, `DADCheckoutPlugins`, port `.checkout`, VIP Board, launcher, Package.swift và hai podspec. Dùng `--v1` nếu cần bản cũ. Xem [từ điển tools](tools.md) và [hướng dẫn tạo app](../getting-started/bootstrap.md).
 
-## Verification
+## Kiểm tra
 
-From the repository root with Xcode, Git, Python 3, SwiftLint, installed Pods and the simulator, run both commands.
+Chuẩn bị Xcode, Git, Python 3, SwiftLint, Pods và simulator. Từ gốc repo chạy hai lệnh sau.
 
 ```bash
 bash tools/verify-boardy-v2.sh
 python3 tools/verify-templates.py
 ```
 
-The second command installs into a temporary directory, expands template variables, fills business placeholders with `()` for type checking and compiles IO modules for iOS Simulator. It checks that v2 emits no ServiceMap files and rejects incorrect input. The Xcode wizard, storyboards and unfinished business behavior remain outside this check.
+Lệnh thứ hai kiểm tra nâng cấp và cài lại trong thư mục tạm, đối chiếu với generator, typecheck Swift cho iOS Simulator và biên dịch storyboard bằng `ibtool`. Lệnh cũng kiểm tra v2 không còn ServiceMap và từ chối input sai kiểu. Trình tạo file trong Xcode và logic nghiệp vụ tại các placeholder nằm ngoài phạm vi kiểm tra.

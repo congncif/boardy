@@ -6,14 +6,18 @@
 //  Compatible with Boardy 1.54 or later
 //
 
-import Foundation
+import Authentication
 
-protocol LoginViewable: AnyObject {}
+protocol LoginViewable: AnyObject {
+    func displaySuccess(_ user: LoginOutput)
+}
 
 final class LoginPresenter: LoginPresentable {
     weak var view: LoginViewable!
 
-    // MARK: Private properties
+    func presentSuccess(_ user: LoginOutput) {
+        view?.displaySuccess(user)
+    }
 }
 
 // MARK: - Private methods

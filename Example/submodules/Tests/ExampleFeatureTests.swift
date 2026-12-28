@@ -46,7 +46,11 @@ private final class UserObserver: CurrentUserObserver {
 private final class LoginRecorder: LoginDelegate {
     private(set) var names = [String]()
     func loadData() {}
-    func userDidLogin(_ user: User) { names.append(user.username) }
+    private(set) weak var source: LoginUserInterface?
+    func userDidLogin(_ user: User, from source: LoginUserInterface) {
+        self.source = source
+        names.append(user.username)
+    }
 }
 
 final class ExampleFeatureTests: XCTestCase {
@@ -80,6 +84,61 @@ final class ExampleFeatureTests: XCTestCase {
         screen.interactor.login(username: "alice", password: "example")
         XCTAssertEqual(observer.names, [nil, "alice"])
         XCTAssertEqual(delegate.names, ["alice"])
+        XCTAssertTrue(delegate.source === screen)
+    }
+
+    func testLoginDismissesOnlyTheOriginatingScreenAcrossActivations() throws {
+        final class Root: UIViewController {
+            override func present(_ viewControllerToPresent: UIViewController, animated: Bool,
+                                  completion: (() -> Void)? = nil) {
+                completion?()
+            }
+        }
+        final class Screen: UIViewController, LoginUserInterface, LoginControllable {
+            var dismissals = [() -> Void]()
+            override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+                if let completion { dismissals.append(completion) }
+            }
+        }
+        final class Builder: LoginBuildable {
+            var screens = [Screen]()
+            weak var firstScreen: Screen?
+            func build(withDelegate delegate: LoginDelegate?) -> LoginInterface {
+                let screen = Screen()
+                if screens.isEmpty { firstScreen = screen }
+                screens.append(screen)
+                return LoginInterface(userInterface: screen, controller: screen)
+            }
+        }
+
+        let root = Root()
+        let builder = Builder()
+        let producer = BoardProducer()
+        producer.registerBoard(port: .login) { id in
+            LoginBoard(identifier: id, builder: builder, producer: BoardProducer())
+        }
+        let main = Motherboard(boardProducer: producer)
+        main.putIntoContext(root)
+        var names = [String]()
+        main.io(.login).flow.handle { names.append($0.username) }
+        try autoreleasepool {
+            main.io(.login).activation.activate()
+            main.io(.login).activation.activate()
+            let board = try XCTUnwrap(main.getOrProduceBoard(for: .login) as? LoginBoard)
+            board.userDidLogin(User(username: "alice"), from: builder.screens[0])
+            XCTAssertEqual(builder.screens.map(\.dismissals.count), [1, 0])
+            board.userDidLogin(User(username: "bob"), from: builder.screens[1])
+            XCTAssertEqual(builder.screens.map(\.dismissals.count), [1, 1])
+            XCTAssertTrue(names.isEmpty)
+            try XCTUnwrap(builder.screens[0].dismissals.first)()
+            XCTAssertEqual(names, ["alice"])
+            try XCTUnwrap(builder.screens[1].dismissals.first)()
+            XCTAssertEqual(names, ["alice", "bob"])
+            XCTAssertNotNil(builder.firstScreen)
+            builder.screens.removeFirst()
+        }
+        XCTAssertNotNil(main.installedBoard(for: .login))
+        XCTAssertNil(builder.firstScreen)
     }
 
     func testLoginPortObservesTheRegisteredSource() throws {
@@ -203,7 +262,7 @@ final class DashboardJourneyTests: XCTestCase {
         return dashboard
     }
 
-    func testLoginUpdatesTheDashboardBeforePublishingTheDismissedScreenResult() throws {
+    func testLoginUpdatesDashboardAndPublishesWithoutDismissingTheRoot() throws {
         let state = AuthStateProvider.shared
         let saved = state.currentUser
         defer { state.update(user: saved) }
@@ -243,11 +302,7 @@ final class DashboardJourneyTests: XCTestCase {
         waitForGreeting("Hello, alice", on: screen)
         XCTAssertFalse(content.isHidden)
         XCTAssertEqual(button.currentTitle, "Logout")
-        XCTAssertTrue(outputs.isEmpty)
-        XCTAssertEqual(presenter.dismissals.count, 1)
-
-        let finishDismissal = try XCTUnwrap(presenter.dismissals.first)
-        finishDismissal()
+        XCTAssertTrue(presenter.dismissals.isEmpty)
         XCTAssertEqual(outputs, ["alice"])
     }
 

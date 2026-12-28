@@ -1,22 +1,26 @@
-# Bundled Boardy templates
+# Template Boardy đi kèm repo
 
-`tools/install-template.sh` and `tools/init-module.sh` read the bundled sources here. Copy the entire tools directory to another Mac for offline installation or scaffolding. These operations require neither Git nor Python.
+Các script cài template và sinh module đọc dữ liệu local. Có thể sao chép cả thư mục tools sang máy Mac khác. Bước sinh không cần Git hay Python.
 
-## Version 1 sources
+## Nguồn v1
 
-- [Xcode](v1/Xcode) comes from [congncif/module-template at 892828b](https://github.com/congncif/module-template/tree/892828b9c003d1194fb044921000708345e00493/Templates).
-- [Module](v1/Module) comes from [ifsolution/module-structure-template at 62e618b](https://github.com/ifsolution/module-structure-template/tree/62e618beba9900a26970deb722f12163c77c319f). Preserve its [license](v1/Module/LICENSE).
+- [Xcode](v1/Xcode) lấy từ [congncif/module-template at 892828b](https://github.com/congncif/module-template/tree/892828b9c003d1194fb044921000708345e00493/Templates).
+- [Module](v1/Module) lấy từ [ifsolution/module-structure-template at 62e618b](https://github.com/ifsolution/module-structure-template/tree/62e618beba9900a26970deb722f12163c77c319f). Giữ nguyên [giấy phép](v1/Module/LICENSE).
 
-## Maintaining version 2
+Bản Xcode v1 có điều chỉnh local cho delegate và bus ở Full UI Board và Attachable. Khi đồng bộ upstream, giữ các thay đổi này để tránh sinh lại mã truy xuất controller từ tracing.
 
-[v2/Xcode](v2/Xcode) contains four Boardy v2 templates. Both versions share the v1 Service Map template. [v2/Module](v2/Module) supplies the structure for `init-module.sh --v2`.
+## Nguồn v2
 
-Change [boardy_templates.py](../boardy_templates.py), generate into an empty directory and compare before updating the bundled output. Run from the repository root.
+- [Xcode](v2/Xcode) gồm bốn template tiếng Anh. Sửa [generator](../boardy_templates.py) khi đổi wizard. Service Map chỉ dành cho v1.
+- [Module](v2/Module) là nguồn độc lập của [init-module.sh](../init-module.sh). Chỉnh trực tiếp Swift, Package.swift và podspec tại đây. Các biến `___MODULE___`, `___FEATURE___`, `___PORT___` và `___BOARDY_PATH___` được thay khi tạo module.
+- [Starter](Starter) chứa hai project cho [init-project.sh](../init-project.sh), dùng chung AppDelegate và UI test. Script gọi init-module.sh cho Checkout và Receipt. Đặt `BOARDY_PATH` khi chạy từ bản sao tools nằm ngoài checkout.
+
+Từ gốc repo, kiểm tra thay đổi trước khi đồng bộ Xcode. Generator sao chép Module v2 nguyên trạng.
 
 ```bash
 out=$(mktemp -d)
 python3 tools/boardy_templates.py "$out/v2"
-diff -qr tools/templates/v2 "$out/v2"
+diff -qr tools/templates/v2/Xcode "$out/v2/Xcode"
 ```
 
-[Template verification](../verify-templates.py) requires generated files to match the stored versions. SwiftFormat and application lint skip template data containing Xcode macros. See the [usage guide](../../docs/reference/templates.md).
+Sau khi đồng bộ, chạy `python3 tools/verify-templates.py` và [kiểm thử hai app Starter](../../docs/getting-started/bootstrap.md). Xem [từ điển tools](../../docs/reference/tools.md).

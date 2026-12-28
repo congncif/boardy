@@ -9,7 +9,9 @@
 import Authentication
 import Foundation
 
-protocol LoginPresentable: AnyObject {}
+protocol LoginPresentable: AnyObject {
+    func presentSuccess(_ user: LoginOutput)
+}
 
 final class LoginInteractor {
     weak var delegate: LoginControlDelegate!
@@ -40,7 +42,7 @@ extension LoginInteractor: LoginInteractable {
 
         authStateProvider.update(user: user)
 
-        delegate.userDidLogin(user)
+        presenter.presentSuccess(user)
     }
 }
 

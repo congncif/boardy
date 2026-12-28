@@ -1,4 +1,4 @@
-"""Bổ sung BoardPort vào bản sao của hai template đã khóa revision."""
+"""Sinh template Xcode v2 từ v1 và đóng gói scaffold module độc lập."""
 import plistlib
 import re
 import shutil
@@ -136,24 +136,18 @@ def upgrade(root, port):
         text = path.read_text().replace("import SiFUtilities\n", "")
         text = text.replace("        processingHandler: { $0.showDefaultLoading($0.isProcessing) }\n", "")
         text = text.replace("rootViewController.show(viewController)", "rootViewController.present(viewController, animated: true)")
-        text = text.replace("target.rootViewController.returnHere {", "target.rootViewController.dismiss(animated: true) {")
+        # V2 luôn present modal. Nhánh pop chỉ phục vụ show() của template v1.
+        if "navigation.popViewController(animated: true)" in text:
+            start = text.index("            if let navigation = target.navigationController")
+            text = text[:start] + text[text.index("            target.dismiss(", start):]
         bundle = f"let bundle = Bundle(for: {NAME}ViewController.self)"
         text = text.replace(bundle, f"""#if SWIFT_PACKAGE
         let bundle = Bundle.module
         #else
         {bundle}
         #endif""")
-        text = text.replace("static var framework: Bundle { Bundle(for: BundleToken.self) }", """static var framework: Bundle {
-        #if SWIFT_PACKAGE
-            .module
-        #else
-            Bundle(for: BundleToken.self)
-        #endif
-    }""")
         if path.name.endswith("InOut.swift"):
             text = nominal_io(text, path.parent.name)
-        if path.name == "Foundation+Extensions.swift":
-            text = text.replace("import Foundation", "import Foundation\nimport UIKit")
         if (path.parent.name.endswith("useInterfaceModule") and NAME + "Input" in text
                 and "import ___VARIABLE_interfaceModuleName___" not in text):
             text = "import ___VARIABLE_interfaceModuleName___\n" + text
@@ -169,26 +163,56 @@ def upgrade(root, port):
         path.write_text(re.sub(r"\n{3,}", "\n\n", text))
 
 
+def add_storyboard_option(output, options):
+    # Xcode ghép các Identifier được chọn theo thứ tự khai báo.
+    options.append(dict(Identifier="useStoryboard", Name="Generate XIB / Storyboard",
+                        Description="Generate a storyboard for MVC or VIP. Leave unchecked for programmatic UI.",
+                        Type="checkbox", Default="false", NotPersisted=True,
+                        RequiredOptions={"architecture": ["MVC", "VIP"]}))
+    for storyboard in sorted(output.glob("*/*.storyboard")):
+        variant = storyboard.parent
+        for source in variant.glob("*.swift"):
+            source.write_text(re.sub(r"[ \t]+$", "", source.read_text(), flags=re.M))
+        shutil.copytree(variant, output / (variant.name + "useStoryboard"))
+        storyboard.unlink()
+        builder = next(variant.glob("*Builder.swift"))
+        text = builder.read_text()
+        start = text.index("        let nibName =")
+        end = text.index("        viewController.actionDelegate", start)
+        builder.write_text(text[:start] + f"        let viewController = {NAME}ViewController()\n" + text[end:])
+        controller = next(variant.glob("*ViewController.swift"))
+        controller.write_text(controller.read_text().replace(
+            "\n    // MARK: IBOutlets / IBActions\n", "").replace(
+            "    func setupView() {}", """    func setupView() {
+        view.backgroundColor = .systemBackground
+    }"""))
+
+
 def generate_xcode(source, destination):
     for template in sorted(source.glob("*.xctemplate")):
         if template.name == "Service Map.xctemplate":
-            continue  # Template dùng chung, không khai báo BoardID.
+            continue  # Service Map chỉ có ở v1.
         output = shutil.copytree(template, destination / ("Boardy v2 " + template.name))
         info = output / "TemplateInfo.plist"
         config = plistlib.loads(info.read_bytes())
         config["Description"] = "Boardy v2 — " + template.stem
+        config["Summary"] = "Create a Boardy v2 " + template.stem
         config["Options"] = [option for option in config.get("Options", [])
                              if option.get("Identifier") != "withServiceMap"]
         for option in config.get("Options", []):
+            if option.get("Identifier") == "useInterfaceModule":
+                option.update(Name="Use Interface Module", Description="Import an existing interface module.")
+            if option.get("Identifier") == "interfaceModuleName":
+                option["Description"] = "Name of the module declaring the port."
             if option.get("Identifier") == "scopeType":
                 option["Values"] = [value for value in option.get("Values", [])
                                      if "ServiceMap" not in value]
-        config["Options"].insert(1, dict(Identifier="portName", Name="Tên port",
-            Description="Tên Swift dạng lowerCamelCase, ví dụ login. Dùng cùng tên ở IO và plugin.",
+        config["Options"].insert(1, dict(Identifier="portName", Name="Port Name",
+            Description="Use the same lowerCamelCase name in both the interface and the plugin, e.g. login.",
             Type="text", NotPersisted=True, Required=True))
         if template.name == "Module Integration.xctemplate":
-            config["Options"].append(dict(Identifier="interfaceModuleName", Name="Module IO",
-                Description="Tên module chứa port, ví dụ Authentication cho Login.",
+            config["Options"].append(dict(Identifier="interfaceModuleName", Name="Interface Module Name",
+                Description="Module declaring the port, e.g. Authentication for Login.",
                 Default=NAME, Type="text", NotPersisted=True, Required=True))
         if template.name == "IO Interface.xctemplate":
             scope = next(opt for opt in config["Options"] if opt["Identifier"] == "scopeType")
@@ -200,24 +224,18 @@ def generate_xcode(source, destination):
                     types = next((source / "Non-UI Board.xctemplate" / task).glob("*InOut.swift"))
                     (output / variant / types.name).write_text(
                         re.sub(r"^(typealias|enum) ", r"public \1 ", types.read_text(), flags=re.M))
-        info.write_bytes(plistlib.dumps(config, sort_keys=False))
         upgrade(output, PORT)
         remove_service_map_files(output)
+        if template.name == "Full UI Board.xctemplate":
+            add_storyboard_option(output, config["Options"])
+        info.write_bytes(plistlib.dumps(config, sort_keys=False))
 
 
 def generate(destination):
     source = Path(__file__).resolve().parent / "templates/v1"
     generate_xcode(source / "Xcode", destination / "Xcode")
-    module = shutil.copytree(source / "Module", destination / "Module")
-    upgrade(module, PORT)
-    remove_service_map_files(module)
-    # Git không lưu thư mục rỗng. Giữ kết quả giống nhau sau checkout sạch.
-    shared = module / "IO/Shared"
-    if shared.is_dir() and not any(shared.iterdir()):
-        shared.rmdir()
-    for spec in module.glob("*.podspec"):
-        text = spec.read_text().replace('  s.dependency "SiFUtilities"\n', '').replace('s.ios.deployment_target = "11.0"', 's.ios.deployment_target = "15.0"')
-        spec.write_text(re.sub(r'^(  s.dependency "Boardy(?:/ModulePlugin)?")$', r'\1, "~> 2.0"', text, flags=re.M))
+    # Module v2 có manifest và mã nguồn riêng, độc lập với bộ v1.
+    shutil.copytree(source.parent / "v2/Module", destination / "Module")
 
 
 if __name__ == "__main__":
