@@ -51,12 +51,22 @@ def check_component_communication():
                             r"rootViewController\.dismiss\(", r"\w+Bus\.connect\(target: self\)"):
                 assert not re.search(pattern, text), (path, pattern)
             if "dismissBus.connect" in text:
-                assert "guard target === " in text, path
+                assert "dismissBus.connectDismissal(of:" in text, path
+                assert "Bus<(source: UIViewController, value:" in text, path
+                assert "target.dismiss(" not in text and "popViewController(" not in text, path
                 assert "dismissBus.transport(input:" in text, path
                 assert text.index("dismissBus.connect") < text.index("motherboard.putIntoContext"), path
             if "Full UI Board.xctemplate" in str(path):
-                assert "dismissBus.connect(target: viewController)" in text, path
+                assert text.count("dismissBus.connectDismissal(of: viewController)") == 1, path
                 assert "func close(from source:" in text, path
+                assert "dismissBus.transport(input: (source, isDone))" in text, path
+                controller = next(path.parent.glob("*ViewController.swift")).read_text()
+                assert "actionDelegate?.close(from: self, isDone: isDone)" in controller, path
+                if path.parent.name.startswith("SwiftUI"):
+                    view = next(path.parent.glob("*ContentView.swift")).read_text()
+                    assert "interoperator.requestClose(isDone: true)" in view, path
+                    assert "viewController?.requestClose(isDone: isDone)" in controller, path
+                    assert "proxy.viewController = viewController" in next(path.parent.glob("*Builder.swift")).read_text(), path
             if path.parent.name.startswith("Attachable"):
                 assert "guard activationID == requestedID" in text, path
     print("PASS ComponentCommunication")
@@ -82,7 +92,29 @@ with tempfile.TemporaryDirectory() as temp:
     install("--v1")
     legacy_templates = tmp / "v1"
     shutil.copytree(templates, legacy_templates)
-    subprocess.run(["diff", "-qr", root / "tools/templates/v1/Xcode", legacy_templates], check=True)
+    fallback = (root / "tools/templates/v1/Bus+Source.swift").read_text()
+    core_bus = (root / "Boardy/Core/Board/Bus+Source.swift").read_text()
+    dismissal = (root / "Boardy/Core/Utils/UIViewController+Dismissal.swift").read_text()
+    expected_bus = core_bus + dismissal.removeprefix("import UIKit\n")
+    assert fallback == re.sub(r"^(?:public|internal) extension ", "private extension ", expected_bus, flags=re.M)
+    # Kiểm tra riêng với chữ ký connect cũ để API v2 không che lỗi của bản tương thích.
+    legacy_bus = tmp / "LegacyBus"
+    legacy_bus.mkdir()
+    (legacy_bus / "Screen.swift").write_text("""
+import UIKit
+final class Bus<Input> {
+    func connect<Target>(target: Target, handler: @escaping (Target, Input) -> Void) {}
+}
+func bind(_ screen: UIViewController, bus: Bus<(source: UIViewController, value: Bool)>) {
+    bus.connectDismissal(of: screen) { _ in }
+}
+""" + fallback)
+    check("LegacyBus", legacy_bus)
+    expected = tmp / "expected-v1"
+    shutil.copytree(root / "tools/templates/v1/Xcode", expected)
+    for board in (expected / "Full UI Board.xctemplate").glob("*/*Board.swift"):
+        board.write_text(board.read_text() + "\n" + fallback)
+    subprocess.run(["diff", "-qr", expected, legacy_templates], check=True)
     unrelated = templates / "Other.xctemplate"
     unrelated.mkdir()
     marker = unrelated / "keep"

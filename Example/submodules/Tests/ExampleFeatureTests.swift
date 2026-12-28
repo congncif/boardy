@@ -354,3 +354,376 @@ final class DashboardJourneyTests: XCTestCase {
         XCTAssertNil(main.installedBoard(for: .employeeList))
     }
 }
+
+final class DismissalContextTests: XCTestCase {
+    private final class TestWindow: UIWindow {
+        final class Cover: UIView {
+            var fades = 0
+            override var alpha: CGFloat {
+                didSet {
+                    if alpha == 0 && UIView.inheritedAnimationDuration > 0 { fades += 1 }
+                }
+            }
+        }
+
+        var cover: Cover?
+        var snapshots = 0
+
+        override func snapshotView(afterScreenUpdates afterUpdates: Bool) -> UIView? {
+            guard let snapshot = super.snapshotView(afterScreenUpdates: afterUpdates) else { return nil }
+            let wrapper = Cover(frame: bounds)
+            wrapper.addSubview(snapshot)
+            cover = wrapper
+            snapshots += 1
+            return wrapper
+        }
+    }
+
+    private final class Screen: UIViewController {
+        var onAppear: (() -> Void)?
+        var dismissals: [Bool] = []
+
+        override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+            dismissals.append(flag)
+            super.dismiss(animated: flag, completion: completion)
+        }
+
+        override func viewDidAppear(_ animated: Bool) {
+            super.viewDidAppear(animated)
+            onAppear?()
+            onAppear = nil
+        }
+    }
+
+    private final class Navigation: UINavigationController {
+        enum Step: Equatable {
+            case dismiss(animated: Bool)
+            case pop(animated: Bool)
+        }
+
+        var steps: [Step] = []
+
+        override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+            steps.append(.dismiss(animated: flag))
+            super.dismiss(animated: flag, completion: completion)
+        }
+
+        override func popToViewController(_ viewController: UIViewController, animated: Bool) -> [UIViewController]? {
+            XCTAssertNil(presentedViewController)
+            steps.append(.pop(animated: animated))
+            return super.popToViewController(viewController, animated: animated)
+        }
+    }
+
+    @MainActor
+    @discardableResult
+    private func show(_ screen: Screen) -> TestWindow {
+        let ready = expectation(description: "Màn hình đã xuất hiện")
+        screen.onAppear = { ready.fulfill() }
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map { TestWindow(windowScene: $0) } ?? TestWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = screen.navigationController ?? screen
+        window.isHidden = false
+        wait(for: [ready], timeout: 2)
+        addTeardownBlock { @MainActor in
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+        return window
+    }
+
+    @MainActor
+    private func requireCovered(_ screens: [Screen], in window: TestWindow) {
+        for screen in screens {
+            screen.onAppear = { [weak window] in
+                guard let window, let cover = window.cover else {
+                    return XCTFail("Màn trung gian xuất hiện khi chưa được che")
+                }
+                XCTAssertTrue(window.subviews.last === cover)
+                XCTAssertEqual(cover.frame, window.bounds)
+                XCTAssertEqual(cover.alpha, 1)
+                XCTAssertFalse(cover.isHidden)
+            }
+        }
+    }
+
+    @MainActor
+    private func assertReveal(_ window: TestWindow, animated: Bool = true) {
+        XCTAssertEqual(window.snapshots, 1)
+        XCTAssertEqual(window.cover?.fades, animated ? 1 : 0)
+        XCTAssertNil(window.cover?.superview)
+    }
+
+    private final class InteractiveExit: NSObject, UIViewControllerTransitioningDelegate,
+                                         UINavigationControllerDelegate, UIViewControllerAnimatedTransitioning {
+        var driver = UIPercentDrivenInteractiveTransition()
+
+        func animationController(forDismissed dismissed: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            self
+        }
+
+        func interactionControllerForDismissal(using animator: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
+            driver
+        }
+
+        func navigationController(_ navigationController: UINavigationController, animationControllerFor operation: UINavigationController.Operation,
+                                  from fromVC: UIViewController, to toVC: UIViewController) -> UIViewControllerAnimatedTransitioning? {
+            operation == .pop ? self : nil
+        }
+
+        func navigationController(_ navigationController: UINavigationController, interactionControllerFor animationController: UIViewControllerAnimatedTransitioning) -> UIViewControllerInteractiveTransitioning? {
+            driver
+        }
+
+        func transitionDuration(using transitionContext: UIViewControllerContextTransitioning?) -> TimeInterval { 0.2 }
+
+        func animateTransition(using context: UIViewControllerContextTransitioning) {
+            guard let outgoing = context.view(forKey: .from) else {
+                XCTFail("Thiếu màn hình nguồn")
+                context.completeTransition(false)
+                return
+            }
+            if let incoming = context.view(forKey: .to), incoming.superview == nil {
+                context.containerView.insertSubview(incoming, belowSubview: outgoing)
+            }
+            UIView.animate(withDuration: transitionDuration(using: context), animations: {
+                outgoing.alpha = 0
+            }, completion: { _ in
+                outgoing.alpha = 1
+                context.completeTransition(!context.transitionWasCancelled)
+            })
+        }
+    }
+
+    @MainActor
+    func testInteractiveModalCancelThenRetry() throws {
+        let root = Screen(), screen = Screen()
+        show(root)
+        let exit = InteractiveExit()
+        screen.modalPresentationStyle = .custom
+        screen.transitioningDelegate = exit
+        let ready = expectation(description: "Đã present màn nguồn")
+        root.present(screen, animated: true) { ready.fulfill() }
+        wait(for: [ready], timeout: 3)
+        try assertCancelThenRetry(screen, exit: exit, owner: screen) {
+            root.presentedViewController === screen
+        }
+        XCTAssertNil(root.presentedViewController)
+    }
+
+    @MainActor
+    func testInteractivePopCancelThenRetry() throws {
+        let root = Screen(), screen = Screen()
+        let navigation = Navigation(rootViewController: root)
+        navigation.pushViewController(screen, animated: false)
+        show(screen)
+        let exit = InteractiveExit()
+        navigation.delegate = exit
+        try assertCancelThenRetry(screen, exit: exit, owner: navigation) {
+            navigation.topViewController === screen
+        }
+        XCTAssertEqual(navigation.viewControllers, [root])
+    }
+
+    @MainActor
+    private func assertCancelThenRetry(_ screen: Screen, exit: InteractiveExit, owner: UIViewController,
+                                       stillOpen: @escaping () -> Bool) throws {
+        let bus = Bus<(source: UIViewController, value: Int)>()
+        var outputs: [Int] = []
+        let success = expectation(description: "Chỉ lần thử lại được phát kết quả")
+        success.assertForOverFulfill = true
+        bus.connectDismissal(of: screen) { value in
+            XCTAssertFalse(stillOpen())
+            outputs.append(value)
+            XCTAssertEqual(outputs, [2])
+            if value == 2 { success.fulfill() }
+        }
+
+        for attempt in [1, 2] {
+            let cancel = attempt == 1
+            let ended = expectation(description: "Kết thúc transition lần \(attempt)")
+            let driver = UIPercentDrivenInteractiveTransition()
+            exit.driver = driver
+            bus.transport(input: (screen, attempt))
+            let coordinator = try XCTUnwrap(owner.transitionCoordinator)
+            XCTAssertTrue(coordinator.isInteractive)
+            coordinator.animate(alongsideTransition: nil) { context in
+                XCTAssertEqual(context.isCancelled, cancel)
+                ended.fulfill()
+            }
+            driver.update(0.35)
+            // Nhấn lại khi transition chưa kết thúc không được mở thêm một lượt.
+            bus.transport(input: (screen, 99))
+            XCTAssertTrue(outputs.isEmpty)
+            if cancel { driver.cancel() } else { driver.finish() }
+            wait(for: cancel ? [ended] : [ended, success], timeout: 3)
+            XCTAssertEqual(stillOpen(), cancel)
+            XCTAssertEqual(outputs, cancel ? [] : [2])
+        }
+    }
+
+    @MainActor
+    func testSingleModalKeepsNativeDismissal() {
+        let root = Screen(), modal = Screen()
+        let window = show(root)
+        present(modal, from: root)
+        dismissContext(modal, returningTo: root)
+        XCTAssertEqual(root.dismissals, [true])
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertEqual(window.snapshots, 0)
+    }
+
+    @MainActor
+    func testPageSheetKeepsNativeDismissalAndCompletesOnce() {
+        let root = Screen(), sheet = Screen()
+        let window = show(root)
+        present(sheet, from: root, style: .pageSheet)
+
+        let finished = expectation(description: "Đóng page sheet đúng một lần")
+        finished.assertForOverFulfill = true
+        var completions = 0
+        sheet.dismissContext {
+            completions += 1
+            finished.fulfill()
+        }
+
+        wait(for: [finished], timeout: 3)
+        XCTAssertEqual(completions, 1)
+        XCTAssertEqual(root.dismissals, [true])
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertEqual(window.snapshots, 0)
+    }
+
+    @MainActor
+    func testDismissalClosesEntirePresentationChain() {
+        let root = Screen()
+        let window = show(root)
+        let a = Screen(), b = Screen(), c = Screen()
+        present(a, from: root)
+        present(b, from: a)
+        present(c, from: b)
+        XCTAssertTrue(b.presentedViewController === c)
+        requireCovered([a, b], in: window)
+        dismissContext(a, returningTo: root)
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertEqual(root.dismissals, [false])
+        XCTAssertEqual(a.dismissals, [false])
+        XCTAssertEqual(b.dismissals, [false])
+        assertReveal(window)
+        XCTAssertNil(a.presentedViewController)
+        XCTAssertNil(b.presentedViewController)
+    }
+
+    @MainActor
+    func testDismissChildContextsKeepsPresentedSource() {
+        let root = Screen(), a = Screen(), b = Screen(), c = Screen()
+        let window = show(root)
+        present(a, from: root)
+        present(b, from: a)
+        present(c, from: b)
+        requireCovered([b], in: window)
+        let finished = expectation(description: "Chỉ giữ lại A")
+        finished.assertForOverFulfill = true
+        a.dismissChildContexts { finished.fulfill() }
+        wait(for: [finished], timeout: 3)
+        XCTAssertTrue(root.presentedViewController === a)
+        XCTAssertNil(a.presentedViewController)
+        XCTAssertEqual(a.dismissals, [false])
+        XCTAssertEqual(b.dismissals, [false])
+        assertReveal(window)
+        XCTAssertTrue(root.dismissals.isEmpty)
+    }
+
+    @MainActor
+    func testDismissChildContextsKeepsPushedSourceAndRespectsAnimationFlag() {
+        let root = Screen(), a = Screen(), b = Screen()
+        let navigation = Navigation(rootViewController: root)
+        navigation.setViewControllers([root, a, b], animated: false)
+        let window = show(b)
+        present(Screen(), from: b)
+        requireCovered([b], in: window)
+        let finished = expectation(description: "Quay về A")
+        finished.assertForOverFulfill = true
+        a.dismissChildContexts(animated: false) { finished.fulfill() }
+        wait(for: [finished], timeout: 3)
+        XCTAssertEqual(navigation.viewControllers, [root, a])
+        assertReveal(window, animated: false)
+        XCTAssertEqual(navigation.steps, [.dismiss(animated: false), .pop(animated: false)])
+    }
+
+    @MainActor
+    func testDismissalClosesPresentedNavigationFromRoot() {
+        let root = Screen()
+        let window = show(root)
+        let a = UIViewController(), b = Screen()
+        let navigation = Navigation(rootViewController: a)
+        navigation.pushViewController(b, animated: false)
+        present(navigation, from: root)
+        present(UIViewController(), from: b)
+        XCTAssertNotNil(navigation.presentedViewController)
+        requireCovered([b], in: window)
+        dismissContext(a, returningTo: root)
+        XCTAssertNil(root.presentedViewController)
+        XCTAssertEqual(root.dismissals, [false])
+        XCTAssertEqual(navigation.steps, [.dismiss(animated: false)])
+        assertReveal(window)
+        XCTAssertNil(navigation.presentedViewController)
+    }
+
+    @MainActor
+    func testDismissalPopsOnceToPreviousScreen() {
+        let root = Screen(), previous = Screen(), a = Screen(), b = Screen(), c = Screen()
+        let navigation = Navigation(rootViewController: root)
+        navigation.setViewControllers([root, previous, a, b, c], animated: false)
+        show(c)
+        dismissContext(a, returningTo: previous)
+        XCTAssertEqual(navigation.steps, [.pop(animated: true)])
+        XCTAssertEqual(navigation.viewControllers, [root, previous])
+    }
+
+    @MainActor
+    func testDismissalRemovesModalBeforePoppingItsContext() {
+        let root = Screen()
+        let navigation = Navigation(rootViewController: root)
+        let a = UIViewController(), b = Screen()
+        let previous = Screen()
+        navigation.setViewControllers([root, previous, a, b], animated: false)
+        let window = show(b)
+        let modal = Screen()
+        present(modal, from: b)
+        present(Screen(), from: modal)
+        XCTAssertTrue(navigation.presentedViewController === modal)
+        requireCovered([modal, b], in: window)
+        dismissContext(a, returningTo: previous)
+        XCTAssertNil(navigation.presentedViewController)
+        XCTAssertEqual(modal.dismissals, [false])
+        XCTAssertEqual(navigation.steps, [.dismiss(animated: false), .pop(animated: false)])
+        assertReveal(window)
+        XCTAssertEqual(navigation.viewControllers, [root, previous])
+    }
+
+    @MainActor
+    private func present(_ screen: UIViewController, from presenter: UIViewController,
+                         style: UIModalPresentationStyle = .fullScreen) {
+        let ready = expectation(description: "Đã present")
+        screen.modalPresentationStyle = style
+        presenter.present(screen, animated: true) { ready.fulfill() }
+        wait(for: [ready], timeout: 2)
+    }
+
+    @MainActor
+    private func dismissContext(_ source: UIViewController, returningTo destination: Screen) {
+        var appeared = false
+        destination.onAppear = { appeared = true }
+        let bus = Bus<(source: UIViewController, value: Bool)>()
+        let finished = expectation(description: "Đã đóng toàn bộ context")
+        finished.assertForOverFulfill = true
+        bus.connectDismissal(of: source) { value in
+            XCTAssertTrue(value)
+            XCTAssertTrue(appeared, "Completion phải chạy khi đã trở về đích")
+            finished.fulfill()
+        }
+        bus.transport(input: (source, true))
+        wait(for: [finished], timeout: 3)
+    }
+}

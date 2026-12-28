@@ -8,6 +8,6 @@ LoginIO uses Void input, User output, Never command and BoardFlowNoneAction. Sub
 
 ## Từ Login đến màn gọi
 
-[LoginInteractor](../../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginInteractor.swift) cập nhật phiên đăng nhập rồi báo Presenter. View nhận kết quả qua `displaySuccess`, gọi `delegate?.userDidLogin(user, from: self)`. [LoginBoard](../../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginBoard.swift) chuyển cặp nguồn và User vào `dismissBus`. Mỗi màn hình kiểm tra `target === event.source`. Chỉ màn nguồn đóng và chỉ sau khi đóng xong Board mới phát User qua port.
+[LoginInteractor](../../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginInteractor.swift) cập nhật phiên đăng nhập rồi báo Presenter. View nhận kết quả qua `displaySuccess`, gọi `delegate?.userDidLogin(user, from: self)`. [LoginBoard](../../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginBoard.swift) chuyển cặp nguồn và User vào `dismissBus`. `connectDismissal(of:)` so sánh nguồn với từng màn hình bằng `===`. Board phát User qua port sau khi đóng màn nguồn cùng các màn phía sau.
 
 [Test hai lần activation](../../../Example/submodules/Tests/ExampleFeatureTests.swift) giữ cả hai màn hình sống, kiểm tra đích nhận, thời điểm trả output và việc giải phóng màn cũ. Xem [quy ước giao tiếp](../../getting-started/workflow.md#interface-giữa-board-và-component) cho VIP, MVC và SwiftUI.

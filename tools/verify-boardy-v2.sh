@@ -14,6 +14,10 @@ awk -F. '{exit !($1 > 6 || ($1 == 6 && $2 >= 4))}' <<< "$swift_version" || env_e
 sdk=$(xcrun --sdk iphonesimulator --show-sdk-path) || env_error "Thiếu SDK simulator"
 device=${BOARDY_SIMULATOR:-iPhone 17}
 xcrun simctl list devices available | grep -F "$device (" >/dev/null || env_error "Thiếu simulator $device"
+if command -v rg >/dev/null && rg -n -i 'AppearanceHost|hostedContext|presentContext' Boardy tools/templates Example/submodules --glob '*.swift'; then
+    echo "FAIL: AppearanceHost hoặc biến thể container lifecycle vẫn còn trong mã nguồn"
+    exit 1
+fi
 logs=$(mktemp -d "${TMPDIR:-/tmp}/boardy-v2.XXXXXX")
 echo "Logs: $logs"
 core="$PWD/.build-local/swiftpm-check"
@@ -37,6 +41,10 @@ run_gate() {
 run_gate G1-build xcodebuild build "${app[@]}" "${args[@]}"
 run_gate G2-package xcodebuild test -scheme Boardy-Package -derivedDataPath "$core" "${args[@]}" -parallel-testing-enabled NO -enableCodeCoverage YES
 run_gate G2-example xcodebuild test "${app[@]}" "${args[@]}" -parallel-testing-enabled NO -enableCodeCoverage YES -only-testing:ExampleIntegrationTests
+if grep -F 'Unbalanced calls to begin/end appearance transitions' "$logs/G2-example.log"; then
+    echo "FAIL: UIKit báo mất cân bằng appearance transition"
+    exit 1
+fi
 run_gate G2-ui xcodebuild test "${app[@]}" "${args[@]}" -parallel-testing-enabled NO -only-testing:ExampleUITests
 for suite in package example ui; do
     log="$logs/G2-$suite.log"

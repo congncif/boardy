@@ -23,6 +23,10 @@ struct ___VARIABLE_moduleName___ContentView: View {
         } label: {
             Text("Change text")
         }
+
+        Button("Xong") {
+            interoperator.requestClose(isDone: true)
+        }
     }
 }
 

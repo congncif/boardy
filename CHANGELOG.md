@@ -10,6 +10,15 @@ not strict Semantic Versioning.
 
 ## [Unreleased]
 
+- Full UI Board cho MVC, VIP và SwiftUI thêm `requestClose(isDone:)`. Nút **Xong** trong SwiftUI chuyển yêu cầu qua proxy đến đúng hosting controller. Xem [cách cập nhật Board đã sinh](docs/reference/templates.md#cập-nhật-board-đã-sinh).
+- Thêm [sample dismissal](docs/getting-started/dismissal-sample.md) với launch argument `-BoardyDismissalSample`. UI test lưu ba ảnh trong `.xcresult` để kiểm tra vùng ngoài sheet trên iPad.
+
+- Sửa `connectDismissal`, `dismissContext` và `dismissChildContexts` để không báo hoàn tất khi hủy interactive dismissal hoặc pop. Bus bỏ qua yêu cầu trùng trong lúc đóng và nhận lại yêu cầu sau khi hủy. Scaffold v2 giữ nút hoạt động để người dùng có thể thử lại.
+
+- Sửa cảnh báo UIKit `Unbalanced calls to begin/end appearance transitions` khi đóng chuỗi modal toàn màn hình. Luồng nhiều modal hoặc kết hợp modal và pop giữ nguyên hình màn cuối rồi chuyển một lần sang đích. Các màn trung gian vẫn nhận callback lifecycle của UIKit dưới lớp che.
+
+- Thêm `Bus.connect(source:handler:)` để lọc theo danh tính nguồn và `connectDismissal(of:completion:)` để quay về context ngay trước màn nguồn. Hai API trên `UIViewController` là `dismissContext` (đóng cả nguồn) và `dismissChildContexts` (giữ nguồn). Mỗi lệnh chỉ chạy tối đa một animation và gọi completion khi đã về đích. Full UI Board và scaffold dùng chung API này. Cài lại template bằng `bash tools/install-template.sh` hoặc thêm `--v1` cho Boardy 1.x.
+
 - Component báo sự kiện cho Board qua delegate. Board dùng bus có lọc đích để phản hồi. Template UI, Attachable và scaffold bỏ tracing mặc định. Khi cập nhật code gọi template UI, truyền nguồn vào `close(from:isDone:)` và truyền output vào `performCompletion(_:)`.
 
 - Thêm `tools/init-project.sh` cho Starter dùng SwiftPM hoặc CocoaPods, kèm UI test và [hướng dẫn khởi đầu](docs/getting-started/README.md).

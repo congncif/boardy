@@ -56,30 +56,87 @@ Board không giữ controller hay tìm lại component từ danh sách theo dõi
 
 ### Event Bus trả về đúng nguồn
 
-Trong [scaffold VIP](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___Protocols.swift), Builder gán delegate yếu cho view. Khi người dùng chạm nút, [view](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___ViewController.swift) vô hiệu hóa nút và gọi `actionDelegate?.close(from: self)`. [CheckoutBoard](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___Board.swift) chuyển nguồn đó vào bus của Board.
+Trong [scaffold VIP](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___Protocols.swift), Builder gán delegate yếu cho view. Khi người dùng chạm nút, [view](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___ViewController.swift) gọi `actionDelegate?.close(from: self)`. [CheckoutBoard](../../tools/templates/v2/Module/Sources/Components/Microboards/___FEATURE___/___FEATURE___Board.swift) chuyển nguồn đó vào bus của Board.
 
 ```swift
-private let dismissBus = Bus<CheckoutUserInterface>()
+private let dismissBus = Bus<(source: UIViewController, value: Void)>()
 
 func activate(with input: IO.Input) {
     let screen = builder.build(withDelegate: self, input: input)
-    dismissBus.connect(target: screen) { [weak self] target, source in
-        guard target === source else { return }
-        target.dismiss(animated: true) { [weak self] in
-            self?.sendOutput(())
-            self?.complete(true)
-        }
+    dismissBus.connectDismissal(of: screen) { [weak self] _ in
+        self?.sendOutput(())
+        self?.complete(true)
     }
     motherboard.putIntoContext(screen)
     rootViewController.present(screen, animated: true)
 }
 
 func close(from source: CheckoutUserInterface) {
-    dismissBus.transport(input: source)
+    dismissBus.transport(input: (source, ()))
 }
 ```
 
-Nối bus trong `activate` sau khi build và trước khi present. Bus giữ yếu đích nhưng mọi đích còn sống đều nhận sự kiện. Nếu A và B cùng tồn tại, A gửi yêu cầu đóng thì chỉ A được dismiss. So sánh với nguồn thật trong payload. So sánh với biến cục bộ đã bắt trong closure sẽ luôn khớp với chính đích của closure đó.
+Nối bus một lần cho mỗi màn hình trước khi present. Gửi sự kiện UI trên main thread. Bus giữ yếu màn hình và so sánh nguồn bằng `===`. Chỉ handler của A nhận tín hiệu từ A, nhưng phạm vi miễn nhiệm gồm **A và mọi màn hình phía sau A**. B và C không nhận thêm tín hiệu completion từ bus.
+
+Đoạn trên dùng scaffold của `init-module.sh`. [Full UI Board trong Xcode](../reference/templates.md#đóng-màn-hình-từ-full-ui-board) dùng `Bool` để phân biệt xác nhận và hủy nghiệp vụ. ViewController gọi `requestClose(isDone:)`. Trong SwiftUI, `interoperator` chuyển yêu cầu từ ContentView tới hosting controller.
+
+### Quay về context trước hoặc giữ lại màn nguồn
+
+Với luồng `Home → Giỏ hàng → Đơn hàng → Thanh toán`, hãy chọn màn làm mốc theo đích cần quay về. Khi người dùng bấm **Xong**, hai cách sau đều đưa họ về Home. Chỉ gọi một trong hai.
+
+```swift
+cart.dismissContext()       // Miễn nhiệm Giỏ hàng và mọi bước sau nó.
+home.dismissChildContexts() // Giữ Home và miễn nhiệm mọi bước sau Home.
+```
+
+Cả hai phương thức thuộc [UIViewController](../../Boardy/Core/Utils/UIViewController+Dismissal.swift), dùng độc lập với Bus. `connectDismissal(of:)` có cùng phạm vi với `dismissContext()`. Nếu nút nằm trên Thanh toán, gọi lệnh trên Giỏ hàng hoặc Home như trên. Gọi `dismissContext()` trên Thanh toán sẽ quay lại Đơn hàng.
+
+Khi cần giữ nguồn và nhận yêu cầu qua [Bus](../../Boardy/Core/Board/Bus+Source.swift), dùng `connect(source:)`. Ví dụ này giữ Home và gọi hàm cập nhật sau khi các màn con đã đóng.
+
+```swift
+let returnBus = Bus<(source: UIViewController, value: Void)>()
+returnBus.connect(source: home) { target, _ in
+    target.dismissChildContexts {
+        target.title = "Đã thanh toán"
+    }
+}
+returnBus.transport(input: (home, ()))
+```
+
+Nếu Home đã ở đích, completion của `dismissChildContexts` chạy ngay. `connect(source:)` chỉ lọc nguồn. Cơ chế bỏ qua yêu cầu trùng trong lúc chuyển cảnh thuộc về `connectDismissal(of:)`.
+
+| Luồng | `a.dismissContext()` | `a.dismissChildContexts()` |
+| --- | --- | --- |
+| P push A → B → C | Pop thẳng về P | Pop thẳng về A |
+| P present A, A present B, B present C | Trở về P | Trở về A |
+| P push A → B, B present C | Đóng C rồi pop về P | Đóng C rồi pop về A |
+| P present navigation có A làm root, A push B | Đóng navigation, trở về P | Giữ navigation, pop về A |
+
+P có thể nằm giữa stack. Controller nhúng dùng vị trí của màn cha trên stack. Nếu A là root cố định của navigation trong cửa sổ ứng dụng, cả hai phương thức giữ A và đóng các màn phía sau.
+
+Mỗi lệnh dùng tối đa một animation. Với một modal đơn, kể cả sheet, hoặc một lần pop, UIKit điều khiển transition và có thể dùng custom animator của ứng dụng. Với nhiều modal hoặc modal phủ lên stack cần pop, Boardy chụp toàn bộ `UIWindow` chứa màn trên cùng. Boardy đợi mỗi lần dismiss không animation hoàn tất rồi mới đóng lớp tiếp theo để cân bằng các cặp callback appearance. Nếu cần, Boardy pop thẳng về đích dưới lớp che rồi làm mờ snapshot một lần trong 0,25 giây. Truyền `animated: false` để bỏ hiệu ứng. Nếu không lấy được snapshot, Boardy vẫn đóng các lớp và bỏ qua hiệu ứng mờ.
+
+Trên iPad, snapshot giữ cả vùng bên ngoài `formSheet` trong cùng cửa sổ. [Chạy sample và xem ảnh trong test artifact](dismissal-sample.md) để đối chiếu màu nền trước và sau khi đóng.
+
+UIKit vẫn quản lý lifecycle. `viewDidAppear` của B có thể chạy trong lúc người dùng vẫn nhìn thấy C. Với tác vụ chỉ dành cho đích như tải lại đơn hàng hoặc ghi nhận hoàn tất thanh toán, đặt lệnh trong completion hoặc flow nhận output sau khi đóng. Boardy gọi completion một lần cho yêu cầu thành công, sau khi gỡ snapshot nếu có.
+
+### Hủy transition và thử lại
+
+`connectDismissal(of:)` bỏ qua tín hiệu trùng trên cùng kết nối trong lúc đóng màn hình. Nếu người dùng hủy interactive transition do yêu cầu này khởi tạo, màn nguồn vẫn mở. Boardy bỏ payload của lần hủy và không gọi completion. Lần nhấn tiếp theo dùng lại kết nối cũ. Khi đóng thành công, completion nhận đúng một lần giá trị của lần thử lại. Thao tác vuốt đóng sheet trực tiếp qua UIKit không tự phát event vào Bus.
+
+Hủy transition khác với gửi `isDone: false`. Nếu người dùng chọn nút Hủy của nghiệp vụ và màn hình đóng thành công, Board vẫn nhận `false`. Với code đã sinh trước đây, bỏ dòng `button.isEnabled = false` trong action đóng màn hình để người dùng có thể thử lại.
+
+### Lọc sự kiện theo nguồn
+
+Khi chỉ cần lọc nguồn, dùng `connect(source:)` với tuple có nhãn `source` và `value`. Ví dụ sau chỉ đổi tiêu đề của màn hình phát sự kiện.
+
+```swift
+let titles = Bus<(source: UIViewController, value: String)>()
+titles.connect(source: screen) { target, title in
+    target.title = title
+}
+titles.transport(input: (screen, "Xác nhận"))
+```
 
 [Login](../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginBoard.swift) dùng payload gồm màn nguồn và User. Interactor cập nhật trạng thái rồi Presenter báo thành công cho view. View gửi delegate kèm `self`. Board chỉ phát User sau khi màn nguồn đóng xong. [Test hai màn cùng tồn tại](../../Example/submodules/Tests/ExampleFeatureTests.swift) kiểm tra chọn đích, thứ tự output và giải phóng màn hình.
 
@@ -123,14 +180,12 @@ NSLayoutConstraint.activate([
     button.centerXAnchor.constraint(equalTo: view.centerXAnchor),
     button.centerYAnchor.constraint(equalTo: view.centerYAnchor)
 ])
-button.addAction(UIAction { [weak self, weak button] _ in
-    guard let self else { return }
-    button?.isEnabled = false
-    self.actionDelegate.close(from: self, isDone: true)
+button.addAction(UIAction { [weak self] _ in
+    self?.requestClose(isDone: true)
 }, for: .touchUpInside)
 ```
 
-4. Trong `ReviewBoard`, tìm completion của `dismiss` trong handler `dismissBus`. Thay dòng `self?.complete(isDone)` bằng hai dòng sau. Hủy chỉ kết thúc bước. Xác nhận mới phát output để đi tiếp.
+4. Trong `ReviewBoard`, tìm closure của `dismissBus.connectDismissal(of:)`. Thay dòng `self?.complete(isDone)` bằng hai dòng sau. Hủy chỉ kết thúc bước. Xác nhận mới phát output để đi tiếp.
 
 ```swift
 if isDone { self?.sendOutput(()) }
@@ -145,7 +200,18 @@ TypedModuleBuilderPlugin(port: .review) { id, _, local in
 }
 ```
 
-6. Trong AppDelegate.swift, **thay** đăng ký hai bước bằng `main.registerFlowSteps(.checkout ->> .review ->> .receipt)`. Giữ observer của Receipt. Nếu giữ cả flow cũ, Checkout có thể kích hoạt hai màn cùng lúc.
+6. Trong closure `initialize` của AppDelegate.swift, giữ các khai báo IO cùng handler của Home và Receipt. **Thay** handler Checkout hiện tại bằng đoạn sau. Nếu giữ cả handler cũ, Checkout có thể mở hai màn cùng lúc.
+
+```swift
+let review = main.io(.review)
+checkout.flow.handle {
+    review.activation.activate()
+}
+review.flow.handle {
+    receipt.activation.activate()
+}
+```
+
 7. Chèn `"Confirm"` giữa `"Checkout · Continue"` và `"Receipt · Continue"` trong StarterUITests.swift. Với CocoaPods, chạy lại `pod install`. Chạy lệnh test ở [bootstrap](bootstrap.md). Kiểm tra chạm Confirm đúng một lần và Done chỉ xuất hiện sau Receipt.
 
 ## Thêm module History
@@ -159,8 +225,18 @@ mkdir -p Modules/History
 
 - **SwiftPM** thêm local package `Modules/History`, link `History` và `HistoryPlugins` vào Starter.
 - **CocoaPods** đổi danh sách Podfile thành `%w[Checkout Receipt History]`, rồi chạy `pod install`.
-- **App** import `History`, `HistoryPlugins` và thêm `.install(launcherPlugin: HistoryLauncherPlugin())` trước `.initialize()`.
-- Nối `main.registerFlowSteps(.checkout ->> .receipt ->> .history)` thay flow cũ. Nếu đã thêm Review thì giữ `.review` trước `.receipt`. Chuyển observer Done từ `main.io(.receipt).flow` sang `main.io(.history).flow`. Chèn `"History · Continue"` trước `"Done"` trong UI test rồi chạy lại.
+- **App** import `History`, `HistoryPlugins` và thêm `.install(launcherPlugin: HistoryLauncherPlugin())` trước `.initialize { main in … }`.
+- Trong `launchSettings`, thay handler `receipt.flow.handle` đang kích hoạt Home bằng hai handler dưới đây. Giữ nguyên các bước dẫn tới Receipt, kể cả Review nếu đã thêm. Chèn `"History · Continue"` sau `"Receipt · Continue"` trong danh sách nút của UI test rồi chạy lại.
+
+```swift
+let history = main.io(.history)
+receipt.flow.handle {
+    history.activation.activate()
+}
+history.flow.handle {
+    home.activation.activate(with: .finished)
+}
+```
 
 ### Đổi màn mẫu thành tính năng thật
 
@@ -174,13 +250,30 @@ mkdir -p Modules/History
 
 | Ý định | API | Ví dụ |
 |---|---|---|
-| Bắt đầu | `activation.activate(with:)` hoặc `activate()` khi Input là Void | Nút Start kích hoạt Checkout |
-| Kết quả nghiệp vụ | `sendOutput`, `flow.handle`, `->>` | Receipt nhận kết quả Checkout |
+| Bắt đầu | `activation.activate(with:)` hoặc `activate()` khi Input là Void | Home phát output khi chạm Start, handler kích hoạt Checkout |
+| Kết quả nghiệp vụ | `sendOutput`, `flow.handle`, `flow.addTarget` | Receipt nhận kết quả Checkout |
 | Điều khiển bước đang chạy | `interaction`, `handle(command:)` | Yêu cầu refresh |
 | Sự kiện phụ | `broadcastAction`, `actionFlow` | Theo dõi thao tác riêng với output |
 | Kết thúc vòng đời | `complete(isDone)` | Đóng bước khi hủy |
 
-`->>` yêu cầu Output bên trái bằng Input bên phải. Muốn truyền mã đơn hàng, đổi `CheckoutIO.Output` và `ReceiptIO.Input` thành `String`, phát `sendOutput(orderID)` sau khi lưu, đọc `input` ở ReceiptInteractor. Nếu có Review ở giữa, cập nhật cả Input và Output của Review rồi chuyển tiếp mã đã xác nhận. Với nhiều bước cùng kiểu, UI test vẫn cần kiểm tra đúng thứ tự nghiệp vụ.
+### Chọn đích theo kết quả
+
+Cách thông thường là đọc Output của Board nguồn trong `flow.handle`, chọn hành động rồi truyền đúng Input cho Board đích. Ví dụ, để chuyển mã đơn hàng, đổi `CheckoutIO.Output` và `ReceiptIO.Input` thành `String`. Checkout gọi `sendOutput(orderID)` sau khi lưu thành công. Trong app, thay handler Checkout bằng đoạn sau.
+
+```swift
+checkout.flow.handle { orderID in
+    guard !orderID.isEmpty else { return }
+    receipt.activation.activate(with: orderID)
+}
+```
+
+Khi mỗi kết quả có ý nghĩa khác nhau, dùng enum và `switch` như [DashboardModulePlugin](../../Example/submodules/Dashboard/Sources/Integration/DashboardModulePlugin.swift). Swift kiểm tra kiểu của từng lần gọi activation. Handler có thể bỏ qua sự kiện, chuyển đổi dữ liệu hoặc chọn nhiều đích. Nếu handler cần một đối tượng nhận sự kiện, dùng `flow.addTarget` với đối tượng đó để Boardy tham chiếu yếu.
+
+### Khi nào dùng `->>`
+
+Trong Starter ban đầu, Checkout phát một kết quả Void sau khi đóng màn hình. Nếu mọi kết quả đều dẫn thẳng tới Receipt, có thể **thay** handler Checkout bằng `main.registerFlowSteps(.checkout ->> .receipt)`. Giữ handler của Home để kích hoạt Checkout và handler của Receipt để kích hoạt lại Home với `.finished`.
+
+Swift kiểm tra `Output == Input` ở từng cặp **typed port** ngay khi build. Kiểu trùng nhau chưa bảo đảm đúng thứ tự hoặc đúng số lần gọi. Nếu Checkout phát hai lần, Receipt sẽ được kích hoạt hai lần. Xem [ví dụ so sánh và các fixture lỗi](../guides/flows-and-lifetime.md#nối-trực-tiếp-bằng-typed-port).
 
 ## Case study trong repo
 

@@ -131,6 +131,7 @@ func startLogin(on main: any FlowMotherboard) {
 
 - [Tạo app iOS từ đầu bằng SwiftPM hoặc CocoaPods](docs/getting-started/bootstrap.md) · [Từ điển tools](docs/reference/tools.md)
 - [Create a module](docs/getting-started/modules-and-plugins.md) or [generate a scaffold](docs/reference/templates.md).
+- [Đóng một context hoặc giữ lại màn nguồn](docs/getting-started/workflow.md#quay-về-context-trước-hoặc-giữ-lại-màn-nguồn) · [Chạy sample formSheet trên iPad](docs/getting-started/dismissal-sample.md)
 - [Chain steps and combine outputs](docs/guides/flows-and-lifetime.md) or [access a workflow through BoardPort](docs/guides/board-port.md).
 - [Review threading and runtime guarantees](docs/reference/compatibility.md).
 

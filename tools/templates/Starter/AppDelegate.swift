@@ -8,6 +8,31 @@ import UIKit
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: .home) { id, _, _ in
+                HomeBoard(identifier: id)
+            })
+            .install(launcherPlugin: CheckoutLauncherPlugin())
+            .install(launcherPlugin: ReceiptLauncherPlugin())
+            .initialize { main in
+                let home = main.io(.home)
+                let checkout = main.io(.checkout)
+                let receipt = main.io(.receipt)
+                home.flow.handle {
+                    checkout.activation.activate()
+                }
+                checkout.flow.handle {
+                    receipt.activation.activate()
+                }
+                receipt.flow.handle {
+                    home.activation.activate(with: .finished)
+                }
+            }
+        return true
+    }
+
+    func application(_ application: UIApplication,
                      configurationForConnecting session: UISceneSession,
                      options: UIScene.ConnectionOptions) -> UISceneConfiguration {
         let config = UISceneConfiguration(name: nil, sessionRole: session.role)
@@ -23,32 +48,13 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let scene = scene as? UIWindowScene else { return }
         let window = UIWindow(windowScene: scene)
-        let root = UIViewController()
-        root.view.backgroundColor = .systemBackground
-        let start = UIButton(type: .system)
-        start.setTitle("Start", for: .normal)
-        start.translatesAutoresizingMaskIntoConstraints = false
-        root.view.addSubview(start)
-        NSLayoutConstraint.activate([
-            start.centerXAnchor.constraint(equalTo: root.view.centerXAnchor),
-            start.centerYAnchor.constraint(equalTo: root.view.centerYAnchor)
-        ])
+        let root = UINavigationController()
         window.rootViewController = root
         self.window = window
         window.makeKeyAndVisible()
 
-        PluginLauncher.with(options: .default)
-            .install(launcherPlugin: CheckoutLauncherPlugin())
-            .install(launcherPlugin: ReceiptLauncherPlugin())
-            .initialize()
-            .launch(in: root) { main in
-                main.registerFlowSteps(.checkout ->> .receipt)
-                main.io(.receipt).flow.handle { [weak start] in
-                    start?.setTitle("Done", for: .normal)
-                }
-                start.addAction(UIAction { [weak main] _ in
-                    main?.io(.checkout).activation.activate()
-                }, for: .touchUpInside)
-            }
+        PluginLauncher.shared.launch(in: root) { main in
+            main.io(.home).activation.activate(with: .ready)
+        }
     }
 }

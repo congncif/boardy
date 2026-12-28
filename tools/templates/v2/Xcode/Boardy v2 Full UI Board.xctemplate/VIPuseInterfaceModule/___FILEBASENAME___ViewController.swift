@@ -16,7 +16,7 @@ protocol ___VARIABLE_moduleName___Interactable {
 final class ___VARIABLE_moduleName___ViewController: UIViewController, ___VARIABLE_moduleName___UserInterface {
     // MARK: Dependencies
 
-    weak var actionDelegate: ___VARIABLE_moduleName___ActionDelegate!
+    weak var actionDelegate: ___VARIABLE_moduleName___ActionDelegate?
 
     var interactor: ___VARIABLE_moduleName___Interactable!
 
@@ -26,6 +26,10 @@ final class ___VARIABLE_moduleName___ViewController: UIViewController, ___VARIAB
         super.viewDidLoad()
         setupView()
         interactor.didBecomeActive()
+    }
+
+    func requestClose(isDone: Bool) {
+        actionDelegate?.close(from: self, isDone: isDone)
     }
 
     // MARK: Private computed & temporary properties

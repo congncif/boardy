@@ -23,7 +23,6 @@ final class ___FEATURE___ViewController: UIViewController, ___FEATURE___UserInte
     }
 
     @objc private func finish() {
-        button.isEnabled = false
         actionDelegate?.close(from: self)
     }
 }

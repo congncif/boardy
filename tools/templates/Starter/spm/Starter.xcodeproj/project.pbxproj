@@ -14,6 +14,7 @@
 		6AEF3ABA4C62D89342585866 /* ReceiptPlugins in Frameworks */ = {isa = PBXBuildFile; productRef = 86461E24E7C3D2D51BAE2A11 /* ReceiptPlugins */; };
 		79DC16C4497AE83470B461B9 /* Receipt in Frameworks */ = {isa = PBXBuildFile; productRef = 9C67744589C6B18D006703D3 /* Receipt */; };
 		7ABB503610D19D3C2A773996 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FA21741CBF71C6F8CC9762B /* AppDelegate.swift */; };
+		39765EF22A7844EAA3DF250E /* HomeBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E29433A106643A081588870 /* HomeBoard.swift */; };
 		AE540953122451513AB5896C /* StarterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 776D52183DB5645A8F6EFD0E /* StarterUITests.swift */; };
 		F549CA392B9FAD4B61340A6E /* Checkout in Frameworks */ = {isa = PBXBuildFile; productRef = B4EEA0FDEC9BD1A087FFBE45 /* Checkout */; };
 /* End PBXBuildFile section */
@@ -31,6 +32,7 @@
 /* Begin PBXFileReference section */
 		2C965AF3D18273F72C8B3D25 /* Starter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3FA21741CBF71C6F8CC9762B /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		7E29433A106643A081588870 /* HomeBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeBoard.swift; sourceTree = "<group>"; };
 		531B760982C4C3A94A36B618 /* StarterUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = StarterUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6323DF24A2F1330438B5AE97 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		776D52183DB5645A8F6EFD0E /* StarterUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StarterUITests.swift; sourceTree = "<group>"; };
@@ -67,6 +69,7 @@
 				542B5421FB5D812F626447A3 /* Products */,
 				B2CB61D21B4C3E622EF07FBE /* Frameworks */,
 				3FA21741CBF71C6F8CC9762B /* AppDelegate.swift */,
+				7E29433A106643A081588870 /* HomeBoard.swift */,
 				776D52183DB5645A8F6EFD0E /* StarterUITests.swift */,
 			);
 			sourceTree = "<group>";
@@ -207,6 +210,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7ABB503610D19D3C2A773996 /* AppDelegate.swift in Sources */,
+				39765EF22A7844EAA3DF250E /* HomeBoard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

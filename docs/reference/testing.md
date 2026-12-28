@@ -22,6 +22,26 @@ xcodebuild test -scheme Boardy-Package \
   -only-testing:BoardyTests/TaskBoardTests/testDuplicateCompletionCannotFinishTheNextActivation
 ```
 
+### Kiểm tra dismissal
+
+Chạy [DismissalContextTests](../../Example/submodules/Tests/ExampleFeatureTests.swift) trong target tích hợp của Example. Nhóm này cần cửa sổ UIKit thật trên simulator.
+
+```bash
+xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
+  -scheme Boardy-Example-SPM -destination 'platform=iOS Simulator,name=iPhone 17' \
+  -parallel-testing-enabled NO \
+  -only-testing:ExampleIntegrationTests/DismissalContextTests
+```
+
+| Tình huống | Điều cần kiểm tra |
+| --- | --- |
+| Một modal hoặc `pageSheet` | Dùng transition gốc, không chụp snapshot. |
+| Nhiều màn được push | Pop một lần về đúng màn ngay trước nguồn. |
+| Nhiều modal hoặc modal phủ lên stack cần pop | Lớp che nằm trên cùng, phủ `window.bounds` trong lúc màn trung gian nhận lifecycle. Sau khi về đích, lớp che mờ một lần rồi được gỡ. Với `animated: false`, số lần mờ bằng 0. |
+| Custom interactive dismissal và pop | Hủy lần gửi `1`, bỏ qua `99` gửi trong lúc chuyển cảnh, thử lại với `2`. Mảng kết quả lần lượt là `[]` và `[2]`. |
+
+`bash tools/verify-boardy-v2.sh` kiểm tra cả log `G2-example.log`. Cảnh báo `Unbalanced calls to begin/end appearance transitions` làm bộ kiểm tra thất bại dù XCTest đã qua. Với `formSheet`, xem [cách chạy trên iPad và xuất ba ảnh từ xcresult](../getting-started/dismissal-sample.md#xem-ảnh-trong-test-artifact). Báo cáo của `tools/report-coverage.py` loại các file trong `Sources/Samples/` khỏi phép tính coverage production.
+
 ### Kiểm tra Logout trên ứng dụng
 
 [LogoutTests](../../Example/SwiftPM/ExampleUITests/LogoutTests.swift) chạy bằng XCUITest trong scheme SwiftPM. Test nhập dữ liệu mẫu, bỏ qua đề nghị lưu mật khẩu nếu iOS hiển thị, hủy đăng xuất rồi xác nhận đăng xuất. Test quan sát lời chào, nút phiên và quyền truy cập danh sách nhân viên trên Dashboard. Dùng simulator tiếng Anh để khớp nhãn của iOS.
@@ -30,7 +50,7 @@ xcodebuild test -scheme Boardy-Package \
 xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
   -scheme Boardy-Example-SPM -destination 'platform=iOS Simulator,name=iPhone 17' \
   -parallel-testing-enabled NO IPHONEOS_DEPLOYMENT_TARGET=15.0 \
-  -only-testing:ExampleUITests/LogoutTests
+  -only-testing:ExampleUITests/LogoutTests/testCancelPreservesTheSessionAndConfirmationReturnsToGuestMode
 ```
 
 ### Kiểm tra client Swift 5 và Swift 6
@@ -66,6 +86,7 @@ xcodebuild test -scheme Boardy-Package -configuration Release \
 | Tác vụ | [TaskBoardTests](../../Example/Tests/TaskBoardTests.swift), [ResultBoardTests](../../Example/Tests/ResultBoardTests.swift), [BlockTaskTests](../../Example/Tests/BlockTaskTests.swift) | Progress, thành công, lỗi, hủy, callback lặp hoặc trễ, hàng đợi và executor. |
 | Plugin, URL và UI | [LauncherTests](../../Example/Tests/LauncherTests.swift), [ComponentKitTests](../../Example/Tests/ComponentKitTests.swift), [ComposableTests](../../Example/Tests/ComposableTests.swift) | Chọn đúng handler, giữ tham số, kiểm tra chặn URL, hiển thị UI và kết nối Board con. |
 | Tích hợp ứng dụng | [ExampleFeatureTests](../../Example/submodules/Tests/ExampleFeatureTests.swift) | Nhấn nút trên storyboard, quan sát đăng nhập và thời điểm phát output, xác nhận yêu cầu đăng xuất, kiểm tra BoardPort và phạm vi EmployeeList. |
+| [Đóng context](#kiểm-tra-dismissal) | DismissalContextTests, [sample formSheet](../getting-started/dismissal-sample.md) | Đúng đích, tối đa một animation, hủy rồi thử lại chỉ trả một kết quả. |
 | Tương thích v1 | [LegacyModuleTests](../../Example/Tests/LegacyModuleTests.swift), [InteractableTests](../../Example/Tests/InteractableTests.swift) | Selector, command và adapter cũ hoạt động ở route raw. |
 
 ## Quy ước viết test

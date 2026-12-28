@@ -15,12 +15,16 @@ def report(log, targets):
     for target in json.loads(raw)["targets"]:
         name = target["name"]
         if name.removesuffix(".o") in targets:
-            if not target["executableLines"]:
+            # Sample là harness debug, không đưa vào mẫu số coverage production.
+            files = [file for file in target["files"] if "/Sources/Samples/" not in file["path"]]
+            covered_lines = sum(file["coveredLines"] for file in files)
+            executable_lines = sum(file["executableLines"] for file in files)
+            if not executable_lines:
                 raise SystemExit(f"Không có dòng thực thi cho {name} trong {log}")
             missing.discard(name.removesuffix(".o"))
-            print(f"{name}: {target['coveredLines']}/{target['executableLines']} dòng ({target['lineCoverage']:.2%})")
+            print(f"{name}: {covered_lines}/{executable_lines} dòng ({covered_lines / executable_lines:.2%})")
             if name.removesuffix(".o") == "Boardy":
-                core = [file for file in target["files"] if "/Boardy/Core/" in file["path"]]
+                core = [file for file in files if "/Boardy/Core/" in file["path"]]
                 covered = sum(file["coveredLines"] for file in core)
                 total = sum(file["executableLines"] for file in core)
                 if not total:

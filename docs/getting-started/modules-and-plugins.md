@@ -6,7 +6,9 @@ Keep public contracts in an **IO target** and implementations in a **Plugins tar
 
 ## Launching Example
 
-Link the Example targets and retain the window. Install the services used by Dashboard before activating it.
+[AppDelegate](../../Example/Sources/AppDelegate+Launcher.swift) gọi `initializePlugins()` một lần khi khởi động. [SceneDelegate](../../Example/Sources/AppDelegate.swift) nhận window rồi gọi `launchPlugins(in:)`. Đoạn dưới minh họa nhánh Dashboard. Các flow thuộc Dashboard được khai báo ở [ModuleComponent.launchSettings](../../Example/submodules/Dashboard/Sources/Integration/DashboardModulePlugin.swift).
+
+Để chạy Dashboard trong scheme **Boardy-Example-SPM**, bỏ chọn `-BoardyDismissalSample` tại **Edit Scheme → Run → Arguments**. Khi bật, [sample](dismissal-sample.md) dùng cửa sổ riêng để đếm snapshot.
 
 ```swift
 import UIKit
@@ -16,15 +18,18 @@ import DashboardPlugins
 import AuthenticationPlugins
 import EmployeeManagementPlugins
 
-func launchApp(in window: UIWindow) {
+func initializePlugins() {
     PluginLauncher.with(options: .default)
+        .install(launcherPlugin: DashboardLauncherPlugin())
         .install(launcherPlugin: AuthenticationLauncherPlugin())
         .install(launcherPlugin: EmployeeManagementLauncherPlugin())
-        .install(launcherPlugin: DashboardLauncherPlugin())
         .initialize()
-        .launch(in: window) { main in
-            main.io(.dashboard).activation.activate()
-        }
+}
+
+func launchPlugins(in window: UIWindow) {
+    PluginLauncher.shared.launch(in: window) { main in
+        main.io(.dashboard).activation.activate()
+    }
 }
 ```
 

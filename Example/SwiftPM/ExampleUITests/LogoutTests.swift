@@ -2,6 +2,40 @@ import XCTest
 
 final class LogoutTests: XCTestCase {
     @MainActor
+    func testDismissalSampleCanCloseFormSheetChain() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-BoardyDismissalSample"]
+        app.launch()
+        defer { app.terminate() }
+
+        let open = app.buttons["Mở chuỗi A → B → C"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
+        open.tap()
+
+        let keep = app.buttons["dismissal.keep.3"]
+        XCTAssertTrue(keep.waitForExistence(timeout: 10), app.debugDescription)
+        attachScreenshot(named: "formSheet-chain-before-dismiss", app: app)
+        keep.tap()
+        XCTAssertTrue(app.staticTexts["Context A"].firstMatch.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(app.staticTexts["snapshot.count.1"].waitForExistence(timeout: 5), app.debugDescription)
+        attachScreenshot(named: "formSheet-chain-after-keeping-A", app: app)
+
+        let close = app.buttons["dismissal.close.1"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5), app.debugDescription)
+        close.tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 10), app.debugDescription)
+        attachScreenshot(named: "formSheet-chain-after-returning-root", app: app)
+    }
+
+    private func attachScreenshot(named name: String, app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    @MainActor
     func testCancelPreservesTheSessionAndConfirmationReturnsToGuestMode() {
         continueAfterFailure = false
         let app = XCUIApplication()

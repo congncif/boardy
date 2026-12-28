@@ -66,19 +66,22 @@ func runCountFlow() {
         CountStep<CheckCountIO>(id) { $0 == "42" }
     }
     let main = Motherboard(boardProducer: producer)
-    main.registerFlowSteps(BoardPort.renderCount ->> .checkCount)
+    let check = main.io(.checkCount)
+    main.io(.renderCount).flow.handle { text in
+        check.activation.activate(with: text)
+    }
     main.io(.checkCount).flow.handle { print($0) }
     main.io(.renderCount).activation.activate(with: 42)
 }
 ```
 
-Run on the main thread. The result is `true`. Change the first transformation to produce `"042"` and the result becomes `false`. The types still match. Reverse the two ports and Swift rejects the `Bool → Int` connection. [PortChainTests](../../Example/Tests/PortChainTests.swift) extends the example to three steps.
+Chạy trên main thread sẽ nhận `true`. Nếu bước đầu trả về `"042"`, kết quả chuyển thành `false` dù kiểu vẫn khớp. Nếu truyền Bool từ CheckCount vào RenderCount đang nhận Int, Swift báo lỗi ngay khi build. [PortChainTests](../../Example/Tests/PortChainTests.swift) mở rộng ví dụ thành ba bước và kiểm tra từng lần phát output.
 
-## Applying the same design to UI
+## Áp dụng vào giao diện
 
-In Example, [DashboardBoard](../../Example/submodules/Dashboard/Sources/Components/Microboards/DashboardBoard.swift) handles a delegate event and starts Login through the mainboard. [LoginIOInterface](../../Example/submodules/Authentication/IO/Interface/Login/LoginIOInterface.swift) takes `Void` because the screen collects credentials. Its output is `User`. [AuthenticationLauncherPlugin](../../Example/submodules/Authentication/Sources/Integration/AuthenticationModulePlugin.swift) injects the authentication state provider at construction time.
+Trong Example, [DashboardBoard](../../Example/submodules/Dashboard/Sources/Components/Microboards/DashboardBoard.swift) nhận delegate và phát `.loginRequested`. [DashboardModulePlugin](../../Example/submodules/Dashboard/Sources/Integration/DashboardModulePlugin.swift) nhận intent trong flow handler rồi kích hoạt Login. [LoginIOInterface](../../Example/submodules/Authentication/IO/Interface/Login/LoginIOInterface.swift) nhận `Void` vì người dùng nhập thông tin ngay trên màn Login. Output là `User`. [AuthenticationLauncherPlugin](../../Example/submodules/Authentication/Sources/Integration/AuthenticationModulePlugin.swift) truyền đối tượng quản lý trạng thái đăng nhập khi khởi tạo.
 
-This separates what a caller knows from how a feature is built. The caller still depends on the public IO contract. Changing `User` can affect consumers. Replacing the controller behind that contract can remain local.
+Caller phụ thuộc vào hợp đồng IO công khai. Đổi kiểu `User` có thể ảnh hưởng đến caller. Thay controller bên trong Login chỉ cần sửa ở module triển khai nếu hợp đồng giữ nguyên.
 
 ## Choosing the scope
 

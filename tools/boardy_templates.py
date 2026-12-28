@@ -136,10 +136,6 @@ def upgrade(root, port):
         text = path.read_text().replace("import SiFUtilities\n", "")
         text = text.replace("        processingHandler: { $0.showDefaultLoading($0.isProcessing) }\n", "")
         text = text.replace("rootViewController.show(viewController)", "rootViewController.present(viewController, animated: true)")
-        # V2 luôn present modal. Nhánh pop chỉ phục vụ show() của template v1.
-        if "navigation.popViewController(animated: true)" in text:
-            start = text.index("            if let navigation = target.navigationController")
-            text = text[:start] + text[text.index("            target.dismiss(", start):]
         bundle = f"let bundle = Bundle(for: {NAME}ViewController.self)"
         text = text.replace(bundle, f"""#if SWIFT_PACKAGE
         let bundle = Bundle.module

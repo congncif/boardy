@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0524FC77B74C4249248FA2B1 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5F4CE0D86C458C56DC70845 /* AppDelegate.swift */; };
+		6B4F824B3DC84D53BD80784D /* HomeBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4699AA25FECC43C8A2162434 /* HomeBoard.swift */; };
 		71A92A1E0E043470B5487EFB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CC5D245C04C944271965786 /* Foundation.framework */; };
 		A7AE20BF13EEEB00570C3C5B /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 5CC5D245C04C944271965786 /* Foundation.framework */; };
 		B0659989530E5FD30C96F7FF /* StarterUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2E98169AA76E5204796ED6 /* StarterUITests.swift */; };
@@ -29,6 +30,7 @@
 		7F2E98169AA76E5204796ED6 /* StarterUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StarterUITests.swift; sourceTree = "<group>"; };
 		EE5D32D5D49C6DEB80262F08 /* Starter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Starter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F5F4CE0D86C458C56DC70845 /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		4699AA25FECC43C8A2162434 /* HomeBoard.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HomeBoard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +59,7 @@
 				61B588856DD82BE23A8CC8B3 /* Products */,
 				5C8D4866917535975A2ED2F9 /* Frameworks */,
 				F5F4CE0D86C458C56DC70845 /* AppDelegate.swift */,
+				4699AA25FECC43C8A2162434 /* HomeBoard.swift */,
 				7F2E98169AA76E5204796ED6 /* StarterUITests.swift */,
 			);
 			sourceTree = "<group>";
@@ -185,6 +188,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0524FC77B74C4249248FA2B1 /* AppDelegate.swift in Sources */,
+				6B4F824B3DC84D53BD80784D /* HomeBoard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

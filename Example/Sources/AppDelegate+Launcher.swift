@@ -14,15 +14,12 @@ import AuthenticationPlugins
 import DashboardPlugins
 import EmployeeManagementPlugins
 
-extension SceneDelegate {
-    func launchPlugins(in window: UIWindow) {
+extension AppDelegate {
+    func initializePlugins() {
         PluginLauncher.with(options: .default)
             .install(launcherPlugin: DashboardLauncherPlugin())
             .install(launcherPlugin: AuthenticationLauncherPlugin())
             .install(launcherPlugin: EmployeeManagementLauncherPlugin())
             .initialize()
-            .launch(in: window) { mainboard in
-                mainboard.io(.dashboard).activation.activate()
-            }
     }
 }

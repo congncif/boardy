@@ -2,12 +2,18 @@
 
 Các script cài template và sinh module đọc dữ liệu local. Có thể sao chép cả thư mục tools sang máy Mac khác. Bước sinh không cần Git hay Python.
 
+## Giữ đồng bộ cách đóng UI
+
+Sửa ViewController và Board của Full UI Board trong nguồn Xcode v1 rồi sinh lại v2. MVC và VIP gọi `requestClose(isDone:)`. SwiftUI chuyển cùng lệnh qua proxy giữ yếu hosting controller. Board nối `connectDismissal(of:)` trước khi present. Scaffold Module v2 có action riêng với payload `Void`. Xem [cách dùng và nâng cấp file đã sinh](../../docs/reference/templates.md#đóng-màn-hình-từ-full-ui-board).
+
+`verify-templates.py` đối chiếu extension v1 với runtime, kiểm tra đường truyền nguồn từ view đến Board và typecheck các biến thể v2. [Kiểm tra dismissal](../../docs/reference/testing.md#kiểm-tra-dismissal) bao phủ cả hủy transition rồi thử lại.
+
 ## Nguồn v1
 
 - [Xcode](v1/Xcode) lấy từ [congncif/module-template at 892828b](https://github.com/congncif/module-template/tree/892828b9c003d1194fb044921000708345e00493/Templates).
 - [Module](v1/Module) lấy từ [ifsolution/module-structure-template at 62e618b](https://github.com/ifsolution/module-structure-template/tree/62e618beba9900a26970deb722f12163c77c319f). Giữ nguyên [giấy phép](v1/Module/LICENSE).
 
-Bản Xcode v1 có điều chỉnh local cho delegate và bus ở Full UI Board và Attachable. Khi đồng bộ upstream, giữ các thay đổi này để tránh sinh lại mã truy xuất controller từ tracing.
+Bản Xcode v1 có điều chỉnh local cho delegate và bus ở Full UI Board và Attachable. Cài v1 bằng `bash tools/install-template.sh --v1` để ghép [extension private](v1/Bus+Source.swift) vào từng file Full UI Board. Bản này dùng chữ ký `connect(target:handler:)` của Bus cũ. Khi đổi [Bus](../../Boardy/Core/Board/Bus+Source.swift) hoặc [UIViewController](../../Boardy/Core/Utils/UIViewController+Dismissal.swift), cập nhật bản v1 tương ứng và chạy `python3 tools/verify-templates.py`. Khi đồng bộ upstream, giữ các thay đổi này để tránh sinh lại mã truy xuất controller từ tracing.
 
 ## Nguồn v2
 

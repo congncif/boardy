@@ -13,9 +13,34 @@ Trong **Boardy v2 Full UI Board**, MVC và VIP có checkbox **Generate XIB / Sto
 
 Template hiện có storyboard, chưa có mẫu XIB riêng. SwiftUI luôn dùng `ContentView` bằng code.
 
-## Quy ước giao tiếp
+## Đóng màn hình từ Full UI Board
 
-VIP, MVC và SwiftUI dùng [delegate và Event Bus](../getting-started/workflow.md#interface-giữa-board-và-component). View gọi `actionDelegate.close(from: self, isDone: true)` khi yêu cầu đóng. Controller dùng `performCompletion(output)` để báo kết quả nghiệp vụ. Board nối bus trước khi present và lọc đúng nguồn khi có nhiều màn hình. Template không cài sẵn tracing.
+Chọn lệnh theo đích cần quay về. Trong luồng `Home → A → B → C`, yêu cầu đóng từ A đưa người dùng về Home kể cả khi C đang hiển thị. Để quay về A, gọi `a.dismissChildContexts()`. Xem [bảng đích đến cho push, modal và luồng kết hợp](../getting-started/workflow.md#quay-về-context-trước-hoặc-giữ-lại-màn-nguồn).
+
+| Nơi xử lý thao tác | Xác nhận | Hủy nghiệp vụ |
+| --- | --- | --- |
+| MVC hoặc VIP, trong ViewController hoặc IBAction | `requestClose(isDone: true)` | `requestClose(isDone: false)` |
+| SwiftUI, trong ContentView | `interoperator.requestClose(isDone: true)` | `interoperator.requestClose(isDone: false)` |
+
+SwiftUI đã có nút **Xong**. Proxy giữ yếu hosting controller. Cả ba biến thể đều chuyển chính controller đang yêu cầu đóng qua `actionDelegate?.close(from: self, isDone: isDone)`. Builder gán delegate, Board nối bus một lần cho mỗi controller trước khi present.
+
+```swift
+// Trong activate(with:), sau khi Builder trả về viewController
+dismissBus.connectDismissal(of: viewController) { [weak self] isDone in
+    self?.complete(isDone)
+}
+```
+
+Full UI Board mặc định chỉ gọi `complete(isDone)`. Nếu bước tiếp theo cần mở UI sau khi đóng, phát `sendOutput` trong closure trên, trước `complete`. Xem [Review trả Void](../getting-started/workflow.md#thêm-review-vào-checkout) và [Login trả User](../guides/examples/login-port.md). `performCompletion(output)` phát output ngay khi được gọi. Chỉ chọn một nơi phát cùng kết quả để tránh kích hoạt bước kế tiếp hai lần.
+
+Scaffold VIP của `init-module.sh` chỉ có nút **Continue**. View gọi `actionDelegate?.close(from: self)` với payload `Void`. Sau khi đóng thành công, Board gọi `sendOutput(())` rồi `complete(true)`.
+
+## Cập nhật Board đã sinh
+
+1. Cài lại template phù hợp với phiên bản Boardy. Installer chỉ thay template trong Xcode. Các file Swift đã tạo cần cập nhật trong project. Với `--v1`, installer ghép [extension private](../../tools/templates/v1/Bus+Source.swift) vào từng Full UI Board để dùng được Bus cũ.
+2. Đổi kiểu bus của Full UI Board thành `Bus<(source: UIViewController, value: Bool)>`. Trong `close(from:isDone:)`, gọi `dismissBus.transport(input: (source, isDone))` trên main thread. Dùng đúng controller mà Builder trả về làm nguồn.
+3. Thay toàn bộ handler `connect(target:)` tự so sánh nguồn, kiểm tra top, pop và dismiss bằng `connectDismissal` ở trên. Khi nâng lên v2, gỡ bản extension private do installer v1 ghép vào file. Giữ các xử lý nghiệp vụ trong completion thành công.
+4. Nối nút với delegate như trên. Giữ nút có thể bấm lại sau khi hủy transition. [Kiểm tra cancel rồi retry](testing.md#kiểm-tra-dismissal) và thử [sample trên iPad](../getting-started/dismissal-sample.md).
 
 ## Tạo Login trong Authentication
 

@@ -32,18 +32,8 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, GuaranteedBo
     func activate(withGuaranteedInput input: InputType) {
         let component = builder.build(withDelegate: self, input: input)
         let viewController = component.userInterface
-        dismissBus.connect(target: viewController) { [weak self] target, event in
-            guard target === event.source else { return }
-            let isDone = event.isDone
-            if let navigation = target.navigationController, navigation.topViewController === target,
-               navigation.viewControllers.first !== target {
-                navigation.popViewController(animated: true)
-                self?.complete(isDone)
-                return
-            }
-            target.dismiss(animated: true) { [weak self] in
-                self?.complete(isDone)
-            }
+        dismissBus.connectDismissal(of: viewController) { [weak self] isDone in
+            self?.complete(isDone)
         }
         motherboard.putIntoContext(viewController)
         rootViewController.show(viewController)
@@ -57,7 +47,7 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, GuaranteedBo
 
     // MARK: Private properties
 
-    private let dismissBus = Bus<(source: ___VARIABLE_moduleName___UserInterface, isDone: Bool)>()
+    private let dismissBus = Bus<(source: UIViewController, value: Bool)>()
 }
 
 extension ___VARIABLE_moduleName___Board: ___VARIABLE_moduleName___Delegate {

@@ -16,6 +16,7 @@
 		86389A80BE1B635834C38738 /* BoardyExampleFeatures in Frameworks */ = {isa = PBXBuildFile; productRef = 334A955768115BD91194E8CD /* BoardyExampleFeatures */; };
 		8DB48503D910CB3AD0616AF6 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 6EA7ABCC25C0639B6D2752F3 /* Main.storyboard */; };
 		B447D07B397AC9B2EF48B2F2 /* AppDelegate+Launcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8776C8C1AEE69757D59267AC /* AppDelegate+Launcher.swift */; };
+		C8D1A0B11A2B3C4D5E6F7081 /* DismissalSample.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D1A0B01A2B3C4D5E6F7081 /* DismissalSample.swift */; };
 		D0501A076F72BC3ED68BC0AF /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 6C61CC9C52D2E4E61CD4AA66 /* Foundation.framework */; };
 		E38A491EC5AE63F6BE5650CA /* LogoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B27BFEA573AB9335510A5885 /* LogoutTests.swift */; };
 /* End PBXBuildFile section */
@@ -47,6 +48,7 @@
 		98F2B27639F336A3BEA9E63E /* ExampleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ExampleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B27BFEA573AB9335510A5885 /* LogoutTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LogoutTests.swift; sourceTree = "<group>"; };
 		C8BA1B187EF3DB255723F1CC /* AppDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C8D1A0B01A2B3C4D5E6F7081 /* DismissalSample.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "Samples/DismissalSample.swift"; sourceTree = "<group>"; };
 		CFACECB817F50EC2A32B2432 /* BoardyExample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BoardyExample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F4E9F8B1A84C982727052619 /* ExampleFeatureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ExampleFeatureTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -107,6 +109,7 @@
 			children = (
 				C8BA1B187EF3DB255723F1CC /* AppDelegate.swift */,
 				8776C8C1AEE69757D59267AC /* AppDelegate+Launcher.swift */,
+				C8D1A0B01A2B3C4D5E6F7081 /* DismissalSample.swift */,
 			);
 			name = Application;
 			path = ../Sources;
@@ -294,6 +297,7 @@
 			files = (
 				26D2BE139F282EDF513BC19F /* AppDelegate.swift in Sources */,
 				B447D07B397AC9B2EF48B2F2 /* AppDelegate+Launcher.swift in Sources */,
+				C8D1A0B11A2B3C4D5E6F7081 /* DismissalSample.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

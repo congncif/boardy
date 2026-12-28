@@ -14,6 +14,14 @@ stage=$(mktemp -d "$DESTINATION/.boardy.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 cp -R "$SOURCE/$version/Xcode/"*.xctemplate "$stage/"
 
+# Boardy 1.x chưa có API lọc nguồn. Giới hạn extension trong từng file sinh ra.
+if [[ "$version" == v1 ]]; then
+    for board in "$stage/Full UI Board.xctemplate/"*/*Board.swift; do
+        printf '\n' >> "$board"
+        cat "$SOURCE/v1/Bus+Source.swift" >> "$board"
+    done
+fi
+
 # Chỉ thay các gói Boardy đã biết. Chép đè từng file sẽ giữ lại biến thể cũ.
 for template in "$SOURCE"/{v1,v2}/Xcode/*.xctemplate; do
     name=${template##*/}

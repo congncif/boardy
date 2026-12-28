@@ -17,7 +17,7 @@ final class LoginBoard: ModernContinuableBoard, TypedBoard {
     // MARK: Dependencies
 
     private let builder: LoginBuildable
-    private let dismissBus = Bus<(source: LoginUserInterface, user: LoginOutput)>()
+    private let dismissBus = Bus<(source: UIViewController, value: LoginOutput)>()
 
     init(identifier: BoardID, builder: LoginBuildable, producer: ActivatableBoardProducer) {
         self.builder = builder
@@ -29,12 +29,8 @@ final class LoginBoard: ModernContinuableBoard, TypedBoard {
     func activate(with _: IO.Input) {
         let component = builder.build(withDelegate: self)
         let viewController = component.userInterface
-        dismissBus.connect(target: viewController) { [weak self] target, event in
-            guard target === event.source else { return }
-            let user = event.user
-            target.dismiss(animated: true) { [weak self] in
-                self?.sendOutput(user)
-            }
+        dismissBus.connectDismissal(of: viewController) { [weak self] user in
+            self?.sendOutput(user)
         }
         motherboard.putIntoContext(viewController)
         rootViewController.present(viewController, animated: true)

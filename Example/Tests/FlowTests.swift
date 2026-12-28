@@ -1,5 +1,6 @@
 @_spi(BoardPortDeclaration) import Boardy
 import BoardyLegacy
+import UIKit
 import XCTest
 
 private enum LineIO: BoardIO {
@@ -148,6 +149,92 @@ final class FlowTests: XCTestCase {
 }
 
 final class BusTests: XCTestCase {
+    func testSourceFiltersByIdentityWithoutRetainingTarget() {
+        let bus = Bus<(source: NSObject, value: Int)>()
+        let second = NSMutableString(string: "same")
+        var received: [Int] = []
+        bus.connect(source: second) { _, value in received.append(-value) }
+        let reference = autoreleasepool {
+            let first = NSMutableString(string: "same")
+            XCTAssertEqual(first, second)
+            bus.connect(source: first) { _, value in received.append(value) }
+            bus.transport(input: (first, 1))
+            return { [weak first] in first }
+        }
+        XCTAssertNil(reference())
+        bus.transport(input: (second, 2))
+        XCTAssertEqual(received, [1, -2])
+    }
+
+    @MainActor
+    func testDismissalWaitsForModalCompletionAndFiltersSource() {
+        let bus = Bus<(source: UIViewController, value: Bool)>()
+        let screen = DismissSpy()
+        let other = DismissSpy()
+        var results: [Bool] = []
+        bus.connectDismissal(of: screen) { results.append($0) }
+        bus.connectDismissal(of: other) { _ in XCTFail() }
+        bus.transport(input: (screen, false))
+        XCTAssertNil(other.finish)
+        XCTAssertTrue(results.isEmpty)
+        screen.finish?()
+        XCTAssertEqual(results, [false])
+    }
+
+    @MainActor
+    func testDismissalRemovesSourceAndAllLaterPushes() {
+        let root = UIViewController()
+        let a = UIViewController(), b = UIViewController(), c = UIViewController()
+        let navigation = UINavigationController()
+        navigation.setViewControllers([root, a, b, c], animated: false)
+        let bus = Bus<(source: UIViewController, value: Int)>()
+        var results: [Int] = []
+        bus.connectDismissal(of: a) { results.append($0) }
+        bus.connectDismissal(of: b) { _ in XCTFail() }
+        bus.connectDismissal(of: c) { _ in XCTFail() }
+        bus.transport(input: (a, 1))
+        XCTAssertEqual(navigation.viewControllers, [root])
+        XCTAssertEqual(results, [1])
+    }
+
+    @MainActor
+    func testDismissalPreservesApplicationRootWhenThereIsNoPresenter() {
+        let root = UIViewController()
+        let navigation = UINavigationController(rootViewController: root)
+        navigation.pushViewController(UIViewController(), animated: false)
+        let bus = Bus<(source: UIViewController, value: Bool)>()
+        var results: [Bool] = []
+        bus.connectDismissal(of: root) { results.append($0) }
+        bus.transport(input: (root, false))
+        XCTAssertEqual(navigation.viewControllers, [root])
+        XCTAssertEqual(results, [false])
+    }
+
+    @MainActor
+    func testDismissalUsesStackEntryOfEmbeddedController() {
+        let root = UIViewController(), page = UIViewController(), child = UIViewController()
+        page.addChild(child)
+        child.didMove(toParent: page)
+        let navigation = UINavigationController()
+        navigation.setViewControllers([root, page, UIViewController()], animated: false)
+        var calls = 0
+        child.dismissChildContexts(animated: false) { calls += 1 }
+        XCTAssertEqual(navigation.viewControllers, [root, page])
+        XCTAssertEqual(calls, 1)
+        child.dismissContext(animated: false) { calls += 1 }
+        XCTAssertEqual(navigation.viewControllers, [root])
+        XCTAssertEqual(calls, 2)
+    }
+
+    @MainActor
+    func testDismissingNoChildContextsCompletesWithoutDismissingSelf() {
+        let screen = DismissSpy()
+        var calls = 0
+        screen.dismissChildContexts { calls += 1 }
+        XCTAssertNil(screen.finish)
+        XCTAssertEqual(calls, 1)
+    }
+
     func testBusHandlerCanConnectToTheSameBus() {
         let bus = Bus<String>()
         var received: [String] = []
@@ -261,5 +348,12 @@ extension BusTests {
         bus.transport()
         XCTAssertEqual(values.count, 1)
         XCTAssertTrue(values.allSatisfy { $0 == nil })
+    }
+}
+
+private final class DismissSpy: UIViewController {
+    var finish: (() -> Void)?
+    override func dismiss(animated flag: Bool, completion: (() -> Void)? = nil) {
+        finish = completion
     }
 }
