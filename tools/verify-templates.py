@@ -29,17 +29,24 @@ def check(name, folder, emit=False, legacy=False):
     print("PASS", name, flush=True)
 
 
+cli = [sys.executable, root / "tools/generate.py"]
+commands = {}
+for version in ("--v1", "--v2"):
+    for entry in json.loads(subprocess.check_output(cli + [version, "list", "--json"])):
+        key = Path(entry["template"]) / entry["variant"]
+        commands[key] = entry["args"]
+
+
 def render(folder, output, name, target):
-    output.mkdir(exist_ok=True)
-    for source in folder.glob("*.swift"):
+    base = legacy_templates if legacy_templates in folder.parents else templates
+    args = commands[folder.relative_to(base)].copy()
+    args[args.index("Login")] = name
+    args[args.index("--target") + 1] = target
+    args[args.index("--output") + 1] = output
+    subprocess.run(cli + args + ["--json"], check=True, stdout=subprocess.DEVNULL)
+    for source in output.glob("*.swift"):
         text = source.read_text()
-        for key, value in {"___VARIABLE_moduleName___": name, "___VARIABLE_portName___": name[0].lower()+name[1:],
-                           "___TARGETNAME___": target, "___VARIABLE_interfaceModuleName___": "Shop"}.items():
-            text = text.replace(key, value)
-        # Xcode dành các vị trí này cho logic nghiệp vụ do người dùng điền.
-        text = re.sub(r"<#(completion|activate|register flows)#>", "()", text)
-        assert "___VARIABLE_" not in text and "<#" not in text, source
-        (output / source.name.replace("___FILEBASENAME___", name)).write_text(text)
+        assert "___" not in text and "<#" not in text, source
 
 
 def check_component_communication():
@@ -72,6 +79,7 @@ def check_component_communication():
     print("PASS ComponentCommunication")
 
 
+subprocess.run([sys.executable, root / "tools/test_generate.py"], check=True)
 check_component_communication()
 with tempfile.TemporaryDirectory() as temp:
     tmp = Path(temp)
@@ -239,9 +247,8 @@ func run(_ main: any FlowMotherboard) {
                 assert len(resources) == int(bool(resource)), variant
                 if resource:
                     assert "UIStoryboard(" in builder
-                    scene = tmp / "CartViewController.storyboard"
-                    scene.write_text(resources[0].read_text().replace("___VARIABLE_moduleName___", "Cart")
-                                     .replace("___TARGETNAME___", "Store"))
+                    scene = tmp / "Scenes" / variant.name / "CartViewController.storyboard"
+                    render(variant, scene.parent, "Cart", "Store")
                     subprocess.run(["xcrun", "ibtool", "--compile", tmp / (variant.name + ".storyboardc"),
                                     "--minimum-deployment-target", "15.0", scene], check=True)
                 else:

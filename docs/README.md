@@ -41,7 +41,7 @@ See the [reference index](reference/README.md).
 - [Boardy 2.0 runtime contract](reference/runtime-contract.md)
 - [Compatibility](reference/compatibility.md)
 - [Testing](reference/testing.md)
-- [Xcode templates](reference/templates.md)
+- [Sổ lệnh sinh file cho agent](reference/tools.md#sổ-lệnh-sinh-file-cho-agent) · [Template Xcode và CLI](reference/templates.md)
 - [BoardPort lint rules](reference/lint.md)
 - [Type-safety audit](reference/type-safety-audit.md)
 - [1.x API stability policy](reference/api-stability-1x.md)

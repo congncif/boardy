@@ -1,4 +1,6 @@
-# Tạo BoardPort trong Xcode
+# Tạo BoardPort bằng Xcode hoặc CLI
+
+Agent và script có thể [sinh trực tiếp từ dòng lệnh](#dòng-lệnh). Xcode và CLI dùng chung các file mẫu.
 
 Chạy `bash tools/install-template.sh` hoặc `bash tools/install-template.sh --v2` từ gốc repo để cài 4 template **Boardy v2** dùng `BoardPort`. Script thay toàn bộ các gói Boardy trùng tên, gỡ v1 cùng Service Map và giữ nguyên template khác. Sao lưu trước nếu đã tùy biến các gói này. Dùng `--v1` để chuyển về bộ cũ hoặc đặt `BOARDY_TEMPLATE_DIR` để cài riêng. Nguồn [đóng gói sẵn](../../tools/templates/README.md) hỗ trợ cài offline.
 
@@ -65,7 +67,22 @@ Khi tách IO, chọn **Public Block Task**, **Public Single Task** hoặc **Publ
 
 ## Dòng lệnh
 
-Trong thư mục trống, chạy `bash /path/to/boardy/tools/init-module.sh DADCheckout`. V2 mặc định sinh `DADCheckout`, `DADCheckoutPlugins`, port `.checkout`, VIP Board, launcher, Package.swift và hai podspec. Dùng `--v1` nếu cần bản cũ. Xem [từ điển tools](tools.md) và [hướng dẫn tạo app](../getting-started/bootstrap.md).
+Ví dụ sau tạo Login với port `.login` trong hai target `Authentication` và `AuthenticationPlugins` ở thư mục tạm. Chạy từ gốc Boardy. Khi dùng trong app, thay `module` bằng đường dẫn module và kiểm tra launcher hiện có trước lệnh cuối.
+
+```bash
+module=$(mktemp -d)
+python3 tools/generate.py io Login --target Authentication \
+  --output "$module/IO/Interface/Login"
+python3 tools/generate.py ui Login --target AuthenticationPlugins \
+  --architecture vip --interface-module Authentication \
+  --output "$module/Sources/Components/Microboards/Login"
+python3 tools/generate.py integration Login --target AuthenticationPlugins \
+  --interface-module Authentication --output "$module/Sources/Integration"
+```
+
+CLI chỉ tạo file. Kiểm tra membership của Swift và storyboard trong target, khai báo resource nếu cần và chạy lại `pod install` với CocoaPods. Nếu có launcher, bỏ lệnh cuối và [thêm factory vào launcher đó](#tạo-login-trong-authentication). Khi sinh task hoặc flow, CLI chuyển các placeholder nghiệp vụ thành `// TODO` và liệt kê trong `tasks` với `--json`. Hoàn thiện completion, đăng ký flow và activation trước khi chạy nghiệp vụ.
+
+Để tạo trọn module mới, chạy `bash /path/to/boardy/tools/init-module.sh DADCheckout` trong thư mục trống. V2 mặc định sinh `DADCheckout`, `DADCheckoutPlugins`, port `.checkout`, VIP Board, launcher, Package.swift và hai podspec. Xem [sổ lệnh cho agent](tools.md#sổ-lệnh-sinh-file-cho-agent) và [hướng dẫn tạo app](../getting-started/bootstrap.md).
 
 ## Kiểm tra
 
@@ -76,4 +93,4 @@ bash tools/verify-boardy-v2.sh
 python3 tools/verify-templates.py
 ```
 
-Lệnh thứ hai kiểm tra nâng cấp và cài lại trong thư mục tạm, đối chiếu với generator, typecheck Swift cho iOS Simulator và biên dịch storyboard bằng `ibtool`. Lệnh cũng kiểm tra v2 không còn ServiceMap và từ chối input sai kiểu. Trình tạo file trong Xcode và logic nghiệp vụ tại các placeholder nằm ngoài phạm vi kiểm tra.
+Lệnh thứ hai kiểm tra nâng cấp và cài lại trong thư mục tạm, đối chiếu với generator, chạy `python3 tools/test_generate.py`, typecheck Swift do CLI sinh cho iOS Simulator và biên dịch storyboard v2 bằng `ibtool`. Lệnh cũng kiểm tra v2 không còn ServiceMap và từ chối input sai kiểu. Thao tác trực tiếp trong wizard Xcode và logic nghiệp vụ tại các placeholder nằm ngoài phạm vi kiểm tra.

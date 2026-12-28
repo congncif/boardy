@@ -17,6 +17,7 @@ Boardy là mô-đun in-process. Các feature dùng chung address space, failure 
 - Thay đổi Board, Motherboard, `IOInterface`, typed port, flow, producer, plugin hoặc template phải tuân theo [Boardy development workspace](https://github.com/congncif/boardy-develop). Khi checkout sibling, dùng `../boardy-develop/02-design/`.
 - Tài liệu phát triển v2 thuộc repository riêng [congncif/boardy-develop](https://github.com/congncif/boardy-develop); Boardy public repo không chứa các tài liệu này.
 - Trước khi tạo mã, tra [feature index](docs/README.md) và chọn ví dụ gần nhất. Truy ngược declaration, registration, caller, target membership và test trước khi sửa.
+- Khi sinh file từ template, dùng [sổ lệnh cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent). Tra `python3 tools/generate.py list --json`, thay tên feature, target và đường dẫn, kiểm tra bằng `--dry-run --json` rồi sinh thật. Hoàn thiện `tasks`, kiểm tra target membership và đăng ký đúng một lần.
 - Giữ tương thích cho module chưa migrate theo [migration guide](docs/migrations/2.0.md). Chỉ dùng `BoardyLegacy` ở ranh giới chuyển tiếp được chỉ định.
 - Không dùng cast, `Any`, SPI cầu nối, raw registration hoặc package flag để che mismatch. Sửa contract, factory hoặc flow tại nguồn.
 - Mọi public behavior mới phải có tài liệu, test phù hợp và changelog khi cần.

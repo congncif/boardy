@@ -10,6 +10,8 @@ not strict Semantic Versioning.
 
 ## [Unreleased]
 
+- Thêm [CLI sinh file cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) từ template Xcode v2 và v1. Hỗ trợ tra lệnh bằng JSON, xem trước và từ chối ghi đè file hiện có.
+
 - Full UI Board cho MVC, VIP và SwiftUI thêm `requestClose(isDone:)`. Nút **Xong** trong SwiftUI chuyển yêu cầu qua proxy đến đúng hosting controller. Xem [cách cập nhật Board đã sinh](docs/reference/templates.md#cập-nhật-board-đã-sinh).
 - Thêm [sample dismissal](docs/getting-started/dismissal-sample.md) với launch argument `-BoardyDismissalSample`. UI test lưu ba ảnh trong `.xcresult` để kiểm tra vùng ngoài sheet trên iPad.
 

@@ -1,6 +1,8 @@
 # Template Boardy đi kèm repo
 
-Các script cài template và sinh module đọc dữ liệu local. Có thể sao chép cả thư mục tools sang máy Mac khác. Bước sinh không cần Git hay Python.
+Các script Bash cài template và sinh module đọc dữ liệu local, không cần Git hay Python. Có thể sao chép cả thư mục tools sang máy Mac khác.
+
+[CLI cho agent](../../docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) dùng Python 3.9+ để sinh từng nhóm file trực tiếp từ Xcode template. Chạy `python3 tools/generate.py list --json` để tra tùy chọn và `python3 tools/test_generate.py` để đối chiếu với từng biến thể v1, v2. Khi sửa wizard, giữ `TemplateInfo.plist` đồng bộ với các thư mục biến thể.
 
 ## Giữ đồng bộ cách đóng UI
 

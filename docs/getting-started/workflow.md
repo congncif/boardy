@@ -167,6 +167,15 @@ Dùng `Bus<Void>` khi chủ đích là gửi cho tất cả hoặc chỉ có m�
 
 Mục tiêu là **Start → Checkout · Continue → Confirm → Receipt · Continue → Done**.
 
+Với [CLI](../reference/tools.md#sổ-lệnh-sinh-file-cho-agent), chạy hai lệnh sau từ thư mục chứa Starter.xcodeproj rồi tiếp tục ở bước 3. Checkout đã có launcher.
+
+```bash
+python3 "$BOARDY_PATH/tools/generate.py" io Review --target Checkout \
+  --output Modules/Checkout/IO/Interface/Review
+python3 "$BOARDY_PATH/tools/generate.py" ui Review --architecture vip --interface-module Checkout \
+  --target CheckoutPlugins --output Modules/Checkout/Sources/Components/Microboards/Review
+```
+
 1. Cài template bằng `bash "$BOARDY_PATH/tools/install-template.sh"`. Trong Xcode chọn **New File from Template → Boardy v2 IO Interface**. Đặt **Module Name** là `Review`, **Port Name** là `review`, **Access Level** là `Public`. Lưu vào `Modules/Checkout/IO/Interface/Review`.
 2. Tạo **Boardy v2 Full UI Board** ở `Modules/Checkout/Sources/Components/Microboards/Review`. Dùng cùng `Review` và `review`. Chọn **VIP**, bật **Use Interface Module**, điền **Interface Module Name** là `Checkout`, bỏ chọn **Generate XIB / Storyboard**. Các file này thuộc CheckoutPlugins. Đừng thêm chúng vào target Starter.
 3. Trong `ReviewViewController.setupView()`, giữ màu nền rồi thêm nút xác nhận.

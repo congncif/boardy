@@ -11,8 +11,9 @@ xcodebuild -version
 xcrun swiftc --version
 xcrun simctl list devices available
 export BOARDY_PATH="$PWD"
-bash tools/install-template.sh
 ```
+
+Nếu dùng wizard Xcode, cài thêm bằng `bash tools/install-template.sh`. [CLI cho agent](../reference/tools.md#sổ-lệnh-sinh-file-cho-agent) và script tạo app đọc template ngay trong checkout.
 
 Trình sinh dùng dữ liệu trong repo. Lần build đầu có thể cần mạng để lấy UIComposable. Đặt thư mục app bên cạnh checkout để giữ đường dẫn tương đối ổn định khi chia sẻ. Script yêu cầu đường dẫn đích chưa tồn tại.
 
