@@ -1,14 +1,15 @@
 {
+  "originHash" : "3eee556004651b82c60ef4e2cc473f3919c88409751b43b30ef4d3be4cefb708",
   "pins" : [
     {
       "identity" : "uicomposable",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/congncif/UIComposable.git",
       "state" : {
-        "revision" : "ee04384063fcd0ebdd3d3b4e12a15d62cd0f3b94",
-        "version" : "1.1.0"
+        "revision" : "47232aca3c5c04b1c22a1a2241e22d3b4f0c6850",
+        "version" : "2.0.0"
       }
     }
   ],
-  "version" : 2
+  "version" : 3
 }

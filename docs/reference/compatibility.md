@@ -3,10 +3,22 @@
 | Area | Contract |
 |---|---|
 | Platform | iOS 15+, UIKit, Xcode 27+, Swift tools 6.4 compiler, Swift 5 and Swift 6 language modes |
-| SwiftPM | [Package.swift](../../Package.swift) exposes Boardy and BoardyLegacy. Boardy uses UIComposableCore from UIComposable 1.1.0 |
-| CocoaPods | [Boardy](../../Boardy.podspec) and [BoardyLegacy](../../BoardyLegacy.podspec) are separate pods. Match their versions |
+| SwiftPM | [Package.swift](../../Package.swift) cung cấp Boardy và BoardyLegacy. Boardy dùng `UIComposableCore` từ 2.0.0 đến dưới 3.0.0 |
+| CocoaPods | Dùng [Boardy](../../Boardy.podspec) và [BoardyLegacy](../../BoardyLegacy.podspec) cùng phiên bản. Boardy/Core dùng `UIComposable/Core` với `~> 2.0` |
 | Distribution | Build from source. A public swiftinterface alone omits package and SPI declarations |
 | 1.x clients | Source and ABI changes require a rebuild. See [migration](../migrations/2.0.md) |
+
+## UIComposable 2.x
+
+Cả hai kênh dùng module `UIComposable`. Bản đã kiểm tra là [2.0.0](https://github.com/congncif/UIComposable/tree/2.0.0), yêu cầu iOS 15. Khi nâng từ 1.x, cập nhật ràng buộc trực tiếp của app và các module dùng chung thư viện trước khi resolve lại. Với workspace mẫu, chạy `pod update UIComposable --project-directory=Example` nếu lock còn giữ 1.x.
+
+Boardy chỉ phụ thuộc Core. App dùng `ComposableListViewController` cần khai báo renderer trực tiếp. Với SwiftPM, thêm product `UIComposableUIKit` và `import UIComposableUIKit`. Với CocoaPods, thêm `pod 'UIComposable/UIKit', '~> 2.0'` và giữ `import UIComposable`. Xem [hướng dẫn thay DiffUI và RxUI](https://github.com/congncif/UIComposable/blob/2.0.0/docs/migration-guide-2.0.md).
+
+### Ranh giới an toàn kiểu
+
+- Với feature mới, [tạo plugin từ typed port](../guides/uicomposable.md). `makePlugin` nhận `IO.Output: Sendable` và cung cấp revision cùng `UIPluginContext` cho closure tạo snapshot trên `MainActor`. Host gọi `setPlugins` trước khi kích hoạt Board.
+- [ComposablePluginTests](../../Example/Tests/PortTypeSafetyTests.swift) chuyển `SelectItem.itemID` thành input `Int` của `.probe` và dùng output `String` tạo controller. Sau khi gỡ plugin, context cũ trả về `.pluginRemoved`.
+- [ComposableMotherboard](../../Boardy/Composable/ComposableMotherboard.swift) chỉ nhận `UIElementAction` khi host gọi `connect(to:)`. Kênh tương thích giữ `UIElement.configuration: Any?` cho màn hình cũ. Dùng `MainActor` khi kết nối và cập nhật giao diện.
 
 ## Execution and lifetime
 

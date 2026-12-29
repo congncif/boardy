@@ -11,7 +11,7 @@ let package = Package(
     dependencies: [
         .package(
             url: "https://github.com/congncif/UIComposable.git",
-            exact: "1.1.0"
+            from: "2.0.0"
         ),
     ],
     targets: [

@@ -7,6 +7,7 @@ Review the [major version contract](docs/reference/runtime-contract.md). Verify 
 - Dùng Xcode 27 trở lên và Swift 6.4. Kiểm tra các manifest, podspec và module sinh từ template v2 cùng đặt iOS 15.
 - Chạy [các gate cục bộ](docs/reference/testing.md) và đối chiếu [workflow CI](.github/workflows/ci.yml) trên đúng SHA ứng viên. Ba job swiftpm, cocoapods và api-verify đều phải thành công. Kiểm tra báo cáo API và inventory trong artifact.
 - SwiftPM build thêm client trong Examples/SwiftPMSmoke bằng Swift 6 language mode. Thư viện dùng Swift 5 language mode để bảo toàn hợp đồng executor của callback. Việc build trên SDK mới chỉ xác minh deployment target, chưa kiểm chứng runtime iOS 15.
+- Kiểm tra [phiên bản UIComposable](docs/reference/compatibility.md#uicomposable-2x) trong bốn file `Package.resolved` và `Example/Podfile.lock`. Đối chiếu cùng bản 2.x trên Git và CocoaPods, chạy test plugin và `ComposableTests` trên cả hai kênh.
 - Khi phát hành, dùng cùng tag cho hai podspec và kiểm tra lại kết quả resolve từ tag trên checkout sạch.
 
 ## Historical 1.x release procedure

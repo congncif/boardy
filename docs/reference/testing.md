@@ -84,6 +84,7 @@ xcodebuild test -scheme Boardy-Package -configuration Release \
 | Điều phối | [FlowTests](../../Example/Tests/FlowTests.swift), [PortChainTests](../../Example/Tests/PortChainTests.swift), [CombinedFlowSpecificationTests](../../Example/Tests/CombinedFlowSpecificationTests.swift) | Nối đúng cạnh, thứ tự, batch, optional nil, reset và gọi tái nhập. |
 | Gateway và barrier | PortBarrierTests, [ActivatableBarrierBoardTests](../../Example/Tests/ActivatableBarrierBoardTests.swift), [GatewayBarrierTests](../../Example/Tests/GatewayBarrierTests.swift) | Mở hoặc từ chối đúng yêu cầu. Không giải phóng yêu cầu cũ khi thay Board. |
 | Tác vụ | [TaskBoardTests](../../Example/Tests/TaskBoardTests.swift), [ResultBoardTests](../../Example/Tests/ResultBoardTests.swift), [BlockTaskTests](../../Example/Tests/BlockTaskTests.swift) | Progress, thành công, lỗi, hủy, callback lặp hoặc trễ, hàng đợi và executor. |
+| UIComposable 2.0 | [ComposablePluginTests](../../Example/Tests/PortTypeSafetyTests.swift), [PluginActionWrongInput](../../Example/Tests/CompileFailures/PluginActionWrongInput.swift.fixture) | Kiểm tra action, command, snapshot, output đến muộn và hủy observer khi thay plugin. Compiler từ chối sai Input và Output. |
 | Plugin, URL và UI | [LauncherTests](../../Example/Tests/LauncherTests.swift), [ComponentKitTests](../../Example/Tests/ComponentKitTests.swift), [ComposableTests](../../Example/Tests/ComposableTests.swift) | Chọn đúng handler, giữ tham số, kiểm tra chặn URL, hiển thị UI và kết nối Board con. |
 | Tích hợp ứng dụng | [ExampleFeatureTests](../../Example/submodules/Tests/ExampleFeatureTests.swift) | Nhấn nút trên storyboard, quan sát đăng nhập và thời điểm phát output, xác nhận yêu cầu đăng xuất, kiểm tra BoardPort và phạm vi EmployeeList. |
 | [Đóng context](#kiểm-tra-dismissal) | DismissalContextTests, [sample formSheet](../getting-started/dismissal-sample.md) | Đúng đích, tối đa một animation, hủy rồi thử lại chỉ trả một kết quả. |
@@ -115,16 +116,14 @@ Dùng workspace cũ làm đường kiểm tra tương thích thứ hai. Workspac
 pod install --project-directory=Example --deployment
 xcodebuild test -workspace Example/Boardy.xcworkspace -scheme Boardy-Example \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  IPHONEOS_DEPLOYMENT_TARGET=15.0 -parallel-testing-enabled NO
+  -parallel-testing-enabled NO
 ```
 
-Boardy và BoardyLegacy khai báo iOS 15. Dependency UIComposable trên CocoaPods vẫn đặt target thấp hơn. Chỉ nâng target của workspace lint tạm để Xcode 27 có thể build dependency.
+Kiểm tra cả hai podspec với deployment target do từng pod khai báo. Boardy, BoardyLegacy và UIComposable 2.0 đều yêu cầu iOS 15. CI dừng nếu CocoaPods báo cảnh báo khi lint, kể cả khi gọi lại API deprecated của UIComposable.
 
 ```bash
-lint_config=$(mktemp)
-echo 'IPHONEOS_DEPLOYMENT_TARGET = 15.0' > "$lint_config"
-XCODE_XCCONFIG_FILE="$lint_config" pod lib lint Boardy.podspec --allow-warnings --no-clean
-XCODE_XCCONFIG_FILE="$lint_config" pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec --allow-warnings
+pod lib lint Boardy.podspec
+pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec
 ```
 
 ## Đọc kết quả

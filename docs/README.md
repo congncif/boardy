@@ -29,6 +29,7 @@ See the [guides index](guides/README.md).
 - [Flows and board lifetime](guides/flows-and-lifetime.md)
 - [ComponentKit](guides/component-kit.md)
 - [BoardPort access](guides/board-port.md)
+- [Nối BoardPort với UIComposable 2.0](guides/uicomposable.md)
 - [Case study Dashboard và routing boundary](guides/board-port.md#case-study-dashboard)
 - [Activation and gateway barriers](guides/activation-barriers.md)
 - [Usage guide in Vietnamese](guides/usage-guide-vi.md)

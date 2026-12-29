@@ -50,7 +50,7 @@ xcodebuild test -workspace Starter.xcworkspace -scheme Starter \
 open Starter.xcworkspace
 ```
 
-[Podfile](../../tools/templates/Starter/Podfile) nhận đường dẫn Boardy khi sinh project. Hai pod của mỗi feature dùng cùng một thư mục. `post_install` nâng deployment target dưới 15 lên 15 vì UIComposable 1.0.1 khai báo iOS 10. Chạy lại `pod install` sau khi thêm file Swift, resource hoặc dependency. Commit Podfile và Podfile.lock của app.
+[Podfile](../../tools/templates/Starter/Podfile) nhận đường dẫn Boardy khi sinh project. Hai pod của mỗi feature dùng cùng một thư mục. Boardy và UIComposable 2.0 cùng yêu cầu iOS 15. Starter không cần ghi đè deployment target của các pod. Chạy lại `pod install` sau khi thêm file Swift, resource hoặc dependency. Commit Podfile và Podfile.lock của app.
 
 ## Build và chạy
 

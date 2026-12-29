@@ -10,6 +10,10 @@ not strict Semantic Versioning.
 
 ## [Unreleased]
 
+- Thêm [`makePlugin(for:id:onActivate:snapshot:)`](docs/guides/uicomposable.md) cho ComposableMotherboard. Plugin nhận output có kiểu, cập nhật snapshot trên MainActor và ngừng nhận dữ liệu khi bị gỡ. Màn hình dùng `connect(to:)` vẫn hoạt động sau khi bỏ cả hai lời gọi deprecated của UIComposable.
+
+- Đồng bộ SwiftPM và CocoaPods trên [UIComposable 2.x](docs/reference/compatibility.md#uicomposable-2x), khóa các ví dụ ở 2.0.0. Boardy chỉ kéo Core. App CocoaPods dùng `ComposableListViewController` cần khai báo thêm `UIComposable/UIKit`.
+
 - Thêm [CLI sinh file cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) từ template Xcode v2 và v1. Hỗ trợ tra lệnh bằng JSON, xem trước và từ chối ghi đè file hiện có.
 
 - Full UI Board cho MVC, VIP và SwiftUI thêm `requestClose(isDone:)`. Nút **Xong** trong SwiftUI chuyển yêu cầu qua proxy đến đúng hosting controller. Xem [cách cập nhật Board đã sinh](docs/reference/templates.md#cập-nhật-board-đã-sinh).

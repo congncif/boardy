@@ -32,7 +32,7 @@ Pod::Spec.new do |s|
 
   s.subspec "Core" do |co|
     co.source_files = "Boardy/Core/**/*.swift"
-    co.dependency "UIComposable", "~> 1.0.1"
+    co.dependency "UIComposable/Core", "~> 2.0"
   end
 
   s.subspec "ComponentKit" do |co|
@@ -51,8 +51,6 @@ Pod::Spec.new do |s|
     co.source_files = "Boardy/Composable/**/*.swift"
 
     co.dependency "Boardy/Attachable"
-
-    co.dependency "UIComposable", "~> 1.0.1"
   end
 
   s.subspec "ModulePlugin" do |co|

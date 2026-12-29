@@ -12,9 +12,8 @@ PODS:
     - Boardy/Core
   - Boardy/Composable (2.0.0):
     - Boardy/Attachable
-    - UIComposable (~> 1.0.1)
   - Boardy/Core (2.0.0):
-    - UIComposable (~> 1.0.1)
+    - UIComposable/Core (~> 2.0)
   - Boardy/Default (2.0.0):
     - Boardy/Attachable
     - Boardy/ComponentKit
@@ -39,14 +38,7 @@ PODS:
     - Authentication
     - Boardy/ModulePlugin
     - EmployeeManagement
-  - UIComposable (1.0.1):
-    - UIComposable/Default (= 1.0.1)
-  - UIComposable/Core (1.0.1)
-  - UIComposable/Default (1.0.1):
-    - UIComposable/Core
-    - UIComposable/UIKit
-  - UIComposable/UIKit (1.0.1):
-    - UIComposable/Core
+  - UIComposable/Core (2.0.0)
 
 DEPENDENCIES:
   - Authentication (from `submodules/Authentication`)
@@ -83,14 +75,14 @@ EXTERNAL SOURCES:
 SPEC CHECKSUMS:
   Authentication: 0405c527989fd8e9e321c9830453c7ffaaa6ac83
   AuthenticationPlugins: d4b5bf5e61bf982195d5c3ec02338c16654c2aa4
-  Boardy: 0d0009a86812ab9de1f3628a8bc4bea38031836b
+  Boardy: 252a2557615192a868b8054ed3876a5142b47fcc
   BoardyLegacy: d1f96281fe51e532d0e22b284d457ebc4bc91b82
   Dashboard: 6fee0cc54c725881b08cdda18b9cf45bb1ec621f
   DashboardPlugins: ee889740c05d639b153016c84ecf3c177e61c783
   EmployeeManagement: 9e01795e74ff0cba587c46e31c4f843b01f89ccc
   EmployeeManagementPlugins: ded8d44a5b7eedf9b9a4fe4d90b93a6f2f40e438
-  UIComposable: 1d25a2857a45e0d087c12104deb3a399f3d828d7
+  UIComposable: 9757479c4d2e6072881e2d4916b745adb356d3be
 
-PODFILE CHECKSUM: 23c4fe43224b1aee4d2b5a41062908f5a8ca5882
+PODFILE CHECKSUM: e6db6abbc925ab03acf292531034587313c3981b
 
 COCOAPODS: 1.17.0

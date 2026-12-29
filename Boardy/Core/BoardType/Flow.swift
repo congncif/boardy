@@ -308,8 +308,18 @@ public final class PortFlowStore {
         if let next, !next.begin() { finishGate(key, allowed: false) }
     }
 
-    public func reset() { entries.withLock { $0.removeAll() } }
-    public func remove(by identifier: String) { entries.withLock { $0.removeAll { $0.identifier == identifier } } }
+    public func reset() { removeEntries { _ in true } }
+    public func remove(by identifier: String) { removeEntries { $0.identifier == identifier } }
+
+    private func removeEntries(where matches: (Entry) -> Bool) {
+        // Giải phóng closure sau khi nhả khóa. deinit của plugin có thể hủy flow khác.
+        let previous = entries.withLock { current in
+            let previous = current
+            current.removeAll(where: matches)
+            return previous
+        }
+        withExtendedLifetime(previous) {}
+    }
     var identifiers: [String] { entries.withLock { $0.map(\.identifier) } }
 
     func updateSources(_ boards: [any ActivatableBoard]) {

@@ -1,5 +1,7 @@
 @_spi(BoardPortDeclaration) @testable import Boardy
 import BoardyLegacy
+import UIComposable
+import UIKit
 import XCTest
 
 private enum ProbeAction: BoardFlowAction, Equatable {
@@ -162,6 +164,203 @@ private final class PrivateGate: Board, TypedBoard {
     typealias IO = EchoIO
     var values = [Int]()
     func activate(with input: Int) { values.append(input) }
+}
+
+private struct SelectItem: UIPluginAction {
+    typealias Response = Bool
+    let itemID: Int
+}
+
+private struct SelectCommand: UIPluginCommand {
+    typealias Response = String
+    let itemID: Int
+}
+
+final class ComposablePluginTests: XCTestCase {
+    private let id = UIPluginID("test.selection")
+    private let row = UIPluginElementID("main")
+
+    @MainActor
+    func testPluginActionActivatesTypedPortOnlyWhileInstalled() async throws {
+        let producer = BoardProducer()
+        producer.registerBoard(port: .probe) { ProbeBoard(identifier: $0) }
+        let main: FlowComposableMotherboard = producer.produceComposableMotherboard(identifier: "feed")
+        let engine = UICompositionEngine(onSnapshotChange: { _ in })
+        let key = UIElementKey(pluginID: id, elementID: row)
+        var installed: UIPluginContext?
+        var outputs = [String]()
+        var factories = 0
+        let plugin = main.makePlugin(for: .probe, id: id, onActivate: { context in
+            installed = context
+            context.handle(SelectCommand.self) { command in
+                main.io(.probe).activation.activate(with: command.itemID)
+                return "ok"
+            }
+        }) { [row] value, revision, _ in
+            outputs.append(value)
+            return [UIPluginElement(id: row, revision: revision) {
+                factories += 1
+                let controller = UIViewController()
+                controller.title = value
+                return controller
+            }]
+        }
+        engine.handle(SelectItem.self) { [id] source, action in
+            guard source.pluginID == id else { return false }
+            main.io(.probe).activation.activate(with: action.itemID)
+            return true
+        }
+        let placement = UIPlacementPlan(ranks: [key: 7])
+        XCTAssertTrue(engine.setPlugins([plugin], placement: placement))
+        XCTAssertTrue(engine.currentSnapshot.elements.isEmpty)
+        let context = try XCTUnwrap(installed)
+        guard case .success(true) = await context.send(SelectItem(itemID: 42)) else {
+            return XCTFail("Host phải nhận action từ plugin đang hoạt động")
+        }
+        XCTAssertEqual(outputs, ["42"])
+        XCTAssertEqual(factories, 0)
+        let first = try XCTUnwrap(engine.currentSnapshot.elements.first)
+        XCTAssertEqual(first.key, key)
+        XCTAssertEqual(first.rank, 7)
+        XCTAssertEqual(try first.makeViewController().title, "42")
+        XCTAssertEqual(factories, 1)
+
+        let batch = await engine.send(SelectCommand(itemID: 43), to: .plugin(id))
+        guard case .success("ok") = try XCTUnwrap(batch.results.first).outcome else {
+            return XCTFail("Plugin phải nhận đúng command đã đăng ký")
+        }
+        let second = try XCTUnwrap(engine.currentSnapshot.elements.first)
+        XCTAssertGreaterThan(second.revision, first.revision)
+        XCTAssertEqual(try second.makeViewController().title, "43")
+
+        _ = engine.removePlugin(id: id)
+        guard case .pluginRemoved = await context.send(SelectItem(itemID: 44)) else {
+            return XCTFail("Context cũ phải bị từ chối sau khi gỡ plugin")
+        }
+        main.io(.probe).activation.activate(with: 45)
+        XCTAssertTrue(engine.currentSnapshot.elements.isEmpty)
+        XCTAssertTrue(engine.setPlugins([plugin], placement: placement))
+        XCTAssertTrue(engine.currentSnapshot.elements.isEmpty)
+        main.io(.probe).activation.activate(with: 46)
+        XCTAssertEqual(outputs, ["42", "43", "46"])
+    }
+
+    @MainActor
+    func testOnlyTheBoundPortUpdatesAndNilIsAnOutput() {
+        let port = BoardPort<OptionalIO>("test.plugin.optional")
+        let other = BoardPort<OptionalIO>("test.plugin.other")
+        let main = ComposableMotherboard(boards: [
+            port.makeBoard { OptionalBoard(identifier: $0) },
+            other.makeBoard { OptionalBoard(identifier: $0) },
+        ])
+        let engine = UICompositionEngine(onSnapshotChange: { _ in })
+        var outputs = [String?]()
+        let plugin = main.makePlugin(for: port, id: id) { value, _, _ in
+            outputs.append(value)
+            return []
+        }
+        engine.setPlugins([plugin], placement: UIPlacementPlan(ranks: [:]))
+        main.io(other).activation.activate(with: "other")
+        main.io(port).activation.activate(with: "item")
+        main.io(port).activation.activate(with: nil)
+        XCTAssertEqual(outputs, ["item", nil])
+    }
+
+    @MainActor
+    func testDelayedOutputCannotReplaceNewerStateOrEnterANewInstallation() async {
+        let board = BoardPort.probe.makeBoard { ProbeBoard(identifier: $0) }
+        let main = ComposableMotherboard(boards: [board])
+        let engine = UICompositionEngine(onSnapshotChange: { _ in })
+        let placement = UIPlacementPlan(ranks: [:])
+        var outputs = [String]()
+        let plugin = main.makePlugin(for: .probe, id: id) { value, _, _ in
+            XCTAssertTrue(Thread.isMainThread)
+            outputs.append(value)
+            return []
+        }
+        let source = Locked(board)
+        // Giữ main queue đến khi background đã giao output vào flow.
+        func enqueue(_ value: String) {
+            let sent = DispatchSemaphore(value: 0)
+            DispatchQueue.global().async {
+                let sender = source.withLock { $0 }
+                sender.sendOutput(value)
+                sent.signal()
+            }
+            XCTAssertEqual(sent.wait(timeout: .now() + 3), .success)
+        }
+        func drain() async {
+            await withCheckedContinuation { continuation in
+                DispatchQueue.main.async { continuation.resume() }
+            }
+        }
+        engine.setPlugins([plugin], placement: placement)
+        enqueue("late")
+        board.sendOutput("current")
+        await drain()
+        XCTAssertEqual(outputs, ["current"])
+
+        enqueue("removed")
+        _ = engine.removePlugin(id: id)
+        engine.setPlugins([plugin], placement: placement)
+        await drain()
+        XCTAssertEqual(outputs, ["current"])
+        enqueue("new")
+        await drain()
+        XCTAssertEqual(outputs, ["current", "new"])
+    }
+
+    @MainActor
+    func testRemovingAFlowCanReleaseTheEngineAndCancelItsSubscription() throws {
+        let main = ComposableMotherboard()
+        for reset in [false, true] {
+            weak var retainedByFlow: UICompositionEngine?
+            do {
+                let engine = UICompositionEngine(onSnapshotChange: { _ in })
+                retainedByFlow = engine
+                let plugin = main.makePlugin(for: .probe, id: id) { _, _, _ in [] }
+                engine.setPlugins([plugin], placement: UIPlacementPlan(ranks: [:]))
+                main.io(.probe).flow.handle { [engine] _ in withExtendedLifetime(engine) {} }
+            }
+            XCTAssertNotNil(retainedByFlow)
+            if reset {
+                main.resetFlows()
+            } else {
+                main.removeFlow(by: try XCTUnwrap(main.portFlows.identifiers.last))
+            }
+            XCTAssertNil(retainedByFlow)
+            XCTAssertTrue(main.portFlows.identifiers.isEmpty)
+        }
+    }
+
+    @MainActor
+    func testReplacementAndEngineReleaseRemoveOnlyThePluginObserver() {
+        let main = ComposableMotherboard(boards: [BoardPort.probe.makeBoard { ProbeBoard(identifier: $0) }])
+        var other = [String]()
+        main.io(.probe).flow.handle { other.append($0) }
+        let original = main.portFlows.identifiers
+        var engine: UICompositionEngine? = UICompositionEngine(onSnapshotChange: { _ in })
+        let placement = UIPlacementPlan(ranks: [:])
+        var calls = [String]()
+        let first = main.makePlugin(for: .probe, id: id) { _, _, _ in
+            calls.append("first")
+            return []
+        }
+        engine?.setPlugins([first], placement: placement)
+        engine?.setPlugins([first], placement: placement)
+        main.io(.probe).activation.activate(with: 1)
+        engine?.setPlugins([main.makePlugin(for: .probe, id: id) { _, _, _ in
+            calls.append("second")
+            return []
+        }], placement: placement)
+        main.io(.probe).activation.activate(with: 2)
+        XCTAssertEqual(calls, ["first", "second"])
+        XCTAssertEqual(main.portFlows.identifiers.count, original.count + 1)
+        engine = nil
+        XCTAssertEqual(main.portFlows.identifiers, original)
+        main.io(.probe).activation.activate(with: 3)
+        XCTAssertEqual(other, ["1", "2", "3"])
+    }
 }
 
 final class PortTypeSafetyTests: XCTestCase {

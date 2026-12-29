@@ -76,10 +76,8 @@ jobs:
 
       - name: Kiểm tra cả hai podspec
         run: |
-          echo 'IPHONEOS_DEPLOYMENT_TARGET = 15.0' > "$RUNNER_TEMP/boardy-lint.xcconfig"
-          export XCODE_XCCONFIG_FILE="$RUNNER_TEMP/boardy-lint.xcconfig"
-          pod lib lint Boardy.podspec --allow-warnings --no-clean
-          pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec --allow-warnings
+          pod lib lint Boardy.podspec
+          pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec
 
 
   api-verify:

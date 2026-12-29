@@ -9,44 +9,50 @@ import Foundation
 import UIComposable
 
 public protocol ComposableMotherboardType: MotherboardType {
+    /// Kết nối màn hình dùng UIElementAction. Với feed mới, dùng makePlugin(for:id:onActivate:snapshot:).
     func connect(to interface: ComposableInterface)
 }
 
 public typealias FlowComposableMotherboard = ComposableMotherboardType & FlowManageable
 
 open class ComposableMotherboard: Motherboard, ComposableMotherboardType {
-    var composableInterface: ComposableInterface?
+    private var legacyInterface: ObjectBox?
+    var composableInterface: ComposableInterface? { legacyInterface?.unboxed() }
 
     public func connect(to interface: ComposableInterface) {
-        if let object = interface as? ComposableInterfaceObject {
-            composableInterface = UIComposableAdapter(object: object)
-        } else {
-            composableInterface = interface
-        }
+        boardyAssertMainThread()
+        if legacyInterface == nil { registerLegacyComposition() }
+        let box = ObjectBox()
+        box.setObject(interface)
+        legacyInterface = box
     }
 
     override func registerDefaultFlows() {
-        // Forward action through chain
+        // Chuyển activation lên parent. Motherboard con chỉ xử lý interaction và completion.
         forwardActionFlow(to: self)
-
-        // Register Interaction flow
         registerGeneralFlow { [weak self] in
             self?.interactWithBoard(command: $0)
         }
-
-        // ComposableMotherboard should forward activation flow to previous Motherboard, so skip register activation flow here. Will setup this flow in getComposableMotherboard function.
-
-        registerGeneralFlow { [weak self] in
-            self?.handleUIElementAction($0)
-        }
-
-        // Register complete flow
+        if legacyInterface != nil { registerLegacyComposition() }
         registerGeneralFlow { [weak self] (action: CompleteAction) in
             self?.removeBoard(withIdentifier: action.identifier)
         }
     }
 
+    private func registerLegacyComposition() {
+        registerGeneralFlow { [weak self] (action: UIElementAction) in
+            self?.handleUIElementAction(action)
+        }
+    }
+
     func handleUIElementAction(_ action: UIElementAction) {
-        composableInterface?.putUIElementAction(action)
+        MainActor.assumeIsolated {
+            guard let interface = composableInterface else { return }
+            do {
+                try interface.applyLegacyAction(action)
+            } catch {
+                assertionFailure("Không thể cập nhật UIElement: \(error)")
+            }
+        }
     }
 }

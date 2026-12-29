@@ -4,10 +4,12 @@ Boardy 2.0.0 and BoardyLegacy 2.0.0 target iOS 15 or later. Xcode 27 supplies th
 
 | Module | Dependency | Scope |
 |---|---|---|
-| `Boardy` | UIComposable | Ports, typed IO, flows, producers, plugins and runtime |
+| `Boardy` | [UIComposable 2.x, Core](compatibility.md#uicomposable-2x) | Ports, typed IO, flows, producers, plugins and runtime |
 | `BoardyLegacy` | Matching Boardy version | `ServiceMap`, `link()`, selector và destination theo ID, completion, flow handler và callback v1 |
 
 Boardy has no dependency on BoardyLegacy. The SwiftPM Example imports only the core product. The root test target and the secondary CocoaPods test target also exercise BoardyLegacy. Authentication, Dashboard and EmployeeManagement use Boardy directly.
+
+Với [plugin UIComposable](../guides/uicomposable.md), `makePlugin` tạo liên kết tới một port. UIComposable gọi `activate(context:)` để bắt đầu nhận output và `deactivate()` để hủy observer. Chỉ plugin chuyển output từ background về MainActor. Các handler khác của cùng port vẫn chạy trên executor phát output.
 
 ## Installation from source
 

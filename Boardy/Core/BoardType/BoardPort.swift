@@ -154,9 +154,10 @@ public struct PortDestination<IO: BoardIO>: PortIO {
     public var completion: PortCompletion<IO> { .init(destination: self) }
     public var completer: PortCompleter<IO> { .init(destination: self) }
 
-    fileprivate func observe<Value>(_ channel: BoardDelivery.Channel, _ handler: @escaping (Value) -> Void) {
+    fileprivate func observe<Value>(_ channel: BoardDelivery.Channel, identifier: String = UUID().uuidString,
+                                    _ handler: @escaping (Value) -> Void) {
         guard let owner else { return }
-        owner.portFlows.add(owner: owner, channel: channel, id: port.id) { value in
+        owner.portFlows.add(owner: owner, channel: channel, id: port.id, identifier: identifier) { value in
             guard let value = value as? Value else { return }
             handler(value)
         }
@@ -201,6 +202,13 @@ public struct PortFlow<IO: BoardIO> {
     fileprivate let destination: PortDestination<IO>
 
     public func handle(_ handler: @escaping (IO.Output) -> Void) { destination.observe(.output, handler) }
+
+    // Một plugin có thể rời feed trước khi Motherboard kết thúc.
+    func observeUntilCancelled(_ handler: @escaping (IO.Output) -> Void) -> () -> Void {
+        let identifier = UUID().uuidString
+        destination.observe(.output, identifier: identifier, handler)
+        return { [weak store = destination.owner?.portFlows] in store?.remove(by: identifier) }
+    }
 
     public func addTarget<T>(_ target: T, action: @escaping (T, IO.Output) -> Void) {
         destination.observe(.output, target: target, action: action)

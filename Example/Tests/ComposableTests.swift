@@ -8,6 +8,12 @@ import XCTest
 private final class SpyComposableInterface: ComposableInterface {
     private(set) var composedElements: [UIElement] = []
     private(set) var compositions: [[UIElement]] = []
+    var elementSortRule: ((UIElement, UIElement) -> Bool)?
+    var validationError: UICompositionError?
+
+    func validateComposition(elements: [UIElement]) throws {
+        if let validationError { throw validationError }
+    }
 
     func composeInterface(elements: [UIElement]) {
         composedElements = elements
@@ -15,14 +21,10 @@ private final class SpyComposableInterface: ComposableInterface {
     }
 }
 
-/// Same, but a class the framework recognises as a `ComposableInterfaceObject` and therefore wraps
-/// in `UIComposableAdapter` instead of storing directly.
-private final class SpyComposableInterfaceObject: ComposableInterface, AnyObject {
-    private(set) var composedElements: [UIElement] = []
+private struct ValueInterface: ComposableInterface {
+    let composedElements: [UIElement] = []
 
-    func composeInterface(elements: [UIElement]) {
-        composedElements = elements
-    }
+    func composeInterface(elements: [UIElement]) {}
 }
 
 private final class ComposingBoard: Board, LegacyActivatableBoard {
@@ -71,21 +73,23 @@ final class ComposableTests: XCTestCase {
 
     func testConnectStoresANonObjectInterfaceDirectly() {
         let motherboard = ComposableMotherboard()
-        let spy = SpyComposableInterface()
 
-        motherboard.connect(to: spy)
+        motherboard.connect(to: ValueInterface())
 
-        XCTAssertNotNil(motherboard.composableInterface)
+        XCTAssertTrue(motherboard.composableInterface is ValueInterface)
     }
 
-    func testConnectWrapsAnInterfaceObjectInAnAdapter() {
+    func testConnectReleasesAnInterfaceObject() {
         let motherboard = ComposableMotherboard()
-        let spy = SpyComposableInterfaceObject()
+        weak var released: SpyComposableInterface?
+        do {
+            let spy = SpyComposableInterface()
+            released = spy
+            motherboard.connect(to: spy)
+        }
 
-        motherboard.connect(to: spy)
-
-        XCTAssertTrue(motherboard.composableInterface is UIComposableAdapter,
-                      "a class interface must be adapted, not retained directly")
+        XCTAssertNil(motherboard.composableInterface)
+        XCTAssertNil(released, "Motherboard không được giữ màn hình sau khi đóng")
     }
 
     func testHandleUIElementActionWithoutAConnectedInterfaceIsANoOp() {
@@ -137,6 +141,48 @@ final class ComposableTests: XCTestCase {
 
         XCTAssertEqual(spy.composedElements.map(\.identifier), ["panel"])
         XCTAssertNil(spy.composedElements.first?.contentViewController)
+    }
+
+    func testLegacyReconnectAndResetDeliverEachUpdateOnce() throws {
+        let board = ComposingBoard(identifier: "panel")
+        let main = ComposableMotherboard(boards: [board])
+        let previous = SpyComposableInterface()
+        let current = SpyComposableInterface()
+        main.connect(to: previous)
+        main.connect(to: current)
+        board.putToComposer(elementAction: .update(element: element("panel")))
+        let original = try XCTUnwrap(current.composedElements.first)
+        main.resetFlows()
+        board.putToComposer(elementAction: .reload(identifier: "panel"))
+        let reloaded = try XCTUnwrap(current.composedElements.first)
+        XCTAssertGreaterThan(reloaded.version, original.version)
+        XCTAssertTrue(reloaded.contentViewController === original.contentViewController)
+        board.putToComposer(elementAction: .updateConfiguration(identifier: "panel", configuration: "new"))
+        XCTAssertEqual(current.composedElements.first?.configuration as? String, "new")
+        XCTAssertEqual(current.compositions.count, 3)
+        XCTAssertTrue(previous.compositions.isEmpty)
+    }
+
+    @MainActor
+    func testLegacyUpdateSortsAndValidatesBeforeCommitting() throws {
+        let spy = SpyComposableInterface()
+        spy.elementSortRule = { _, _ in false }
+        try spy.applyLegacyAction(.update(element: element("b")))
+        try spy.applyLegacyAction(.update(element: element("a")))
+        let replacement = element("b")
+        try spy.applyLegacyAction(.update(element: replacement))
+        XCTAssertEqual(spy.composedElements.map(\.identifier), ["a", "b"])
+        XCTAssertTrue(spy.composedElements.last?.contentViewController === replacement.contentViewController)
+        let accepted = spy.composedElements
+        XCTAssertThrowsError(try spy.applyLegacyAction(.reload(identifier: "missing")))
+        spy.validationError = .invalidIdentifier("b")
+        XCTAssertThrowsError(try spy.applyLegacyAction(.removeContent(identifier: "b")))
+        XCTAssertEqual(spy.composedElements, accepted)
+        XCTAssertEqual(spy.compositions.count, 3)
+        spy.composeInterface(elements: [replacement, replacement])
+        spy.validationError = nil
+        XCTAssertThrowsError(try spy.applyLegacyAction(.reload(identifier: "b")))
+        XCTAssertEqual(spy.compositions.count, 4)
     }
 
     // MARK: - Flow registration difference

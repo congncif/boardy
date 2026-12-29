@@ -80,7 +80,7 @@ enum FormatIO: BoardIO {
 }
 
 extension BoardID {
-    static let formatNumber: BoardID = "demo.formatNumber"
+    static var formatNumber: BoardID { "demo.formatNumber" }
 }
 
 extension BoardPort where IO == FormatIO {
@@ -112,6 +112,8 @@ func runFormatDemo() {
 ```
 
 Call `runFormatDemo()` on the main thread. It prints `42`. Passing `"42"` fails at the call site. Changing the board's output type alone breaks the factory registration. For asynchronous work, retain the Motherboard for the lifetime of the flow. A destination holds a weak reference to it.
+
+[Hiển thị kết quả của FormatBoard trong feed UIComposable 2.0](docs/guides/uicomposable.md) bằng typed plugin của ComposableMotherboard.
 
 ## Calling a feature
 

@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/congncif/UIComposable.git",
       "state" : {
-        "revision" : "ee04384063fcd0ebdd3d3b4e12a15d62cd0f3b94",
-        "version" : "1.1.0"
+        "revision" : "47232aca3c5c04b1c22a1a2241e22d3b4f0c6850",
+        "version" : "2.0.0"
       }
     }
   ],

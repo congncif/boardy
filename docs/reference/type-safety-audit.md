@@ -14,6 +14,7 @@ The public API enforces nominal equality at registration and checks the payload 
 | Delivery | A typed delivery on the built-in Motherboard is tied to its installation. Removing and reinstalling the same object invalidates pending activation and input deliveries. A changed identifier cannot redirect an existing instance's output or completion. An input delivered to an output receiver does not consume it. |
 | Gateways | A gateway owned by another motherboard is rejected. Raw gateways receive address metadata without the typed input. Each typed gateway input gets its own decision, including requests queued before the previous decision returns. |
 | Barriers | Unique barriers use equality even when hashes collide. Distinct checks on one service are serialized so one completion cannot release both. Explicit removal denies a pending decision. A released owner cannot leave observers on a reused flow store. |
+| [UIComposable 2.x](compatibility.md#uicomposable-2x) | [ComposablePluginTests](../../Example/Tests/PortTypeSafetyTests.swift) kiểm tra output đúng port, action và command có kiểu, gỡ và thay plugin, cùng thứ tự cập nhật trên MainActor. [ComposableTests](../../Example/Tests/ComposableTests.swift) kiểm tra interface kiểu giá trị và tham chiếu yếu tới màn hình. Kênh cũ `UIElement.configuration` vẫn nhận `Any?`. |
 
 Three regression runs before fixes produced 16, 12 and 5 failed assertions respectively across 16 new test cases. Two more cases cover nested optionals and release of a unique barrier input. See [PortTypeSafetyTests](../../Example/Tests/PortTypeSafetyTests.swift). The previous 2.0 public baseline was retained for this review. G3 runs the import check separately from the negative fixtures.
 
@@ -55,7 +56,23 @@ No global registry proves ID uniqueness or installation across modules. Custom p
 
 ## Recorded verification
 
-### Kiểm chứng Boardy 2.0.0
+### UIComposable 2.0.0
+
+Trên Xcode 27.3 và Swift 6.4.4, SwiftPM và CocoaPods cùng resolve Core 2.0.0. Hai podspec qua lint với deployment target gốc. Đã build Starter khi chỉ dùng Core và khi thêm renderer UIKit. Các test chạy trên iPhone 17 Simulator, iOS 27.3. Chưa chạy trên iOS 15.
+
+| [Lệnh kiểm tra](testing.md) | Kết quả khi nâng dependency |
+|---|---|
+| `bash tools/verify-boardy-v2.sh` | 288 test thư viện, 21 test tích hợp và 2 UI test đều đạt. G2 chạy 69/69 dòng thực thi của `BoardOutputPlugin.swift` trên simulator. G3 từ chối đúng 36 fixture và qua kiểm tra import. |
+| `xcodebuild test-without-building` sau `build-for-testing` | 288/288 đạt ở Release. |
+| `pod install --deployment` và `xcodebuild test` trong [workspace CocoaPods](testing.md#cocoapods) | 309/309 đạt, dùng lại test thư viện và tích hợp. Không còn cảnh báo deprecated từ mã nguồn Boardy/Composable. |
+| `python3 tools/verify-templates.py` | 50 mục đạt, không có cảnh báo. |
+| `tools/verify-public-api.sh` | Không phát hiện thay đổi phá vỡ API. Inventory có 830 khai báo. `makePlugin` là API mới của lần chuyển sang typed plugin. Bốn hàm Bus và UIViewController đã có trước lần chuyển này. |
+
+[PluginActionWrongInput](../../Example/Tests/CompileFailures/PluginActionWrongInput.swift.fixture) kiểm tra hai chiều trong Swift 5 và Swift 6. Compiler chấp nhận `action.itemID` và từ chối `action` khi port yêu cầu `Int`. Ở chiều ngược lại, closure tạo snapshot chỉ nhận `String` theo `ItemIO.Output`. Ví dụ [FormatFeed](../guides/uicomposable.md) dùng các khai báo public và không cần BoardyLegacy.
+
+[BoardOutputPlugin](../../Boardy/Composable/BoardOutputPlugin.swift) chỉ nhận output conform `Sendable`. Mỗi lần cài có một bộ đếm riêng. Test giao output từ background trước một output đồng bộ và trước khi gỡ rồi cài lại. Cả hai trường hợp đều bỏ qua dữ liệu cũ đang chờ trên main queue. Khi bỏ flow, PortFlowStore giải phóng closure sau khi nhả khóa để việc hủy observer trong `deinit` không tự chờ cùng một khóa.
+
+### Kiểm chứng Boardy 2.0.0 trước khi nâng UIComposable
 
 Các gate cục bộ đã đạt trên Xcode 27.3 (27C47), Swift 6.4.4. Đối chiếu ba job `swiftpm`, `cocoapods` và `api-verify` trong [GitHub Actions](https://github.com/congncif/boardy/actions/workflows/ci.yml) theo đúng SHA cần review.
 
