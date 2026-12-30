@@ -20,6 +20,7 @@ See the [getting started index](getting-started/README.md).
 - [Introducing Boardy](getting-started/introducing-boardy.md)
 - [Adding a feature](getting-started/adding-a-feature.md)
 - [Modules and plugins](getting-started/modules-and-plugins.md)
+- [Cấu hình khởi động có kiểu với MainOptionKey](getting-started/modules-and-plugins.md#mainoptionkey)
 - [Opening deep links](getting-started/deep-links.md)
 
 ### Guides

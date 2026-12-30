@@ -1,0 +1,8 @@
+import Boardy
+
+enum EnableLogging: MainOptionKey {
+    static let defaultValue = false
+}
+
+let options = MainOptions.default.with(EnableLogging.self, true)
+let invalid = options.with(EnableLogging.self, "true") // expected-error {{cannot convert value of type 'String' to expected argument type 'Bool'}}

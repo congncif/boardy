@@ -11,6 +11,12 @@ public extension MainOptions.Key {
     static let environment = MainOptions.Key(rawValue: "environment")
 }
 
+/// Mỗi kiểu khóa xác định một tùy chọn khởi động và kiểu giá trị của nó.
+public protocol MainOptionKey {
+    associatedtype Value
+    static var defaultValue: Value { get }
+}
+
 public struct MainOptions {
     public struct Key: RawRepresentable, Hashable {
         public typealias RawValue = String
@@ -26,6 +32,13 @@ public struct MainOptions {
         }
     }
 
+    private protocol StoredValue {}
+
+    private struct TypedValue<K: MainOptionKey>: StoredValue {
+        let value: K.Value
+    }
+
+    private var typedValues: [ObjectIdentifier: any StoredValue] = [:]
     private var values: [Key: Any]
 
     public init(_ values: [Key: Any] = [:]) {
@@ -33,6 +46,22 @@ public struct MainOptions {
     }
 
     public static let `default` = MainOptions()
+
+    /// Trả về bản sao có giá trị mới cho khóa K. Giá trị Optional nil vẫn được lưu.
+    public func with<K: MainOptionKey>(_: K.Type, _ value: K.Value) -> Self {
+        var result = self
+        result.typedValues[ObjectIdentifier(K.self)] = TypedValue<K>(value: value)
+        return result
+    }
+
+    /// Chỉ dùng giá trị mặc định khi chưa có giá trị cho khóa K.
+    public subscript<K: MainOptionKey>(_: K.Type) -> K.Value {
+        guard let stored = typedValues[ObjectIdentifier(K.self)] else { return K.defaultValue }
+        guard let typed = stored as? TypedValue<K> else {
+            preconditionFailure("Invalid stored value for \(K.self)")
+        }
+        return typed.value
+    }
 
     public subscript<Value>(key: Key) -> Value? {
         self[key] as? Value

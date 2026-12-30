@@ -1,0 +1,10 @@
+import Boardy
+
+enum RetryLimit: MainOptionKey {
+    static let defaultValue = 3
+}
+
+func read(_ options: MainOptions) {
+    let _: Int = options[RetryLimit.self]
+    let _: String = options[RetryLimit.self] // expected-error {{cannot convert value of type 'Int' to specified type 'String'}}
+}

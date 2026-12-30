@@ -152,3 +152,83 @@ final class LauncherTests: XCTestCase {
         XCTAssertEqual(receivedHosts, ["allowed"], file: file, line: line)
     }
 }
+
+final class MainOptionsTests: XCTestCase {
+    private enum Auth {
+        enum Config: MainOptionKey { static let defaultValue = "auth" }
+    }
+
+    private enum Dashboard {
+        enum Config: MainOptionKey { static let defaultValue = "dashboard" }
+    }
+
+    private enum Banner: MainOptionKey {
+        static let defaultValue: String? = "welcome"
+    }
+
+    private enum LegacyEnvironment: MainOption {
+        case production, staging
+        static let defaultValue = Self.production
+        static let key = MainOptions.Key.environment
+    }
+
+    func testSameNamedKeysWithSameValueTypeAreIndependentAcrossCopies() {
+        let original = MainOptions.default.with(Auth.Config.self, "login")
+        let updated = original.with(Dashboard.Config.self, "home").with(Auth.Config.self, "logout")
+
+        XCTAssertEqual(MainOptions.default[Auth.Config.self], "auth")
+        XCTAssertEqual(original[Auth.Config.self], "login")
+        XCTAssertEqual(original[Dashboard.Config.self], "dashboard")
+        XCTAssertEqual(updated[Auth.Config.self], "logout")
+        XCTAssertEqual(updated[Dashboard.Config.self], "home")
+    }
+
+    func testExplicitNilDoesNotUseDefaultValue() {
+        let options = MainOptions.default.with(Banner.self, nil)
+        XCTAssertEqual(MainOptions.default[Banner.self], "welcome")
+        XCTAssertNil(options[Banner.self])
+        XCTAssertEqual(options.with(Banner.self, "news")[Banner.self], "news")
+    }
+
+    func testRawAndLegacyOptionsRemainIndependentOfTypedKeys() {
+        let rawKey = MainOptions.Key(rawValue: "Config")
+        let options = MainOptions([rawKey: "raw"])
+            .with(LegacyEnvironment.staging)
+            .with(Auth.Config.self, "login")
+        let raw: String? = options[rawKey]
+        XCTAssertEqual(raw, "raw")
+        XCTAssertEqual(options.value(of: LegacyEnvironment.self), .staging)
+
+        let changed = options.set(42, forKey: rawKey).set(nil, forKey: .environment)
+        let number: Int? = changed[rawKey]
+        XCTAssertEqual(number, 42)
+        XCTAssertEqual(changed.value(of: LegacyEnvironment.self), .production)
+        XCTAssertEqual(changed[Auth.Config.self], "login")
+    }
+
+    func testLauncherPassesTypedOptionsToPreparationLoadAndFactory() {
+        struct Plugin: LauncherPlugin {
+            let record: (String) -> Void
+
+            func prepareForLaunching(withOptions options: MainOptions) -> ModuleComponent {
+                record(options[Auth.Config.self])
+                let plugin = TypedModuleBuilderPlugin(port: link, didLoad: { shared in
+                    record(shared.options[Auth.Config.self])
+                }) { id, shared, _ in
+                    record(shared.options[Auth.Config.self])
+                    return LinkBoard(identifier: id)
+                }
+                return ModuleComponent(modulePlugins: [plugin])
+            }
+        }
+
+        var received = [String]()
+        let component = PluginLauncher.with(options: .default.with(Auth.Config.self, "login"))
+            .install(launcherPlugin: Plugin { received.append($0) })
+        XCTAssertEqual(received, ["login"])
+        let launcher = component.instantiate()
+        XCTAssertEqual(received, ["login", "login"])
+        launcher.launch(in: NSObject()) { $0.io(link).activation.activate(with: "orders") }
+        XCTAssertEqual(received, ["login", "login", "login"])
+    }
+}

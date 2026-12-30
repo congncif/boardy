@@ -8,6 +8,7 @@ The public API enforces nominal equality at registration and checks the payload 
 
 | Boundary | Checks and evidence |
 |---|---|
+| [MainOptionKey](../getting-started/modules-and-plugins.md#mainoptionkey) | [MainOptionWrongValue](../../Example/Tests/CompileFailures/MainOptionWrongValue.swift.fixture) và [MainOptionWrongRead](../../Example/Tests/CompileFailures/MainOptionWrongRead.swift.fixture) kiểm tra kiểu khi ghi và đọc. [MainOptionsTests](../../Example/Tests/LauncherTests.swift) kiểm tra khóa trùng tên, bản sao, `nil` tường minh, tương thích API cũ và cấu hình qua launcher đến factory. |
 | Swift compiler | The [negative suite](../../Example/Tests/CompileFailures) checks service identity, factories, handlers, delivery access, wrappers and visibility. [NominalRouting](../../Example/Tests/CompileFailures/NominalRouting.swift.fixture) also checks alias and gateway types. |
 | Declaration | A port rejects direct Any and AnyObject payloads through arbitrary Optional layers. Lint checks aliases across files in the same module and conformance in extensions. These checks do not prove the contents of arbitrary containers or user-defined type erasers. |
 | Registry | The installed route is captured per instance. A raw lookup cannot run a factory for a typed slot or activate a candidate rejected after a reentrant call. Built-in registries reject raw aliases to local typed entries. Typed plugins take precedence over raw duplicates. |

@@ -10,6 +10,8 @@ not strict Semantic Versioning.
 
 ## [Unreleased]
 
+- Thêm [`MainOptionKey`](docs/getting-started/modules-and-plugins.md#mainoptionkey) để compiler kiểm tra kiểu cấu hình khi app gọi `options.with(Key.self, value)` và khi plugin đọc `options[Key.self]`. Khóa mới độc lập với `MainOptions.Key` và `MainOption`. Các API cũ giữ nguyên hành vi.
+
 - Thêm [`makePlugin(for:id:onActivate:snapshot:)`](docs/guides/uicomposable.md) cho ComposableMotherboard. Plugin nhận output có kiểu, cập nhật snapshot trên MainActor và ngừng nhận dữ liệu khi bị gỡ. Màn hình dùng `connect(to:)` vẫn hoạt động sau khi bỏ cả hai lời gọi deprecated của UIComposable.
 
 - Đồng bộ SwiftPM và CocoaPods trên [UIComposable 2.x](docs/reference/compatibility.md#uicomposable-2x), khóa các ví dụ ở 2.0.0. Boardy chỉ kéo Core. App CocoaPods dùng `ComposableListViewController` cần khai báo thêm `UIComposable/UIKit`.

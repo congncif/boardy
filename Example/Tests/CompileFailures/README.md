@@ -4,6 +4,8 @@ Each `*.swift.fixture` imports its own dependencies. Append `// expected-error {
 
 Gate 3 runs the Swift frontend with `-verify` against the simulator SDK and freshly built framework. Unexpected diagnostics in the fixture fail the check. The `-verify-ignore-unrelated` flag skips diagnostics outside the fixture, such as notes on generic constraints inside the framework. Keep fixtures out of Compile Sources.
 
+Với `MainOptionKey`, [MainOptionWrongValue](MainOptionWrongValue.swift.fixture) kiểm tra lỗi ghi String vào khóa Bool. [MainOptionWrongRead](MainOptionWrongRead.swift.fixture) kiểm tra lỗi đọc khóa Int thành String. Mỗi fixture có một dòng hợp lệ để đối chiếu.
+
 NominalFactory and NominalChannels deliberately use different service types with identical payloads. MissingHandlers checks activation, command enums and explicit Void signals. TypedPayloads checks output and action. ComponentContract checks wrapper input and command constraints. GuaranteedBypass ensures the four legacy conformances alone cannot satisfy typed registration.
 
 NominalRouting covers invalid destinations, aliases and gateway inputs. RawTypedFactory rejects constructing a port specification from a raw specification, reaching private wrapper state and sending a Void signal to a Never command.
