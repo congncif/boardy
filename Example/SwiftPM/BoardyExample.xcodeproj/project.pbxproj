@@ -449,6 +449,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.ExampleIntegrationTests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -463,6 +464,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.ExampleUITests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -476,6 +478,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.ExampleUITests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -491,6 +494,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.ExampleIntegrationTests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -511,6 +515,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.BoardyExample;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
@@ -530,6 +535,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LM_SKIP_METADATA_EXTRACTION = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = org.boardy.BoardyExample;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;

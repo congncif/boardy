@@ -13,7 +13,7 @@ Discuss and link a reviewed ADR or RFC before changing architecture, public APIs
 Use SwiftPM through Xcode and an iPhone 17 simulator. See [test conventions and the CocoaPods check](docs/reference/testing.md). Run from the repository root. Substitute the focused test for your change.
 
 ```bash
-xcodebuild test -scheme Boardy-Package \
+xcodebuild test -scheme Boardy-Package LM_SKIP_METADATA_EXTRACTION=YES \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:BoardyTests/PortTypeSafetyTests/testActivationAndCommandReachDistinctOutputAndActionChannels
 bash tools/verify-boardy-v2.sh

@@ -49,7 +49,8 @@ Boardy là mô-đun in-process. Các feature dùng chung address space, failure 
 Boardy là iOS/UIKit framework. Không dùng `swift build` trên host để thay cho kiểm tra chính thức.
 
 - Giữ Boardy, BoardyLegacy và app Example ở iOS 15. Các target XCTest và XCUITest dùng iOS 17 trở lên. Không ép `IPHONEOS_DEPLOYMENT_TARGET` cho toàn bộ lệnh test.
-- Kiểm tra tập trung dùng `xcodebuild test -scheme Boardy-Package -destination 'platform=iOS Simulator,name=iPhone 17' -only-testing:BoardyTests/TestClass/testName`.
+- Kiểm tra tập trung dùng `xcodebuild test -scheme Boardy-Package -destination 'platform=iOS Simulator,name=iPhone 17' LM_SKIP_METADATA_EXTRACTION=YES -only-testing:BoardyTests/TestClass/testName`.
+- Khi thêm App Intents hoặc nâng Xcode, rà soát [cấu hình trích xuất metadata](docs/reference/testing.md#app-intents) của các target liên quan.
 - Chạy bộ v2 bằng `bash tools/verify-boardy-v2.sh`.
 - Khi thay template hoặc generator, chạy thêm `python3 tools/verify-templates.py`.
 - CocoaPods dùng `xcodebuild test -workspace Example/Boardy.xcworkspace -scheme Boardy-Example -destination 'platform=iOS Simulator,name=iPhone 17'`.

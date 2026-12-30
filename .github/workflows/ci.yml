@@ -36,7 +36,7 @@ jobs:
           xcodebuild test -scheme Boardy-Package -configuration Release
           -destination 'platform=iOS Simulator,name=iPhone 17'
           -derivedDataPath .build-local/swiftpm-check
-          -parallel-testing-enabled NO ENABLE_TESTABILITY=YES
+          -parallel-testing-enabled NO ENABLE_TESTABILITY=YES LM_SKIP_METADATA_EXTRACTION=YES
 
       - name: Build client Swift 5
         working-directory: Examples/SwiftPMSmoke

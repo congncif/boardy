@@ -39,7 +39,7 @@ run_gate() {
     fi
 }
 run_gate G1-build xcodebuild build "${app[@]}" "${args[@]}"
-run_gate G2-package xcodebuild test -scheme Boardy-Package -derivedDataPath "$core" "${args[@]}" -parallel-testing-enabled NO -enableCodeCoverage YES
+run_gate G2-package xcodebuild test -scheme Boardy-Package -derivedDataPath "$core" "${args[@]}" -parallel-testing-enabled NO -enableCodeCoverage YES LM_SKIP_METADATA_EXTRACTION=YES
 run_gate G2-example xcodebuild test "${app[@]}" "${args[@]}" -parallel-testing-enabled NO -enableCodeCoverage YES -only-testing:ExampleIntegrationTests
 if grep -F 'Unbalanced calls to begin/end appearance transitions' "$logs/G2-example.log"; then
     echo "FAIL: UIKit báo mất cân bằng appearance transition"

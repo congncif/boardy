@@ -19,10 +19,16 @@ Boardy, BoardyLegacy, ứng dụng Example và `ContractProbe` giữ deployment 
 
 Khi chạy test, giữ deployment target riêng của từng target. Ép `IPHONEOS_DEPLOYMENT_TARGET` trên dòng lệnh sẽ ghi đè cả cấu hình test. Có thể kiểm tra trường `minos` của từng binary bằng `xcrun vtool -show-build <binary>`.
 
+### App Intents
+
+Các target Example và test hiện không khai báo App Intents. `LM_SKIP_METADATA_EXTRACTION=YES` bỏ qua bước trích xuất metadata cho các target này. [Podfile](../../Example/Podfile) liệt kê riêng các pod áp dụng trong workspace mẫu. Các lệnh test `Boardy-Package` đặt cờ cho lần build đó. Cấu hình này không đi vào podspec hay `Package.swift` của thư viện.
+
+Khi thêm App Intents, bỏ cờ ở target cần trích xuất, gỡ tên pod tương ứng khỏi `pods_without_app_intents` và kiểm tra các lệnh build có ghi đè cờ. Đây là [thiết lập nội bộ của Swift Build](https://github.com/swiftlang/swift-build/blob/main/Sources/SWBApplePlatform/AppIntentsMetadataTaskProducer.swift). Kiểm tra lại khi nâng Xcode.
+
 ### Kiểm tra một hành vi
 
 ```bash
-xcodebuild test -scheme Boardy-Package \
+xcodebuild test -scheme Boardy-Package LM_SKIP_METADATA_EXTRACTION=YES \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
   -only-testing:BoardyTests/TaskBoardTests/testDuplicateCompletionCannotFinishTheNextActivation
 ```
@@ -74,7 +80,7 @@ xcodebuild build -scheme BoardySmoke -destination 'generic/platform=iOS Simulato
 ```bash
 xcodebuild test -scheme Boardy-Package -configuration Release \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -parallel-testing-enabled NO ENABLE_TESTABILITY=YES
+  -parallel-testing-enabled NO ENABLE_TESTABILITY=YES LM_SKIP_METADATA_EXTRACTION=YES
 ```
 
 `ENABLE_TESTABILITY` cho phép test kiểm tra phần nội bộ trên bản tối ưu. Kiểm tra assertion chỉ chạy với sản phẩm Debug.
