@@ -38,7 +38,7 @@ PODS:
     - Authentication
     - Boardy/ModulePlugin
     - EmployeeManagement
-  - UIComposable/Core (2.0.0)
+  - UIComposable/Core (2.0.1)
 
 DEPENDENCIES:
   - Authentication (from `submodules/Authentication`)
@@ -49,10 +49,7 @@ DEPENDENCIES:
   - DashboardPlugins (from `submodules/Dashboard`)
   - EmployeeManagement (from `submodules/EmployeeManagement`)
   - EmployeeManagementPlugins (from `submodules/EmployeeManagement`)
-
-SPEC REPOS:
-  trunk:
-    - UIComposable
+  - UIComposable/Core (from `https://github.com/congncif/UIComposable.git`, tag `2.0.1`)
 
 EXTERNAL SOURCES:
   Authentication:
@@ -71,6 +68,14 @@ EXTERNAL SOURCES:
     :path: submodules/EmployeeManagement
   EmployeeManagementPlugins:
     :path: submodules/EmployeeManagement
+  UIComposable:
+    :git: https://github.com/congncif/UIComposable.git
+    :tag: 2.0.1
+
+CHECKOUT OPTIONS:
+  UIComposable:
+    :git: https://github.com/congncif/UIComposable.git
+    :tag: 2.0.1
 
 SPEC CHECKSUMS:
   Authentication: 0405c527989fd8e9e321c9830453c7ffaaa6ac83
@@ -81,8 +86,8 @@ SPEC CHECKSUMS:
   DashboardPlugins: ee889740c05d639b153016c84ecf3c177e61c783
   EmployeeManagement: 9e01795e74ff0cba587c46e31c4f843b01f89ccc
   EmployeeManagementPlugins: ded8d44a5b7eedf9b9a4fe4d90b93a6f2f40e438
-  UIComposable: 9757479c4d2e6072881e2d4916b745adb356d3be
+  UIComposable: 49bd6ddb3749a42567b2b574392b55803f6a3b91
 
-PODFILE CHECKSUM: 45aea5339066a478e283f7f722a68fad6b460cb1
+PODFILE CHECKSUM: 1644703b42f529649b87b7d0ad262a2f5adec0ca
 
 COCOAPODS: 1.17.0

@@ -61,7 +61,10 @@ In Xcode, add this checkout as a local Swift package and select `Boardy`. For Co
 
 ```ruby
 pod 'Boardy', :path => '../boardy'
+pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
 ```
+
+SwiftPM tự lấy UIComposable từ 2.0.1. Với CocoaPods, dùng Git tag như trên để nhận bản sửa cho Swift 6.4. [Cách nâng cấp và thêm UIKit](docs/reference/compatibility.md#uicomposable-2x).
 
 Add `BoardyLegacy` only to targets that still use supported 1.x adapters. Keep both products at the same version. See [distribution and target setup](docs/reference/runtime-contract.md).
 

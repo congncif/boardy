@@ -55,6 +55,7 @@ Boardy là iOS/UIKit framework. Không dùng `swift build` trên host để thay
 - Trong `ContractProbe.swift`, đặt `expected-warning` tại từng lời gọi API deprecated cần kiểm tra. G2 dùng `-verify` để phát hiện cả cảnh báo thiếu và cảnh báo ngoài dự kiến.
 - Khi thay template hoặc generator, chạy thêm `python3 tools/verify-templates.py`.
 - CocoaPods dùng `xcodebuild test -workspace Example/Boardy.xcworkspace -scheme Boardy-Example -destination 'platform=iOS Simulator,name=iPhone 17'`.
+- Khi nâng UIComposable, đồng bộ Package.swift, bốn Package.resolved, Git tag trong Podfile của Example và Starter, cùng Example/Podfile.lock. [Lint hai podspec](docs/reference/testing.md#cocoapods) với checkout SwiftPM vì Trunk chỉ có đến 2.0.0.
 - Core orchestration, activation, registration và plugin initialization cần test-first. Board cụ thể, controller và UI wiring có thể test-after. Type definition và configuration không cần test riêng nếu đã được compiler và contract test bao phủ.
 - Báo cáo phải ghi command, kết quả, số lượng test, warning và khoảng trống xác minh.
 

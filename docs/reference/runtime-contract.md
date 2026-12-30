@@ -20,6 +20,7 @@ With CocoaPods, point both podspecs at the same checkout. The separate pod provi
 ```ruby
 target 'App' do
   pod 'Boardy', :path => '../boardy'
+  pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
 end
 
 target 'OldFeatureIO' do

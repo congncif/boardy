@@ -76,8 +76,11 @@ jobs:
 
       - name: Kiểm tra cả hai podspec
         run: |
-          pod lib lint Boardy.podspec
-          pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec
+          swift package --force-resolved-versions resolve
+          ui_spec=.build/checkouts/UIComposable/UIComposable.podspec
+          test -f "$ui_spec"
+          pod lib lint Boardy.podspec --include-podspecs="$ui_spec"
+          pod lib lint BoardyLegacy.podspec --include-podspecs="{Boardy.podspec,$ui_spec}"
 
 
   api-verify:

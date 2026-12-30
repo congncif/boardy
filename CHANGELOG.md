@@ -14,7 +14,7 @@ not strict Semantic Versioning.
 
 - Thêm [`makePlugin(for:id:onActivate:snapshot:)`](docs/guides/uicomposable.md) cho ComposableMotherboard. Plugin nhận output có kiểu, cập nhật snapshot trên MainActor và ngừng nhận dữ liệu khi bị gỡ. Màn hình dùng `connect(to:)` vẫn hoạt động sau khi bỏ cả hai lời gọi deprecated của UIComposable.
 
-- Đồng bộ SwiftPM và CocoaPods trên [UIComposable 2.x](docs/reference/compatibility.md#uicomposable-2x), khóa các ví dụ ở 2.0.0. Boardy chỉ kéo Core. App CocoaPods dùng `ComposableListViewController` cần khai báo thêm `UIComposable/UIKit`.
+- Nâng SwiftPM, Example và Starter lên [UIComposable 2.0.1](docs/reference/compatibility.md#uicomposable-2x) để loại cảnh báo `TaskLocal.withValue` trên Swift 6.4. Boardy chỉ kéo Core. App CocoaPods cần khai báo Git tag 2.0.1 trong Podfile để nhận bản sửa.
 
 - Thêm [CLI sinh file cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) từ template Xcode v2 và v1. Hỗ trợ tra lệnh bằng JSON, xem trước và từ chối ghi đè file hiện có.
 

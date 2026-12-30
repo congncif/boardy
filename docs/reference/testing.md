@@ -132,11 +132,14 @@ xcodebuild test -workspace Example/Boardy.xcworkspace -scheme Boardy-Example \
   -parallel-testing-enabled NO
 ```
 
-Kiểm tra cả hai podspec với deployment target do từng pod khai báo. Boardy, BoardyLegacy và UIComposable 2.0 đều yêu cầu iOS 15. CI dừng nếu CocoaPods báo cảnh báo khi lint, kể cả khi gọi lại API deprecated của UIComposable.
+`pod lib lint` tự resolve dependency độc lập với Podfile của Example. Dùng checkout theo Package.resolved để lint cả hai podspec với [UIComposable 2.0.1](compatibility.md#uicomposable-2x). Chạy từ gốc repo. CI giữ nguyên deployment target iOS 15 và dừng khi CocoaPods báo warning.
 
 ```bash
-pod lib lint Boardy.podspec
-pod lib lint BoardyLegacy.podspec --include-podspecs=Boardy.podspec
+swift package --force-resolved-versions resolve
+ui_spec=.build/checkouts/UIComposable/UIComposable.podspec
+test -f "$ui_spec"
+pod lib lint Boardy.podspec --include-podspecs="$ui_spec"
+pod lib lint BoardyLegacy.podspec --include-podspecs="{Boardy.podspec,$ui_spec}"
 ```
 
 ## Đọc kết quả

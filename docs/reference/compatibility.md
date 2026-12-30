@@ -3,16 +3,26 @@
 | Area | Contract |
 |---|---|
 | Platform | iOS 15+, UIKit, Xcode 27+, Swift tools 6.4 compiler, Swift 5 and Swift 6 language modes |
-| SwiftPM | [Package.swift](../../Package.swift) cung cấp Boardy và BoardyLegacy. Boardy dùng `UIComposableCore` từ 2.0.0 đến dưới 3.0.0 |
+| SwiftPM | [Package.swift](../../Package.swift) cung cấp Boardy và BoardyLegacy. Boardy dùng `UIComposableCore` từ 2.0.1 đến dưới 3.0.0 |
 | CocoaPods | Dùng [Boardy](../../Boardy.podspec) và [BoardyLegacy](../../BoardyLegacy.podspec) cùng phiên bản. Boardy/Core dùng `UIComposable/Core` với `~> 2.0` |
 | Distribution | Build from source. A public swiftinterface alone omits package and SPI declarations |
 | 1.x clients | Source and ABI changes require a rebuild. See [migration](../migrations/2.0.md) |
 
 ## UIComposable 2.x
 
-Cả hai kênh dùng module `UIComposable`. Bản đã kiểm tra là [2.0.0](https://github.com/congncif/UIComposable/tree/2.0.0), yêu cầu iOS 15. Khi nâng từ 1.x, cập nhật ràng buộc trực tiếp của app và các module dùng chung thư viện trước khi resolve lại. Với workspace mẫu, chạy `pod update UIComposable --project-directory=Example` nếu lock còn giữ 1.x.
+Cả hai kênh dùng module `UIComposable` và yêu cầu iOS 15. [UIComposable 2.0.1](https://github.com/congncif/UIComposable/tree/2.0.1) sửa cảnh báo `TaskLocal.withValue` của Swift 6.4. Khi nâng từ 1.x, cập nhật ràng buộc trực tiếp của app và các module dùng chung thư viện trước khi resolve lại.
 
-Boardy chỉ phụ thuộc Core. App dùng `ComposableListViewController` cần khai báo renderer trực tiếp. Với SwiftPM, thêm product `UIComposableUIKit` và `import UIComposableUIKit`. Với CocoaPods, thêm `pod 'UIComposable/UIKit', '~> 2.0'` và giữ `import UIComposable`. Xem [hướng dẫn thay DiffUI và RxUI](https://github.com/congncif/UIComposable/blob/2.0.0/docs/migration-guide-2.0.md).
+SwiftPM tự lấy Core từ 2.0.1. Nếu app dùng `ComposableListViewController`, thêm product `UIComposableUIKit` và `import UIComposableUIKit`.
+
+[CocoaPods Trunk](https://cocoapods.org/pods/UIComposable) chỉ cung cấp đến 2.0.0. Podspec của Boardy giữ `~> 2.0` để app cũ vẫn resolve được. Để nhận bản sửa, thêm dòng Core vào Podfile của app và dùng cùng nguồn Git cho mọi subspec của UIComposable.
+
+```ruby
+pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
+# Chỉ thêm dòng dưới khi app cần renderer UIKit.
+pod 'UIComposable/UIKit', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
+```
+
+Giữ `import UIComposable`. Chạy `pod update UIComposable` trong thư mục chứa Podfile khi lock còn giữ bản cũ rồi commit Podfile và Podfile.lock. Xem [hướng dẫn thay DiffUI và RxUI](https://github.com/congncif/UIComposable/blob/2.0.1/docs/migration-guide-2.0.md).
 
 ### Ranh giới an toàn kiểu
 

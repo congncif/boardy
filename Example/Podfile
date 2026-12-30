@@ -5,6 +5,7 @@ use_frameworks!
 
 target 'Boardy_Example' do
   pod 'Boardy', :path => '../'
+  pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
   %w[Authentication Dashboard EmployeeManagement].each do |feature|
     pod feature, :path => "submodules/#{feature}"
     pod "#{feature}Plugins", :path => "submodules/#{feature}"

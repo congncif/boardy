@@ -57,6 +57,14 @@ No global registry proves ID uniqueness or installation across modules. Custom p
 
 ## Recorded verification
 
+### UIComposable 2.0.1
+
+Ngày 2026-12-30, cả bốn `Package.resolved` trỏ tới [commit 324f935](https://github.com/congncif/UIComposable/commit/324f9357efbd2cb84438788f5c5efb7fee6dc5c9). Example và Starter dùng Git tag `2.0.1` cho CocoaPods. [Các lệnh kiểm tra](testing.md) chạy với Xcode 27.3, Swift 6.4.4 và iPhone 17 Simulator trên iOS 27.3.
+
+- SwiftPM đạt 292/292 test thư viện ở cả Debug và Release, 21/21 test tích hợp và 2/2 UI test. G3 qua kiểm tra import và 38 fixture. CocoaPods chạy lại 313/313 test thư viện và tích hợp. Các bộ test này không còn cảnh báo `withValue`.
+- Lint cả hai podspec với checkout SwiftPM thành công. CocoaPods ghi nhận thông báo AppIntents của project lint dưới dạng `NOTE`.
+- Kiểm tra 50 mục template và 835 khai báo public API đều đạt. Client Swift 5 và Swift 6 build thành công. Binary Release của Example có `minos 15.0`. Chưa chạy trên thiết bị iOS 15.
+
 ### UIComposable 2.0.0
 
 Trên Xcode 27.3 và Swift 6.4.4, SwiftPM và CocoaPods cùng resolve Core 2.0.0. Hai podspec qua lint với deployment target gốc. Đã build Starter khi chỉ dùng Core và khi thêm renderer UIKit. Các test chạy trên iPhone 17 Simulator, iOS 27.3. Chưa chạy trên iOS 15.
