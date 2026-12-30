@@ -35,6 +35,7 @@ extension LoginInteractor: LoginInteractable {
     }
 
     func login(username: String, password _: String) {
+        let username = username.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !username.isEmpty else {
             return
         }

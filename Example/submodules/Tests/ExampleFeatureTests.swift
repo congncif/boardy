@@ -85,6 +85,16 @@ final class ExampleFeatureTests: XCTestCase {
         XCTAssertEqual(observer.names, [nil, "alice"])
         XCTAssertEqual(delegate.names, ["alice"])
         XCTAssertTrue(delegate.source === screen)
+
+        screen.interactor.login(username: " \t\r\n ", password: "example")
+        XCTAssertEqual(state.currentUser?.username, "alice")
+        XCTAssertEqual(observer.names, [nil, "alice"])
+        XCTAssertEqual(delegate.names, ["alice"])
+
+        screen.interactor.login(username: "\n  Alice  Nguyen\t\r\n", password: "example")
+        XCTAssertEqual(state.currentUser?.username, "Alice  Nguyen")
+        XCTAssertEqual(observer.names, [nil, "alice", "Alice  Nguyen"])
+        XCTAssertEqual(delegate.names, ["alice", "Alice  Nguyen"])
     }
 
     func testLoginDismissesOnlyTheOriginatingScreenAcrossActivations() throws {
@@ -296,7 +306,7 @@ final class DashboardJourneyTests: XCTestCase {
         XCTAssertTrue(presenter.dismissals.isEmpty)
         XCTAssertTrue(outputs.isEmpty)
 
-        username.text = "alice"
+        username.text = "  alice  "
         submit.sendActions(for: .touchUpInside)
         XCTAssertEqual(state.currentUser?.username, "alice")
         waitForGreeting("Hello, alice", on: screen)
