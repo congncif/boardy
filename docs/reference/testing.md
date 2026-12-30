@@ -113,6 +113,8 @@ xcodebuild test -scheme Boardy-Package -configuration Release \
 
 Năm ca cũ phụ thuộc việc bắt lỗi trong chính tiến trình XCTest. [ContractProbe.swift](../../Example/Tests/ContractFailures/ContractProbe.swift) chạy từng ca trên một tiến trình simulator riêng với sản phẩm Debug của SwiftPM. [verify-contracts.py](../../tools/verify-contracts.py) chạy đối chứng dương trước, sau đó kiểm tra mã kết thúc do trap, file nguồn và diagnostic của từng ca. Một lỗi khởi động hoặc crash ở vị trí khác làm gate thất bại.
 
+Khi biên dịch probe, G2 dùng `swiftc -Xfrontend -verify`. Hai ca `control` và `serviceMap` đều truy cập `board.serviceMap` để kiểm tra hành vi legacy. Mỗi dòng đó khai báo `// expected-warning {{'serviceMap' is deprecated}}`. Compiler báo lỗi nếu thiếu cảnh báo trên dòng đã đánh dấu hoặc có chẩn đoán ngoài dự kiến. Khi thay đổi trạng thái deprecated của API, rà soát cả hai ca trước khi cập nhật kỳ vọng.
+
 Bộ kiểm tra giữ năm tình huống cũ gồm thiếu UI context, ServiceMap chưa có owner, input legacy sai kiểu, output sai kiểu trong DataMatchBoardFlow và BoardActivateFlow. Hai ca mới kiểm tra port xóa kiểu và factory trả sai ID. Năm ca context kiểm tra controller đã giải phóng, cửa sổ thiếu root, view chưa gắn vào cửa sổ, thiếu navigation controller và thiếu tab bar controller. Mỗi ca yêu cầu đúng tên accessor trong diagnostic. [ContextTests](../../Example/Tests/ContextTests.swift) kiểm tra chiều hợp lệ khi chuyển tab và chuyển view giữa các cửa sổ.
 
 G2 còn kiểm tra việc đổi hợp đồng của ID đã gắn kiểu, dùng địa chỉ dành cho wildcard, gateway hoặc barrier, và truyền sai command qua BoardyLegacy. Đối chứng dương dùng lại đúng hợp đồng của ID và giao command Int đến Board legacy.

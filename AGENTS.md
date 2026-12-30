@@ -52,6 +52,7 @@ Boardy là iOS/UIKit framework. Không dùng `swift build` trên host để thay
 - Kiểm tra tập trung dùng `xcodebuild test -scheme Boardy-Package -destination 'platform=iOS Simulator,name=iPhone 17' LM_SKIP_METADATA_EXTRACTION=YES -only-testing:BoardyTests/TestClass/testName`.
 - Khi thêm App Intents hoặc nâng Xcode, rà soát [cấu hình trích xuất metadata](docs/reference/testing.md#app-intents) của các target liên quan.
 - Chạy bộ v2 bằng `bash tools/verify-boardy-v2.sh`.
+- Trong `ContractProbe.swift`, đặt `expected-warning` tại từng lời gọi API deprecated cần kiểm tra. G2 dùng `-verify` để phát hiện cả cảnh báo thiếu và cảnh báo ngoài dự kiến.
 - Khi thay template hoặc generator, chạy thêm `python3 tools/verify-templates.py`.
 - CocoaPods dùng `xcodebuild test -workspace Example/Boardy.xcworkspace -scheme Boardy-Example -destination 'platform=iOS Simulator,name=iPhone 17'`.
 - Core orchestration, activation, registration và plugin initialization cần test-first. Board cụ thể, controller và UI wiring có thể test-after. Type definition và configuration không cần test riêng nếu đã được compiler và contract test bao phủ.

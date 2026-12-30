@@ -144,4 +144,4 @@ So với lượt trước, 18 dòng Core bổ sung nằm trong MotherboardType, 
 
 XCUITest và các tiến trình kiểm tra trap chạy riêng, không cộng vào coverage của hai suite XCTest. Do đó tỷ lệ của ExampleFeatures giữ nguyên dù đã kiểm tra nút xác nhận đăng xuất. Một số nhánh phòng vệ của barrier, đường xử lý payload sai kiểu của API cũ và tiện ích mẫu vẫn chưa được kiểm tra hết.
 
-Xcode 27.3 chạy trên simulator iPhone 17 với iOS 27.3 và deployment target kiểm thử 15.0. Còn cảnh báo linker của XCTest, khai báo weak var và API deprecated trong test tương thích v1. Boardy 2.0 yêu cầu iOS 15 và compiler Swift 6.4. Hai client smoke dùng lần lượt Swift 5 và Swift 6 language mode. Chưa xác minh runtime iOS 15.
+Ở lần đo ban đầu trên iPhone 17 Simulator với iOS 27.3 và Xcode 27.3, deployment target kiểm thử 15.0 gây cảnh báo linker của XCTest. Lần đo đó cũng ghi nhận cảnh báo `weak var` và API deprecated trong test tương thích v1. Xem [cấu hình kiểm thử hiện tại](testing.md#deployment-target). Hai client smoke dùng lần lượt Swift 5 và Swift 6 language mode. Chưa xác minh runtime iOS 15.

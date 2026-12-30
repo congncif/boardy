@@ -42,7 +42,7 @@ cases = {
 with tempfile.TemporaryDirectory() as tmp:
     executable = Path(tmp) / "ContractProbe"
     target = f"{platform.machine()}-apple-ios{minimum}-simulator"
-    subprocess.run(["xcrun", "--sdk", "iphonesimulator", "swiftc", "-target", target,
+    subprocess.run(["xcrun", "--sdk", "iphonesimulator", "swiftc", "-Xfrontend", "-verify", "-target", target,
                     "-I", products, Path(__file__).resolve().parents[1] / "Example/Tests/ContractFailures/ContractProbe.swift",
                     products / "Boardy.o", products / "BoardyLegacy.o", products / "UIComposable.o",
                     "-profile-generate", "-o", executable], check=True)

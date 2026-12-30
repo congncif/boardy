@@ -37,7 +37,7 @@ case "control":
     main.activation(board.identifier, with: String.self).activate(with: "valid")
     main.ioDestination(board.identifier).interaction(with: Int.self).send(command: 7)
     precondition(board.lastCommand == 7)
-    precondition(board.serviceMap.mainboard === main)
+    precondition(board.serviceMap.mainboard === main) // expected-warning {{'serviceMap' is deprecated}}
     print("control passed")
     exit(0)
 case "erased":
@@ -82,7 +82,7 @@ case "missingNavigation", "missingTabBar":
         }
     }
 case "serviceMap":
-    _ = board.serviceMap
+    _ = board.serviceMap // expected-warning {{'serviceMap' is deprecated}}
 case "input":
     let main = Motherboard(boards: [board])
     main.activation(board.identifier, with: Int.self).activate(with: 42)
