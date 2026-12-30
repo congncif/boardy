@@ -135,6 +135,7 @@ final class LauncherTests: XCTestCase {
         assertActivationAllowed(by: .exempt)
     }
 
+    @available(*, deprecated, message: "Legacy compatibility coverage")
     func testLegacyExemptionSpellingStillAllowsActivation() {
         assertActivationAllowed(by: .​exempt)
     }

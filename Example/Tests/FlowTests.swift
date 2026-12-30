@@ -140,7 +140,7 @@ final class FlowTests: XCTestCase {
 
     func testDestinationDoesNotRetainItsMotherboard() {
         var owner: Motherboard? = Motherboard()
-        weak var reference = owner
+        weak let reference = owner
         let route = owner?.io(source)
         owner = nil
         XCTAssertNil(reference)

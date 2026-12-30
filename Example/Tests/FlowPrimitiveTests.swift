@@ -88,7 +88,7 @@ final class FlowPrimitiveTests: XCTestCase {
             var received: String?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
         XCTAssertNotNil(weakRef)
 
         var captured: Sink?
@@ -152,7 +152,7 @@ final class FlowPrimitiveTests: XCTestCase {
             var received: String?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
 
         var fromArray: String?
         var fromVariadic: String?
@@ -275,7 +275,7 @@ final class FlowPrimitiveTests: XCTestCase {
             var received: Int?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
         XCTAssertNotNil(weakRef)
 
         var captured: Sink?

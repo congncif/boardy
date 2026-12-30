@@ -131,7 +131,7 @@ extension CombinedFlowSpecificationTests {
         let main = Motherboard(boards: [first, second].map { $0.makeBoard { CountBoard(identifier: $0) } })
         let specs = [first.outputSpecification, second.outputSpecification]
         var target: CombinedReceiver? = CombinedReceiver()
-        weak var lifetime = target
+        weak let lifetime = target
         var targetCalls = 0
         var observed = [[Int]]()
         main.registerCombinedFlow(specs, strategy: .latestForever, target: try XCTUnwrap(target)) {

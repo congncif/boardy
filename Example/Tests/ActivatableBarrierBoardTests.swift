@@ -484,7 +484,7 @@ final class ActivatableBarrierBoardTests: XCTestCase {
             return XCTFail("Expected owner A barrier registration")
         }
 
-        weak var releasedOwner = managerA
+        weak let releasedOwner = managerA
         managerA = nil
         XCTAssertNil(releasedOwner)
 

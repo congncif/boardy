@@ -85,7 +85,7 @@ final class LifecycleTests: XCTestCase {
     /// storing one on the board it came from is the shape the templates produce.
     func testStoredBoardDestinationDoesNotRetainItsSource() {
         var board: DestinationHostBoard? = DestinationHostBoard(identifier: "host")
-        weak var weakBoard = board
+        weak let weakBoard = board
         board?.storeDestinations()
 
         board = nil
@@ -95,7 +95,7 @@ final class LifecycleTests: XCTestCase {
 
     func testStoredMainboardDestinationDoesNotRetainItsMotherboard() {
         var motherboard: DestinationHostMotherboard? = DestinationHostMotherboard(identifier: "host")
-        weak var weakMotherboard = motherboard
+        weak let weakMotherboard = motherboard
         motherboard?.storeDestinations()
 
         motherboard = nil
@@ -167,8 +167,8 @@ final class LifecycleTests: XCTestCase {
 
     func testBoardIsReleasedWhenCompletedBySibling() {
         let motherboard: FlowMotherboard = Motherboard(boards: [SingleBoard(identifier: "1"), ContiBoard(identifier: "2", motherboard: Motherboard())])
-        weak var singleBoard = motherboard.boards.first { $0.identifier == "1" }
-        weak var contiBoard = motherboard.boards.first { $0.identifier == "2" }
+        weak let singleBoard = motherboard.boards.first { $0.identifier == "1" }
+        weak let contiBoard = motherboard.boards.first { $0.identifier == "2" }
 
         XCTAssertNotNil(singleBoard)
         XCTAssertNotNil(contiBoard)
@@ -187,8 +187,8 @@ final class LifecycleTests: XCTestCase {
     /// A board that completes itself is released.
     func testBoardIsReleasedWhenItCompletesItself() {
         let motherboard: FlowMotherboard = Motherboard(boards: [SingleBoard(identifier: "1"), SingleBoard(identifier: "2")])
-        weak var firstBoard = motherboard.boards.first { $0.identifier == "1" }
-        weak var secondBoard = motherboard.boards.first { $0.identifier == "2" }
+        weak let firstBoard = motherboard.boards.first { $0.identifier == "1" }
+        weak let secondBoard = motherboard.boards.first { $0.identifier == "2" }
 
         XCTAssertNotNil(firstBoard)
         XCTAssertNotNil(secondBoard)

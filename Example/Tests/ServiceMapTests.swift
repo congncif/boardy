@@ -4,19 +4,24 @@ import XCTest
 
 // MARK: - Local ServiceMap fixtures
 
+@available(*, deprecated, message: "Legacy compatibility coverage")
 private final class AlphaServiceMap: ServiceMap {}
 
+@available(*, deprecated, message: "Legacy compatibility coverage")
 private final class BetaServiceMap: ServiceMap {}
 
+@available(*, deprecated, message: "Legacy compatibility coverage")
 private extension ServiceMap {
     var modAlpha: AlphaServiceMap { link() }
     var modBeta: BetaServiceMap { link() }
 }
 
+@available(*, deprecated, message: "Legacy compatibility coverage")
 private extension AlphaServiceMap {
     var ioAlpha: MainboardDestination { mainboard.ioDestination(.alpha) }
 }
 
+@available(*, deprecated, message: "Legacy compatibility coverage")
 private extension BetaServiceMap {
     var ioBeta: MainboardDestination { mainboard.ioDestination(.beta) }
 }
@@ -32,7 +37,10 @@ private extension BoardID {
 
 // MARK: - Tests
 
-final class ServiceMapTests: XCTestCase {
+final class ServiceMapTests: XCTestCase {}
+
+@available(*, deprecated, message: "Legacy compatibility coverage")
+extension ServiceMapTests {
     // MARK: Contract 1 — ServiceMap reachability
 
     /// motherboard.serviceMap is reachable on any FlowMotherboard, and the returned map's
@@ -113,7 +121,9 @@ final class ServiceMapTests: XCTestCase {
         XCTAssertTrue(first.mainboard === second.mainboard)
         XCTAssertTrue(first.mainboard === motherboard)
     }
+}
 
+extension ServiceMapTests {
     // MARK: Contract 4 — registerBoards (BoardContainer only)
 
     /// Several identifiers can share one factory: register three, then produce each and assert

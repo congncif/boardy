@@ -1011,7 +1011,7 @@ extension PortDeliveryTests {
         }
         let destination = PortDestination(port: .probe, mainboard: main)
         var observer: CompletionObserver? = CompletionObserver()
-        weak var lifetime = observer
+        weak let lifetime = observer
         var calls = 0
         destination.completion.addTarget(try XCTUnwrap(observer)) { target, result in
             target.results.append(result)

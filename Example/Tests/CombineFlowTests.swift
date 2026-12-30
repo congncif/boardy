@@ -243,7 +243,7 @@ extension CombineFlowTests {
     func testTargetVariantsStopDeliveringAfterTargetIsReleased() throws {
         let (motherboard, ids) = makeBoards(2)
         var spy: CombineSpy? = CombineSpy()
-        weak var weakSpy = spy
+        weak let weakSpy = spy
 
         motherboard.registerCombinedFlow(spec(motherboard, ids[0], String.self),
                                          spec(motherboard, ids[1], Int.self),

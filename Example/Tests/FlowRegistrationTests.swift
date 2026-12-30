@@ -92,7 +92,7 @@ final class FlowRegistrationTests: XCTestCase {
         motherboard.addBoard(sender)
 
         var collector: Collector? = Collector()
-        weak var weakCollector = collector
+        weak let weakCollector = collector
         var handlerCalls = 0
 
         motherboard.registerGeneralFlow(target: try XCTUnwrap(collector), uniqueOutputType: Payload.self) { target, output in
@@ -158,7 +158,7 @@ final class FlowRegistrationTests: XCTestCase {
         motherboard.addBoard(unlisted)
 
         var collector: Collector? = Collector()
-        weak var weakCollector = collector
+        weak let weakCollector = collector
         var handlerCalls = 0
 
         motherboard.registerFlow(
@@ -397,7 +397,7 @@ extension FlowRegistrationTests {
         sender.activate(withGuaranteedInput: Payload(text: "while the caller holds it"))
         XCTAssertEqual(delivered, [Payload(text: "while the caller holds it")])
 
-        weak var weakBus = bus
+        weak let weakBus = bus
         bus = nil
         XCTAssertNil(weakBus, "the flow must not retain the bus")
 

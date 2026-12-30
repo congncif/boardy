@@ -43,7 +43,7 @@ final class PluginTests: XCTestCase {
             PluginLifetimeComponent(producer: $0.boxed)
         }
         var plugin: ModuleBuilderPluginSpy? = ModuleBuilderPluginSpy()
-        weak var retainedPlugin = plugin
+        weak let retainedPlugin = plugin
 
         plugin?.apply(for: try XCTUnwrap(component))
         plugin = nil

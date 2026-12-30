@@ -281,7 +281,7 @@ extension ComponentKitTests {
         var closureInvocations = 0
 
         var target: TestTarget? = TestTarget()
-        weak var weakTarget = target
+        weak let weakTarget = target
 
         let action = AlertAction(title: "Test", target: try XCTUnwrap(target), handler: { t in
             closureInvocations += 1
