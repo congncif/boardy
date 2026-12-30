@@ -13,12 +13,17 @@ python3 tools/verify-templates.py
 
 G1 build ứng dụng. G2 chạy XCTest thư viện và tích hợp Example có coverage. Tiếp theo G2 chạy XCUITest trên ứng dụng SwiftPM và kiểm tra từng lỗi runtime trong tiến trình riêng. G3 dùng sản phẩm của app SwiftPM để kiểm tra ranh giới import và diagnostic. G4 kiểm tra tên port. G5 kiểm tra alias, cast, import và đường gọi raw. Script in vị trí log ngay khi bắt đầu. Nếu thiếu SwiftLint, script cảnh báo và bỏ qua phần SwiftLint. CI cài SwiftLint trước khi chạy.
 
+### Deployment target
+
+Boardy, BoardyLegacy, ứng dụng Example và `ContractProbe` giữ deployment target iOS 15. Các thư viện XCTest và XCUIAutomation của Xcode 27.3 yêu cầu iOS Simulator 17 trở lên. Vì vậy, đặt iOS 17 cho `ExampleIntegrationTests`, `ExampleUITests` và `Boardy_Tests` ở cả Debug và Release. Xcode tự chọn mức phù hợp cho test bundle của SwiftPM.
+
+Khi chạy test, giữ deployment target riêng của từng target. Ép `IPHONEOS_DEPLOYMENT_TARGET` trên dòng lệnh sẽ ghi đè cả cấu hình test. Có thể kiểm tra trường `minos` của từng binary bằng `xcrun vtool -show-build <binary>`.
+
 ### Kiểm tra một hành vi
 
 ```bash
 xcodebuild test -scheme Boardy-Package \
   -destination 'platform=iOS Simulator,name=iPhone 17' \
-  IPHONEOS_DEPLOYMENT_TARGET=15.0 \
   -only-testing:BoardyTests/TaskBoardTests/testDuplicateCompletionCannotFinishTheNextActivation
 ```
 
@@ -49,7 +54,7 @@ xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
 ```bash
 xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
   -scheme Boardy-Example-SPM -destination 'platform=iOS Simulator,name=iPhone 17' \
-  -parallel-testing-enabled NO IPHONEOS_DEPLOYMENT_TARGET=15.0 \
+  -parallel-testing-enabled NO \
   -only-testing:ExampleUITests/LogoutTests/testCancelPreservesTheSessionAndConfirmationReturnsToGuestMode
 ```
 

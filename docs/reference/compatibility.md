@@ -28,6 +28,6 @@ Output may arrive on the executor that finished the work. Flow dispatch reads a 
 
 ## Verification scope
 
-The [verification script](../../tools/verify-boardy-v2.sh) runs the SwiftPM library and hosted Example tests on an iPhone 17 simulator. The deployment target is iOS 15.0. The SwiftPM smoke client builds in both Swift 5 and Swift 6 language modes. The [feature tests](../../Example/submodules/Tests/ExampleFeatureTests.swift) exercise six example modules and their resources. The CocoaPods workspace reuses both suites as a compatibility check. See [testing](testing.md).
+[Script kiểm chứng](../../tools/verify-boardy-v2.sh) chạy test thư viện và [test tích hợp](../../Example/submodules/Tests/ExampleFeatureTests.swift) trên iPhone 17 Simulator. Boardy, BoardyLegacy và ứng dụng Example hỗ trợ iOS 15. Các [target kiểm thử](testing.md#deployment-target) dùng iOS 17 trở lên theo yêu cầu của XCTest. Client SwiftPM được build ở cả Swift 5 và Swift 6 language mode. Test tích hợp kiểm tra sáu module mẫu và tài nguyên đi kèm. Workspace CocoaPods chạy lại cả hai bộ test để kiểm tra tương thích.
 
 [Release status](../../SUPPORT.md) · [Runtime contract](runtime-contract.md) · [Historical 1.x policy](api-stability-1x.md)
