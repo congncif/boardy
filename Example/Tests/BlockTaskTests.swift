@@ -1,12 +1,4 @@
-//
-//  BlockTaskTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 8/20/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
-@testable import Boardy
+@_spi(BoardPortDeclaration) @testable import Boardy
 import XCTest
 
 private final class BlockTaskEventRecorder {
@@ -22,7 +14,7 @@ private final class BlockTaskEventRecorder {
 }
 
 private final class ControlledBlockTaskExecutor {
-    typealias Completion = BlockTaskBoard<String, String>.ExecutorCompletion
+    typealias Completion = BlockTaskBoard<TestBlockIO>.ExecutorCompletion
 
     private struct Invocation {
         let input: String
@@ -37,7 +29,7 @@ private final class ControlledBlockTaskExecutor {
 
     private let state = Locked(State())
 
-    var executor: BlockTaskBoard<String, String>.Executor {
+    var executor: BlockTaskBoard<TestBlockIO>.Executor {
         { [weak self] _, input, completion in
             guard let self else { return .none }
 
@@ -84,27 +76,30 @@ private enum BlockTaskTestError: Error {
 }
 
 final class BlockTaskTests: XCTestCase {
-    private let boardID: BoardID = "block-task"
-    private var motherboard: Motherboard!
+    private let boardID = testBlockPort.id
+    private let motherboard = Motherboard()
 
-    override func setUpWithError() throws {
-        motherboard = Motherboard()
-    }
-
-    override func tearDownWithError() throws {
-        motherboard = nil
+    func testGatewayPolicySurvivesTypedRegistration() {
+        let executor = ControlledBlockTaskExecutor()
+        for bypass in [true, false] {
+            let registration = BoardRegistration(port: testBlockPort) { id in
+                BlockTaskBoard<TestBlockIO>(identifier: id, executingType: .default,
+                                            allowBypassGatewayBarrier: bypass, executor: executor.executor)
+            }
+            XCTAssertEqual(registration.make(for: testBlockPort)?.shouldBypassGatewayBarrier(), bypass)
+        }
     }
 
     func testDuplicateCompletionDeliversSuccessAndTerminalSequenceOnce() {
         let executor = ControlledBlockTaskExecutor()
         let events = BlockTaskEventRecorder()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: executor.executor)
         motherboard.installBoard(board)
 
-        (motherboard as FlowManageable).matchedFlow(boardID, with: String.self).handle { output in
+        motherboard.io(testBlockPort).flow.handle { output in
             events.append("output.\(output)")
         }
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete")
         }
 
@@ -116,7 +111,7 @@ final class BlockTaskTests: XCTestCase {
                 events.append(status == .done ? "completion.done" : "completion.cancelled")
             }
 
-        motherboard.activateBoard(.target(boardID, parameter))
+        motherboard.io(testBlockPort).activation.activate(with: parameter)
         XCTAssertEqual(events.values, ["processing.true"])
 
         XCTAssertTrue(executor.complete("input", with: .success("output")))
@@ -143,10 +138,10 @@ final class BlockTaskTests: XCTestCase {
     func testFailurePreservesErrorProcessingCompletionAndBoardOrder() {
         let executor = ControlledBlockTaskExecutor()
         let events = BlockTaskEventRecorder()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: executor.executor)
         motherboard.installBoard(board)
 
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete")
         }
 
@@ -158,7 +153,7 @@ final class BlockTaskTests: XCTestCase {
                 events.append(status == .done ? "completion.done" : "completion.cancelled")
             }
 
-        motherboard.activateBoard(.target(boardID, parameter))
+        motherboard.io(testBlockPort).activation.activate(with: parameter)
         XCTAssertTrue(executor.complete("input", with: .failure(BlockTaskTestError.failed)))
 
         let expectedEvents = [
@@ -177,10 +172,10 @@ final class BlockTaskTests: XCTestCase {
     func testDirectCancellationInvokesRetainedCancelerAndIgnoresLateCompletion() {
         let executor = ControlledBlockTaskExecutor()
         let events = BlockTaskEventRecorder()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: executor.executor)
         motherboard.installBoard(board)
 
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete")
         }
 
@@ -192,7 +187,7 @@ final class BlockTaskTests: XCTestCase {
                 events.append(status == .done ? "completion.done" : "completion.cancelled")
             }
 
-        motherboard.activateBoard(.target(boardID, parameter))
+        motherboard.io(testBlockPort).activation.activate(with: parameter)
         board.cancelPendingTasksIfNeeded()
 
         XCTAssertEqual(executor.cancellationCount(for: "input"), 1)
@@ -225,7 +220,7 @@ final class BlockTaskTests: XCTestCase {
             }
         }
 
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .latest, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .latest, executor: executor.executor)
         motherboard.installBoard(board)
         let statuses = Locked<[String: TaskCompletionStatus]>([:])
 
@@ -234,11 +229,11 @@ final class BlockTaskTests: XCTestCase {
                 .onCompletion { status in statuses.withLock { $0[input] = status } }
         }
 
-        motherboard.activateBoard(.target(boardID, parameter("first")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("first"))
         wait(for: [firstStarted], timeout: hangGuardTimeout)
-        motherboard.activateBoard(.target(boardID, parameter("second")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("second"))
         wait(for: [secondStarted], timeout: hangGuardTimeout)
-        motherboard.activateBoard(.target(boardID, parameter("third")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("third"))
         wait(for: [thirdStarted], timeout: hangGuardTimeout)
         XCTAssertTrue(executor.complete("third", with: .success("third")))
 
@@ -253,7 +248,7 @@ final class BlockTaskTests: XCTestCase {
     func testQueueStartsNextOnlyAfterCurrentTerminalTransition() {
         let executor = ControlledBlockTaskExecutor()
         let events = BlockTaskEventRecorder()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .queue, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .queue, executor: executor.executor)
         motherboard.installBoard(board)
 
         func parameter(_ input: String) -> BlockTaskParameter<String, String> {
@@ -264,8 +259,8 @@ final class BlockTaskTests: XCTestCase {
                 }
         }
 
-        motherboard.activateBoard(.target(boardID, parameter("first")))
-        motherboard.activateBoard(.target(boardID, parameter("second")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("first"))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("second"))
         XCTAssertEqual(executor.startedInputs, ["first"])
 
         XCTAssertTrue(executor.complete("first", with: .success("one")))
@@ -283,24 +278,24 @@ final class BlockTaskTests: XCTestCase {
 
     func testQueueReentrantActivationDefersBoardCompletionUntilReentrantTaskFinishes() {
         let executor = ControlledBlockTaskExecutor()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .queue, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .queue, executor: executor.executor)
         motherboard.installBoard(board)
         let completionCount = Locked(0)
         let statuses = Locked<[String: TaskCompletionStatus]>([:])
 
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             completionCount.withLock { $0 += 1 }
         }
 
         let second = BlockTaskParameter<String, String>(input: "second")
             .onCompletion { status in statuses.withLock { $0["second"] = status } }
         let first = BlockTaskParameter<String, String>(input: "first")
-            .onSuccess { [motherboard, boardID] _, _ in
-                motherboard?.activateBoard(.target(boardID, second))
+            .onSuccess { [motherboard] _, _ in
+                motherboard.io(testBlockPort).activation.activate(with: second)
             }
             .onCompletion { status in statuses.withLock { $0["first"] = status } }
 
-        motherboard.activateBoard(.target(boardID, first))
+        motherboard.io(testBlockPort).activation.activate(with: first)
         XCTAssertTrue(executor.complete("first", with: .success("first")))
 
         XCTAssertEqual(executor.startedInputs, ["first", "second"])
@@ -315,13 +310,13 @@ final class BlockTaskTests: XCTestCase {
     func testOnlyResultFansResultToPendingHandlersOnceInActivationOrder() {
         let executor = ControlledBlockTaskExecutor()
         let events = BlockTaskEventRecorder()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .onlyResult, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .onlyResult, executor: executor.executor)
         motherboard.installBoard(board)
 
-        (motherboard as FlowManageable).matchedFlow(boardID, with: String.self).handle { output in
+        motherboard.io(testBlockPort).flow.handle { output in
             events.append("output.\(output)")
         }
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete")
         }
 
@@ -334,8 +329,8 @@ final class BlockTaskTests: XCTestCase {
                 }
         }
 
-        motherboard.activateBoard(.target(boardID, parameter("first")))
-        motherboard.activateBoard(.target(boardID, parameter("second")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("first"))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("second"))
         XCTAssertEqual(executor.startedInputs, ["first"])
 
         XCTAssertTrue(executor.complete("first", with: .success("shared")))
@@ -369,7 +364,7 @@ final class BlockTaskTests: XCTestCase {
             }
         }
 
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .concurrent(max: 0), executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .concurrent(max: 0), executor: executor.executor)
         motherboard.installBoard(board)
         let statuses = Locked<[String: TaskCompletionStatus]>([:])
 
@@ -378,8 +373,8 @@ final class BlockTaskTests: XCTestCase {
                 .onCompletion { status in statuses.withLock { $0[input] = status } }
         }
 
-        motherboard.activateBoard(.target(boardID, parameter("first")))
-        motherboard.activateBoard(.target(boardID, parameter("second")))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("first"))
+        motherboard.io(testBlockPort).activation.activate(with: parameter("second"))
         wait(for: [firstStarted], timeout: hangGuardTimeout)
         XCTAssertEqual(executor.startedInputs, ["first"])
 
@@ -393,7 +388,7 @@ final class BlockTaskTests: XCTestCase {
     }
 
     func testCancellationBeforeDirectCancelerInstallationWinsExactlyOnce() {
-        typealias Completion = BlockTaskBoard<String, String>.ExecutorCompletion
+        typealias Completion = BlockTaskBoard<TestBlockIO>.ExecutorCompletion
         let enteredExecutor = DispatchSemaphore(value: 0)
         let allowCancelerReturn = DispatchSemaphore(value: 0)
         let completionStore = Locked<Completion?>(nil)
@@ -401,10 +396,10 @@ final class BlockTaskTests: XCTestCase {
         let activationReturned = expectation(description: "activation returned")
         let events = BlockTaskEventRecorder()
 
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: { _, _, completion in
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: { _, _, completion in
             completionStore.withLock { $0 = completion }
             enteredExecutor.signal()
-            _ = allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout)
+            XCTAssertEqual(allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout), .success)
             return .default { cancellationCount.withLock { $0 += 1 } }
         })
         motherboard.installBoard(board)
@@ -415,7 +410,7 @@ final class BlockTaskTests: XCTestCase {
             }
 
         DispatchQueue.global().async {
-            board.activate(withGuaranteedInput: parameter)
+            board.activate(with: parameter)
             activationReturned.fulfill()
         }
         XCTAssertEqual(enteredExecutor.wait(timeout: .now() + hangGuardTimeout), .success)
@@ -434,7 +429,7 @@ final class BlockTaskTests: XCTestCase {
     }
 
     func testCompletionBeforeDirectCancelerInstallationCompletesImmediatelyAndDiscardsCanceler() {
-        typealias Completion = BlockTaskBoard<String, String>.ExecutorCompletion
+        typealias Completion = BlockTaskBoard<TestBlockIO>.ExecutorCompletion
         let executorEntered = DispatchSemaphore(value: 0)
         let allowCancelerReturn = DispatchSemaphore(value: 0)
         let completionStore = Locked<Completion?>(nil)
@@ -442,14 +437,14 @@ final class BlockTaskTests: XCTestCase {
         let activationReturned = expectation(description: "activation returned")
         let events = BlockTaskEventRecorder()
 
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: { _, _, completion in
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: { _, _, completion in
             completionStore.withLock { $0 = completion }
             executorEntered.signal()
-            _ = allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout)
+            XCTAssertEqual(allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout), .success)
             return .default { cancellationCount.withLock { $0 += 1 } }
         })
         motherboard.installBoard(board)
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete")
         }
         let parameter = BlockTaskParameter<String, String>(input: "input")
@@ -460,7 +455,7 @@ final class BlockTaskTests: XCTestCase {
             }
 
         DispatchQueue.global().async {
-            board.activate(withGuaranteedInput: parameter)
+            board.activate(with: parameter)
             activationReturned.fulfill()
         }
         XCTAssertEqual(executorEntered.wait(timeout: .now() + hangGuardTimeout), .success)
@@ -492,9 +487,9 @@ final class BlockTaskTests: XCTestCase {
         let allowCancelerReturn = DispatchSemaphore(value: 0)
         let cancellationCount = Locked(0)
         let startReturned = expectation(description: "operation start returned")
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: { _, _, _ in
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: { _, _, _ in
             enteredExecutor.signal()
-            _ = allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout)
+            XCTAssertEqual(allowCancelerReturn.wait(timeout: .now() + hangGuardTimeout), .success)
             return .default { cancellationCount.withLock { $0 += 1 } }
         })
         let operation = BlockTaskExecutionOperation(taskID: "task", input: "input", taskBoard: board)
@@ -517,23 +512,21 @@ final class BlockTaskTests: XCTestCase {
         XCTAssertTrue(operation.isFinished)
     }
 
-    func testBlockTaskInputAdapterUsesControlledExecutor() {
+    func testBlockTaskPortUsesControlledExecutor() {
         let executor = ControlledBlockTaskExecutor()
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: executor.executor)
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: executor.executor)
         motherboard.installBoard(board)
         let result = Locked<String?>(nil)
         let completionCount = Locked(0)
 
-        (motherboard as FlowManageable).matchedFlow(boardID, with: String.self).handle { value in
+        motherboard.io(testBlockPort).flow.handle { value in
             result.withLock { $0 = value }
         }
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             completionCount.withLock { $0 += 1 }
         }
 
-        (motherboard as MotherboardType)
-            .blockActivation(boardID, with: BlockTaskParameter<String, String>.self)
-            .activate(with: "input")
+        motherboard.io(testBlockPort).activation.activate(with: .init(input: "input"))
         XCTAssertEqual(executor.startedInputs, ["input"])
         XCTAssertTrue(executor.complete("input", with: .success("output")))
 
@@ -546,24 +539,24 @@ final class BlockTaskTests: XCTestCase {
         let key = DispatchSpecificKey<String>()
         queue.setSpecific(key: key, value: "block-task-executor")
         let events = BlockTaskEventRecorder()
-        let completionStore = Locked<BlockTaskBoard<String, String>.ExecutorCompletion?>(nil)
+        let completionStore = Locked<BlockTaskBoard<TestBlockIO>.ExecutorCompletion?>(nil)
         let executorMarker = "block-task-executor"
 
         func marker() -> String {
             DispatchQueue.getSpecific(key: key) == executorMarker ? executorMarker : "other"
         }
 
-        let board = BlockTaskBoard<String, String>(identifier: boardID, executingType: .default, executor: { _, _, completion in
+        let board = BlockTaskBoard<TestBlockIO>(identifier: boardID, executingType: .default, executor: { _, _, completion in
             events.append("executor.\(marker())")
             completionStore.withLock { $0 = completion }
             return .default {}
         })
         motherboard.installBoard(board)
 
-        (motherboard as FlowManageable).matchedFlow(boardID, with: String.self).handle { output in
+        motherboard.io(testBlockPort).flow.handle { output in
             events.append("output.\(output).\(marker())")
         }
-        (motherboard as FlowManageable).completionFlow(boardID).handle { _ in
+        PortDestination(port: testBlockPort, mainboard: motherboard).completion.handle { _ in
             events.append("board.complete.\(marker())")
         }
 
@@ -576,7 +569,7 @@ final class BlockTaskTests: XCTestCase {
             }
 
         queue.sync {
-            motherboard.activateBoard(.target(boardID, parameter))
+            motherboard.io(testBlockPort).activation.activate(with: parameter)
             completionStore.withLock { $0 }?(.success("output"))
         }
 
@@ -591,3 +584,11 @@ final class BlockTaskTests: XCTestCase {
         ])
     }
 }
+
+private enum TestBlockIO: BlockTaskIO {
+    typealias Input = BlockTaskParameter<String, String>
+    typealias Payload = String
+    typealias Output = String
+}
+
+private let testBlockPort = BoardPort<TestBlockIO>("block-task")

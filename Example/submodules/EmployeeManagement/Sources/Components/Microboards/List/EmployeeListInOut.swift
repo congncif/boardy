@@ -3,26 +3,14 @@
 //  EmployeeManagementPlugins
 //
 //  Created by NGUYEN CHI CONG on 28/6/24.
-//  Compatible with Boardy 1.54 or later
+//  Boardy 2.0
 //
 
 import Boardy
 import Foundation
 
-// MARK: - Input
+enum EmployeeListIO: BoardIO {}
 
-typealias EmployeeListInput = Void
-
+typealias EmployeeListInput = EmployeeListIO.Input
+typealias EmployeeListOutput = EmployeeListIO.Output
 typealias EmployeeListParameter = EmployeeListInput
-
-// MARK: - Output
-
-typealias EmployeeListOutput = Void
-
-// MARK: - Command
-
-typealias EmployeeListCommand = Void
-
-// MARK: - Action
-
-enum EmployeeListAction: BoardFlowAction {}

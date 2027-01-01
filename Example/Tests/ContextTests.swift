@@ -1,53 +1,5 @@
-//
-//  ContextTests.swift
-//  Boardy_Tests
-//
-//  SLICE S5 — nested flow, the UIKit context, and the DedicatedBoard difference.
-//  See docs/02-working-docs/review/2026-08-02-coverage-plan.md §4 items 1.5, 1.10, 1.12.
-//  DEPENDS ON: TestSupport.swift (`UIHost`).
-//
-//  Contracts to assert:
-//
-//  1.5 Nested flow (README §♻️ ContinuousBoard: Workflow Encapsulation)
-//      · `mountContinuousMotherboard(to:configurationBuilder:)` builds a sub-motherboard and puts it
-//        into the given context
-//      · the `build:` overload uses the caller's motherboard type
-//      · `attachContinuousMotherboard` differs from `mount` only in that the interface retains it
-//      · a flow registered inside the sub-motherboard does not fire on the parent
-//      · a flow action raised inside is forwarded up to the parent board
-//
-//  1.10 `DedicatedBoard` vs `GuaranteedBoard` (the documented difference)
-//      · a `DedicatedBoard` activated with a mismatched option receives `nil` and does NOT trap
-//      · a `GuaranteedBoard` in the same situation reports the mismatch
-//
-//  1.12 Root context (README §Core Concepts — "installed into any root context")
-//      DONE in Phase 0, as the validation of `UIHost` — see the tests already in this file:
-//      · `rootViewController` resolves from a UIWindow context and from a UIViewController context
-//      · `window`, `navigationController`, `tabBarController` resolve when present
-//      STILL OWNED BY THIS SLICE:
-//      · `installIntoRootViewController(_:)` / `installIntoWindow(_:)`
-//      · accessing `rootViewController` with no context asserts in DEBUG
-//
-//  API brief:
-//      ModernContinuableBoard(identifier:boardProducer:) — mount/attach live in
-//      Boardy/Core/Board/ContinuousBoard.swift and Boardy/Attachable/Board+Attachable.swift.
-//      `attach…` requires the interface to be an `AttachableObject`; UIViewController already
-//      conforms through the framework, so do not restate the conformance.
-//
-//  Traps:
-//      · `ContinuousBoard` (legacy) takes a pre-built motherboard; `ModernContinuableBoard` takes a
-//        producer and builds lazily. They are not interchangeable — that is the point of 1.5.
-//      · The no-context assertion path traps in DEBUG; catch it with CwlPreconditionTesting rather
-//        than letting the suite crash.
-//
-//  Rules: no wall-clock waits. Do not edit any file outside this one. If production code looks
-//  wrong, stop and report.
-//
-
 @testable import Boardy
-#if canImport(CwlPreconditionTesting)
-    import CwlPreconditionTesting
-#endif
+import BoardyLegacy
 import UIKit
 import XCTest
 
@@ -76,7 +28,7 @@ private final class SingleBoardProducer: ActivatableBoardProducer {
 
 /// A minimal `ModernContinuableBoard`: `ActivatableBoard` conformance is only what's needed to
 /// install it into a containing `Motherboard`, since `addBoard` requires it.
-private final class ParentContinuableBoard: ModernContinuableBoard, ActivatableBoard {
+private final class ParentContinuableBoard: ModernContinuableBoard, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 
@@ -86,7 +38,7 @@ private struct TestFlowAction: BoardFlowAction, Equatable {
 }
 
 /// Raises whatever `BoardFlowAction` it's activated with, via `sendFlowAction`.
-private final class ActionRaisingBoard: Board, ActivatableBoard {
+private final class ActionRaisingBoard: Board, LegacyActivatableBoard {
     func activate(withOption option: Any?) {
         guard let action = option as? BoardFlowAction else { return }
         sendFlowAction(action)
@@ -180,22 +132,20 @@ final class ContextTests: XCTestCase {
         XCTAssertTrue(board.window === host.window)
     }
 
-    func testRootViewControllerWithNoContextAssertsInDebug() throws {
-        let board = RecordingBoard(identifier: "board")
+    func testReinstallingContextReplacesTheRootController() {
+        let board = RecordingBoard(identifier: "screen")
+        let first = UIViewController()
+        let second = UIViewController()
+        board.installIntoRootViewController(first)
+        board.installIntoRootViewController(second)
+        XCTAssertTrue(board.rootViewController === second)
+    }
 
-        #if canImport(CwlPreconditionTesting)
-            var assertionCalled = false
-
-            let exceptionGuard: CwlPreconditionTesting.BadInstructionException? = CwlPreconditionTesting.catchBadInstruction {
-                assertionCalled = true
-                _ = board.rootViewController
-            }
-
-            XCTAssertNotNil(exceptionGuard)
-            XCTAssertTrue(assertionCalled)
-        #else
-            throw XCTSkip("CwlPreconditionTesting is only available in the CocoaPods/Xcode test host")
-        #endif
+    func testGuaranteedBoardAcceptsOnlyConvertibleInputs() {
+        let board = TypedGuaranteedBoard(identifier: "required")
+        XCTAssertNil(board.convertOptionToInput(42))
+        board.activate(withOption: "confirmed")
+        XCTAssertEqual(board.receivedInputs, ["confirmed"])
     }
 
     // MARK: - Nested flow (ModernContinuableBoard)
@@ -296,23 +246,87 @@ final class ContextTests: XCTestCase {
 
         XCTAssertEqual(board.receivedInputs, [nil])
     }
+}
 
-    func testGuaranteedBoardReportsMismatchedOptionInsteadOfSilentlyActivating() throws {
-        let board = TypedGuaranteedBoard(identifier: "guaranteed")
+final class WatchedContentTests: XCTestCase {
+    private final class Screen {}
 
-        #if canImport(CwlPreconditionTesting)
-            var assertionCalled = false
+    func testWatchingFiltersLiveObjectsInRegistrationOrderWithoutRetainingThem() throws {
+        let board = Board(identifier: "checkout")
+        var first: Screen? = Screen()
+        let second = Screen()
+        let unrelated = NSObject()
+        XCTAssertFalse(board.watchedContentIsAvailable)
 
-            let exceptionGuard: CwlPreconditionTesting.BadInstructionException? = CwlPreconditionTesting.catchBadInstruction {
-                assertionCalled = true
-                board.activate(withOption: 42) // Int, mismatched against the declared String InputType
-            }
+        board.watch(content: try XCTUnwrap(first))
+        board.watch(content: unrelated)
+        board.watch(content: second)
+        XCTAssertTrue(board.firstAvailableWatchedContent(Screen.self) === first)
+        XCTAssertTrue(board.lastAvailableWatchedContent(Screen.self) === second)
+        XCTAssertEqual(board.availableWatchedContents(Screen.self).count, 2)
 
-            XCTAssertNotNil(exceptionGuard)
-            XCTAssertTrue(assertionCalled)
-            XCTAssertTrue(board.receivedInputs.isEmpty)
-        #else
-            throw XCTSkip("CwlPreconditionTesting is only available in the CocoaPods/Xcode test host")
-        #endif
+        first = nil
+        XCTAssertTrue(board.firstAvailableWatchedContent(Screen.self) === second)
+        XCTAssertTrue(board.firstAvailableWatchedContent(NSObject.self) === unrelated)
+        XCTAssertTrue(board.watchedContentIsAvailable)
+
+        board.resetWatchedContents()
+        withExtendedLifetime((second, unrelated)) {
+            XCTAssertFalse(board.watchedContentIsAvailable)
+            XCTAssertTrue(board.availableWatchedContents(Screen.self).isEmpty)
+        }
+    }
+
+    func testReleasingTheLastContentMakesTheBoardAvailableForNewContent() throws {
+        let board = Board(identifier: "checkout")
+        var screen: Screen? = Screen()
+        board.watch(content: try XCTUnwrap(screen))
+        XCTAssertTrue(board.watchedContentIsAvailable)
+
+        screen = nil
+        XCTAssertFalse(board.watchedContentIsAvailable)
+
+        let replacement = Screen()
+        board.watch(content: replacement)
+        XCTAssertTrue(board.firstAvailableWatchedContent(Screen.self) === replacement)
+    }
+}
+
+extension ContextTests {
+    func testNavigationFollowsTheSelectedTabAndItsCurrentContent() {
+        let tabs = UITabBarController()
+        let first = UINavigationController(rootViewController: UIViewController())
+        let content = UIViewController()
+        let second = UINavigationController(rootViewController: content)
+        tabs.viewControllers = [first, second]
+        let board = RecordingBoard(identifier: "navigation")
+        board.putIntoContext(tabs)
+        XCTAssertTrue(board.navigationController === first)
+
+        tabs.selectedIndex = 1
+        XCTAssertTrue(board.navigationController === second)
+
+        board.putIntoContext(content)
+        XCTAssertTrue(board.navigationController === second)
+        XCTAssertTrue(board.tabBarController === tabs)
+    }
+
+    func testWindowResolutionFollowsTheViewAcrossWindows() throws {
+        let first = UIHost(visible: false)
+        let second = UIHost()
+        let view = UIView()
+        let board = RecordingBoard(identifier: "window")
+        first.window.addSubview(view)
+        board.putIntoContext(view)
+        XCTAssertTrue(board.window === first.window)
+
+        second.window.addSubview(view)
+        XCTAssertTrue(board.window === second.window)
+
+        let root = try XCTUnwrap(second.window.rootViewController)
+        let attachedWindow = try XCTUnwrap(root.view.window)
+        XCTAssertTrue(attachedWindow === second.window)
+        board.putIntoContext(root)
+        XCTAssertTrue(board.window === second.window)
     }
 }

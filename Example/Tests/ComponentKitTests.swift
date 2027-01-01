@@ -1,48 +1,4 @@
-//
-//  ComponentKitTests.swift
-//  Boardy_Tests
-//
-//  SLICE S3 — the two documented ComponentKit components with no verification.
-//  See docs/02-working-docs/review/2026-08-02-coverage-plan.md §4 items 1.3 and 1.11.
-//  DEPENDS ON: TestSupport.swift (`UIHost`).
-//
-//  Contracts to assert:
-//
-//  1.3 `FlowBoard` (docs/ComponentKit.md — "a Board with flow registrations only", 0% covered)
-//      · the registration closure runs and its flows are live
-//      · the activation closure receives the board and the typed input
-//      · the interaction closure receives a typed command
-//      · `shouldBypassGatewayBarrier()` follows `allowBypassGatewayBarrier`
-//
-//  1.11 `AlertBoard`
-//      · presents a `UIAlertController` with the documented style
-//      · an action's handler runs when that action is invoked
-//      · `activateAlert(_:)` is equivalent to activating the board directly
-//      · the target-based `AlertAction` init holds its target weakly
-//
-//  API brief — FlowBoard's init is not obvious:
-//      FlowBoard<Input, Output, Command, Action>(
-//          identifier: BoardID,
-//          producer: ActivatableBoardProducer,        // a producer, NOT a motherboard
-//          allowBypassGatewayBarrier: Bool = true,
-//          flowRegistration: (FlowBoard) -> Void,     // called from init, via registerFlows()
-//          flowActivation: (FlowBoard, Input) -> Void,
-//          flowInteraction: (FlowBoard, Command) -> Void = <debug-logging default>)
-//      `Action` must conform to `BoardFlowAction`.
-//      AlertBoard: `Alert(title:message:style:actions:)`, `AlertAction(title:style:shouldBePreferred:handler:)`.
-//
-//  Traps:
-//      · `flowRegistration` runs during `init`, before the board is installed. A registration that
-//        assumes a delegate will not see one.
-//      · `AlertBoard` presents through `rootViewController`; without a `UIHost` it traps in DEBUG.
-//      · Presentation completes synchronously only when the host window is key and visible — `UIHost`
-//        does that by default.
-//
-//  Rules: no wall-clock waits. Do not edit any file outside this one. If production code looks
-//  wrong — likely here, since FlowBoard has never executed in a test — stop and report, do not fix.
-//
-
-@testable import Boardy
+@_spi(BoardPortDeclaration) @testable import Boardy
 import UIKit
 import XCTest
 
@@ -70,116 +26,116 @@ private struct TestCommand {
 final class ComponentKitTests: XCTestCase {}
 
 extension ComponentKitTests {
-    // MARK: FlowBoard - flowRegistration runs and flows are live
-
-    func test_flowRegistration_closureRunsDuringInitAndFlowsAreLive() {
-        var registrationCalled = false
-        var registeredBoard: FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>?
-
+    func testFlowBoardRegistersBeforeActivationAndForwardsTheChildOutput() {
+        let parent = BoardPort<TestFlowIO>("parent")
+        let child = BoardPort<TestFlowIO>("child")
+        let local = BoardProducer()
+        var events = [String]()
+        local.registerBoard(port: child) { id in
+            FlowBoard<TestFlowIO>(identifier: id, producer: NoBoardProducer(),
+                                  flowRegistration: { _ in },
+                                  flowActivation: { board, input in board.sendOutput(TestOutput(result: input.value)) },
+                                  flowInteraction: { board, _ in board.broadcastAction(.didInteract) })
+        }
         let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
-            identifier: .flow,
-            producer: producer,
-            flowRegistration: { board in
-                registrationCalled = true
-                registeredBoard = board
-                board.motherboard.registerGeneralFlow { (_: TestOutput) in }
-            },
-            flowActivation: { _, _ in }
-        )
+        producer.registerBoard(port: parent) { id in
+            FlowBoard<TestFlowIO>(identifier: id, producer: local) { board in
+                events.append("registered")
+                board.motherboard.io(child).flow.sendOutput(through: board)
+                board.motherboard.io(child).actionFlow.addTarget(board) { $0.broadcastAction($1) }
+            } flowActivation: { board, input in
+                board.motherboard.io(child).activation.activate(with: input)
+            } flowInteraction: { board, command in
+                board.motherboard.io(child).interaction.send(command: command)
+            }
+        }
+        let main = Motherboard(boardProducer: producer)
+        main.io(parent).flow.handle { events.append($0.result) }
+        main.io(parent).actionFlow.handle { _ in events.append("action") }
 
-        XCTAssertTrue(registrationCalled, "flowRegistration should run during init")
-        XCTAssertNotNil(registeredBoard, "flowRegistration should receive the board")
-        XCTAssertEqual(registeredBoard?.identifier, .flow, "Registration should receive the correct board")
-        XCTAssertFalse(board.motherboard.flows.isEmpty, "Flows registered in flowRegistration should be live")
+        XCTAssertTrue(events.isEmpty)
+        main.io(parent).activation.activate(with: TestInput(value: "first"))
+        main.io(parent).interaction.send(command: TestCommand(command: "refresh"))
+        main.io(parent).activation.activate(with: TestInput(value: "second"))
+        XCTAssertEqual(events, ["registered", "first", "action", "second"])
+        XCTAssertNil(main.installedBoard(for: child)?.identifier)
     }
 
-    // MARK: FlowBoard - flowActivation receives board and typed input
-
-    func test_flowActivation_receivesBoardAndTypedInput() {
-        var receivedBoard: FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>?
-        var receivedInput: TestInput?
-
-        let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
-            identifier: .flow,
-            producer: producer,
-            flowRegistration: { _ in },
-            flowActivation: { board, input in
-                receivedBoard = board
-                receivedInput = input
-            }
-        )
-
-        let input = TestInput(value: "test-input")
-        board.activate(withGuaranteedInput: input)
-
-        XCTAssertNotNil(receivedBoard, "flowActivation should receive the board")
-        XCTAssertEqual(receivedBoard?.identifier, .flow, "flowActivation should receive the correct board")
-        XCTAssertEqual(receivedInput?.value, "test-input", "flowActivation should receive the typed input")
+    func testFlowBoardReceivesActivationOnTheInstalledInstance() {
+        let port = BoardPort<TestFlowIO>("flow")
+        var received = [String]()
+        let flow = port.makeBoard { id in
+            FlowBoard<TestFlowIO>(identifier: id, producer: NoBoardProducer(),
+                                  flowRegistration: { _ in },
+                                  flowActivation: { board, input in
+                                      XCTAssertEqual(board.identifier, id)
+                                      received.append(input.value)
+                                  }, flowInteraction: { _, _ in })
+        }
+        let main = Motherboard(boards: [flow])
+        main.io(port).activation.activate(with: TestInput(value: "typed"))
+        XCTAssertEqual(received, ["typed"])
+        XCTAssertTrue(main.installedBoard(for: port) === flow)
     }
 
-    // MARK: FlowBoard - flowInteraction receives typed command
-
-    func test_flowInteraction_receivesTypedCommand() {
-        var receivedBoard: FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>?
-        var receivedCommand: TestCommand?
-
+    func testCommandDoesNotCreateABoardAndReachesItOnlyWhileActive() {
+        let port = BoardPort<TestFlowIO>("commands")
+        var received = [String]()
         let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
-            identifier: .flow,
-            producer: producer,
-            flowRegistration: { _ in },
-            flowActivation: { _, _ in },
-            flowInteraction: { board, command in
-                receivedBoard = board
-                receivedCommand = command
-            }
-        )
-
-        let command = TestCommand(command: "test-command")
-        board.interact(guaranteedCommand: command)
-
-        XCTAssertNotNil(receivedBoard, "flowInteraction should receive the board")
-        XCTAssertEqual(receivedBoard?.identifier, .flow, "flowInteraction should receive the correct board")
-        XCTAssertEqual(receivedCommand?.command, "test-command", "flowInteraction should receive the typed command")
+        producer.registerBoard(port: port) { id in
+            FlowBoard<TestFlowIO>(identifier: id, producer: NoBoardProducer(),
+                                  flowRegistration: { _ in }, flowActivation: { _, _ in },
+                                  flowInteraction: { _, command in received.append(command.command) })
+        }
+        let main = Motherboard(boardProducer: producer)
+        let route = PortDestination(port: port, mainboard: main)
+        route.interaction.send(command: TestCommand(command: "early"))
+        XCTAssertNil(main.installedBoard(for: port)?.identifier)
+        route.activation.activate(with: TestInput(value: "open"))
+        route.interaction.send(command: TestCommand(command: "valid"))
+        route.completer.complete()
+        route.interaction.send(command: TestCommand(command: "late"))
+        XCTAssertEqual(received, ["valid"])
     }
 
     // MARK: FlowBoard - shouldBypassGatewayBarrier follows allowBypassGatewayBarrier
 
-    func test_shouldBypassGatewayBarrier_returnsTrueByDefault() {
+    func testShouldBypassGatewayBarrierReturnsTrueByDefault() {
         let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
+        let board = FlowBoard<TestFlowIO>(
             identifier: .flow,
             producer: producer,
             flowRegistration: { _ in },
-            flowActivation: { _, _ in }
+            flowActivation: { _, _ in },
+            flowInteraction: { _, _ in }
         )
 
         XCTAssertTrue(board.shouldBypassGatewayBarrier(), "shouldBypassGatewayBarrier should return true by default")
     }
 
-    func test_shouldBypassGatewayBarrier_returnsFalseWhenSetToFalse() {
+    func testShouldBypassGatewayBarrierReturnsFalseWhenSetToFalse() {
         let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
+        let board = FlowBoard<TestFlowIO>(
             identifier: .flow,
             producer: producer,
             allowBypassGatewayBarrier: false,
             flowRegistration: { _ in },
-            flowActivation: { _, _ in }
+            flowActivation: { _, _ in },
+            flowInteraction: { _, _ in }
         )
 
         XCTAssertFalse(board.shouldBypassGatewayBarrier(), "shouldBypassGatewayBarrier should return false when set to false")
     }
 
-    func test_shouldBypassGatewayBarrier_returnsTrueWhenSetToTrue() {
+    func testShouldBypassGatewayBarrierReturnsTrueWhenSetToTrue() {
         let producer = BoardProducer()
-        let board = FlowBoard<TestInput, TestOutput, TestCommand, TestFlowAction>(
+        let board = FlowBoard<TestFlowIO>(
             identifier: .flow,
             producer: producer,
             allowBypassGatewayBarrier: true,
             flowRegistration: { _ in },
-            flowActivation: { _, _ in }
+            flowActivation: { _, _ in },
+            flowInteraction: { _, _ in }
         )
 
         XCTAssertTrue(board.shouldBypassGatewayBarrier(), "shouldBypassGatewayBarrier should return true when set to true")
@@ -191,7 +147,7 @@ extension ComponentKitTests {
 extension ComponentKitTests {
     // MARK: AlertBoard - presents UIAlertController with documented style (.alert)
 
-    func test_alertBoard_presentsAlertControllerWithAlertStyle() {
+    func testAlertBoardPresentsAlertControllerWithAlertStyle() {
         let host = UIHost()
         let producer = BoardProducer()
 
@@ -217,7 +173,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - presents UIAlertController with documented style (.actionSheet)
 
-    func test_alertBoard_presentsAlertControllerWithActionSheetStyle() {
+    func testAlertBoardPresentsAlertControllerWithActionSheetStyle() {
         let host = UIHost()
         let producer = BoardProducer()
 
@@ -241,7 +197,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - actions have matching titles
 
-    func test_alertBoard_actionsHaveMatchingTitles() {
+    func testAlertBoardActionsHaveMatchingTitles() {
         let host = UIHost()
         let producer = BoardProducer()
 
@@ -271,7 +227,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - preferredAction set when shouldBePreferred is true
 
-    func test_alertBoard_preferredActionSetWhenShouldBePreferredIsTrue() {
+    func testAlertBoardPreferredActionSetWhenShouldBePreferredIsTrue() {
         let host = UIHost()
         let producer = BoardProducer()
 
@@ -298,7 +254,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - action handler runs when invoked
 
-    func test_alertAction_handlerRunsWhenInvoked() {
+    func testAlertActionHandlerRunsWhenInvoked() {
         var handlerCalled = false
 
         let action = AlertAction(title: "Test", handler: {
@@ -312,7 +268,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - target-based init holds target weakly
 
-    func test_alertAction_targetBasedInit_holdsTargetWeakly() {
+    func testAlertActionTargetBasedInitHoldsTargetWeakly() throws {
         class TestTarget: NSObject {
             var callCount = 0
             func handle() {
@@ -325,9 +281,9 @@ extension ComponentKitTests {
         var closureInvocations = 0
 
         var target: TestTarget? = TestTarget()
-        weak var weakTarget = target
+        weak let weakTarget = target
 
-        let action = AlertAction(title: "Test", target: target!, handler: { t in
+        let action = AlertAction(title: "Test", target: try XCTUnwrap(target), handler: { t in
             closureInvocations += 1
             t.handle()
         })
@@ -348,7 +304,7 @@ extension ComponentKitTests {
 
     // MARK: AlertBoard - activateAlert installs and presents alert
 
-    func test_activateAlert_installsAndPresentsAlert() {
+    func testActivateAlertInstallsAndPresentsAlert() {
         let host = UIHost()
         let producer = BoardProducer()
 
@@ -376,4 +332,11 @@ private extension BoardID {
     static let flow = BoardID(rawValue: "test-flow")
     static let alert = BoardID(rawValue: "test-alert")
     static let main = BoardID(rawValue: "test-main")
+}
+
+private enum TestFlowIO: BoardIO {
+    typealias Input = TestInput
+    typealias Output = TestOutput
+    typealias Command = TestCommand
+    typealias Action = TestFlowAction
 }

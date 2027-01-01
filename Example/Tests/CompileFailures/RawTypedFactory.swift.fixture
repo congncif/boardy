@@ -1,0 +1,10 @@
+import Boardy
+import Authentication
+
+func reject(_ main: any FlowMotherboard) {
+    let raw = GuaranteedOutputSpecifications(identifier: "login", valueType: User.self)
+    _ = PortOutputSpecification<User>(base: raw) // expected-error {{initializer is inaccessible due to 'fileprivate'}}
+    _ = main.io(.login).interaction.send(command: ()) // expected-error {{cannot convert value}}
+    _ = main.io(.login).flow.specifications.base // expected-error {{inaccessible}}
+    _ = main.io(.login).flow.destination // expected-error {{inaccessible}}
+}

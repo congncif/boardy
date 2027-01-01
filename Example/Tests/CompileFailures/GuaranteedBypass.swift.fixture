@@ -1,0 +1,8 @@
+import Boardy
+import Authentication
+
+func bypass<B: GuaranteedBoard & GuaranteedOutputSendingBoard & GuaranteedCommandBoard & GuaranteedActionSendingBoard>(
+    _ producer: any BoardDynamicProducer, factory: @escaping (BoardID) -> B
+) {
+    producer.registerBoard(port: .login, factory: factory) // expected-error {{requires that 'B' conform to 'TypedBoard'}} expected-error {{member chain produces result of type}} expected-note {{arguments to generic parameter 'IO'}}
+}

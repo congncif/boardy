@@ -6,6 +6,7 @@
 //  Compatible with Boardy 1.54 or later
 //
 
+import Authentication
 import UIKit
 
 /// Use for interacting with data before sending messages to outside
@@ -47,7 +48,11 @@ final class LoginViewController: UIViewController, LoginUserInterface {
 
 // MARK: - Behaviors
 
-extension LoginViewController: LoginViewable {}
+extension LoginViewController: LoginViewable {
+    func displaySuccess(_ user: LoginOutput) {
+        delegate?.userDidLogin(user, from: self)
+    }
+}
 
 // MARK: - Private methods
 

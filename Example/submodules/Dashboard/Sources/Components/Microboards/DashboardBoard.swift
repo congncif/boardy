@@ -3,22 +3,17 @@
 //  DashboardPlugins
 //
 //  Created by NGUYEN CHI CONG on 28/6/24.
-//  Compatible with Boardy 1.54 or later
+//  Boardy 2.0
 //
 
 import Authentication
 import Boardy
 import Dashboard
-import EmployeeManagement
 import Foundation
-import SiFUtilities
 import UIKit
 
-final class DashboardBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedOutputSendingBoard, GuaranteedActionSendingBoard, GuaranteedCommandBoard {
-    typealias InputType = DashboardInput
-    typealias OutputType = DashboardOutput
-    typealias FlowActionType = DashboardAction
-    typealias CommandType = DashboardCommand
+final class DashboardBoard: ModernContinuableBoard, TypedBoard {
+    typealias IO = DashboardIO
 
     // MARK: Dependencies
 
@@ -27,47 +22,33 @@ final class DashboardBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedO
     init(identifier: BoardID, builder: DashboardBuildable, producer: ActivatableBoardProducer) {
         self.builder = builder
         super.init(identifier: identifier, boardProducer: producer)
-        registerFlows()
     }
 
     /// Build and run an instance of Boardy micro-service
-    func activate(withGuaranteedInput _: InputType) {
+    func activate(with _: IO.Input) {
         let component = builder.build(withDelegate: self)
         let viewController = component.userInterface
         motherboard.putIntoContext(viewController)
 
         let navigationController = UINavigationController(rootViewController: viewController)
-        window.setRootViewController(navigationController, animated: false)
+        window.rootViewController = navigationController
     }
-
-    /// Handle the command received from other boards
-    func interact(guaranteedCommand _: CommandType) {}
-
-    // MARK: Private properties
 }
 
 extension DashboardBoard: DashboardDelegate {
     func loadData(with listener: CurrentUserObserver?) {
-        serviceMap.modAuthentication
-            .ioCurrentUser.activation
-            .activate(with:
-                CurrentUserParameter(observer: listener)
-            )
+        sendOutput(.currentUserRequested(listener))
     }
 
     func openLogin() {
-        serviceMap.modAuthentication.ioLogin.activation.activate()
+        sendOutput(.loginRequested)
     }
 
     func doLogout() {
-        serviceMap.modAuthentication.ioLogout.activation.activate()
+        sendOutput(.logoutRequested)
     }
 
     func openEmployeeManagement() {
-        serviceMap.modEmployeeManagement.ioEmployeeManagement.activation.activate()
+        sendOutput(.employeeManagementRequested)
     }
-}
-
-private extension DashboardBoard {
-    func registerFlows() {}
 }

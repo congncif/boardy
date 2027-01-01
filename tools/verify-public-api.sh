@@ -60,7 +60,7 @@ if ! XCODE_VERSION_OUTPUT="$(DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -version 
     finish_failure "Unable to read the configured Xcode version: $XCODE_VERSION_OUTPUT"
 fi
 XCODE_VERSION_LINE="$(printf '%s\n' "$XCODE_VERSION_OUTPUT" | sed -n '1p')"
-MIN_XCODE_VERSION="${BOARDY_MIN_XCODE_VERSION:-Xcode 26.4.1}"
+MIN_XCODE_VERSION="${BOARDY_MIN_XCODE_VERSION:-Xcode 27}"
 if [ "${BOARDY_ALLOW_XCODE_MISMATCH:-0}" != "1" ]; then
     if ! printf '%s\n' "$XCODE_VERSION_LINE" "$MIN_XCODE_VERSION" | sort -V | tail -n1 | grep -qx "$XCODE_VERSION_LINE"; then
         finish_failure "Need at least $MIN_XCODE_VERSION, found: $XCODE_VERSION_LINE. Set BOARDY_ALLOW_XCODE_MISMATCH=1 to override."
@@ -70,10 +70,10 @@ fi
 HOST_ARCH="$(uname -m)"
 case "$HOST_ARCH" in
     arm64)
-        DIGESTER_TARGET="arm64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="arm64-apple-ios15.0-simulator"
         ;;
     x86_64)
-        DIGESTER_TARGET="x86_64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="x86_64-apple-ios15.0-simulator"
         ;;
     *)
         finish_failure "Unsupported host architecture: $HOST_ARCH"

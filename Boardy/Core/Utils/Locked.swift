@@ -13,7 +13,7 @@ import Foundation
 /// the check makes a violation visible during development instead of surfacing later as corruption.
 ///
 /// Deliberately `assert`-based: release builds keep the existing caller-controlled execution
-/// contract unchanged, per `docs/API_STABILITY_1X.md`.
+/// contract unchanged, per `docs/reference/api-stability-1x.md`.
 @inline(__always)
 func boardyAssertMainThread(
     _ function: StaticString = #function,

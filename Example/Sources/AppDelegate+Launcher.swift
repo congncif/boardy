@@ -8,23 +8,18 @@
 
 import Boardy
 import Dashboard
-import Foundation
+import UIKit
 
 import AuthenticationPlugins
 import DashboardPlugins
 import EmployeeManagementPlugins
 
 extension AppDelegate {
-    func launchPlugins() {
+    func initializePlugins() {
         PluginLauncher.with(options: .default)
             .install(launcherPlugin: DashboardLauncherPlugin())
             .install(launcherPlugin: AuthenticationLauncherPlugin())
             .install(launcherPlugin: EmployeeManagementLauncherPlugin())
             .initialize()
-            .launch(in: window!) { mainboard in
-                mainboard.serviceMap
-                    .modDashboard.ioDashboard
-                    .activation.activate()
-            }
     }
 }

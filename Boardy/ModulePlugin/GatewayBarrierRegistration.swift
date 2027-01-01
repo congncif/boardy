@@ -14,6 +14,22 @@ public final class GatewayBarrierRegistration {
         self.flowRegistration = flowRegistration
     }
 
+    private(set) var route: BoardID?
+
+    public static func register<IO>(for port: BoardPort<IO>,
+                                    activation: @escaping (GatewayBarrierBoard, IO.Input) -> Void) -> GatewayBarrierRegistration {
+        let registration = registerWithActivation { barrier, value in
+            guard let request = value as? GatewayInputModel, port.id == request.identifier,
+                  port.id.accepts(request.identifier), let input = request.option as? IO.Input else {
+                barrier.complete(false)
+                return
+            }
+            activation(barrier, input)
+        }
+        registration.route = port.id
+        return registration
+    }
+
     var activation: (GatewayBarrierBoard, Any?) -> Void
     var flowRegistration: (GatewayBarrierBoard) -> Void
 
@@ -47,7 +63,7 @@ public final class GatewayBarrierRegistration {
     }
 }
 
-final class GatewayBarrierProxy: ContinuousBoard, ActivatableBoard, Completable {
+final class GatewayBarrierProxy: ContinuousBoard, PortGatewayReceiver, Completable {
     init(identifier: BoardID, boardProducer: any ActivatableBoardProducer, registration: GatewayBarrierRegistration) {
         self.registration = registration
         super.init(identifier: identifier, boardProducer: boardProducer)
@@ -57,8 +73,14 @@ final class GatewayBarrierProxy: ContinuousBoard, ActivatableBoard, Completable 
 
     let registration: GatewayBarrierRegistration
 
-    func activate(withOption option: Any?) {
-        registration.activation(self, option)
+    func receiveActivation(_ delivery: BoardDelivery) {
+        guard let option = delivery.take(self, .activation) else { return }
+        if registration.route == nil, let request = option as? GatewayInputModel, request.identifier.contract != nil {
+            // Legacy wildcard gates may decide by address, never inspect typed data.
+            registration.activation(self, GatewayInputModel(identifier: BoardID(request.identifier.rawValue), option: nil))
+        } else {
+            registration.activation(self, option)
+        }
     }
 }
 

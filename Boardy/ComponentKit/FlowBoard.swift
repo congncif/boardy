@@ -11,15 +11,10 @@ public protocol FlowingBoard: NormalBoard {
     var motherboard: FlowMotherboard { get }
 }
 
-open class FlowBoard<Input, Output, Command, Action: BoardFlowAction>: ModernContinuableBoard, GuaranteedBoard, FlowingBoard, GuaranteedOutputSendingBoard, GuaranteedActionSendingBoard, GuaranteedCommandBoard {
-    public typealias InputType = Input
-    public typealias OutputType = Output
-    public typealias CommandType = Command
-    public typealias FlowActionType = Action
-
-    public typealias FlowRegistration = (FlowBoard<Input, Output, Command, Action>) -> Void
-    public typealias FlowActivation = (FlowBoard<Input, Output, Command, Action>, InputType) -> Void
-    public typealias FlowInteraction = (FlowBoard<Input, Output, Command, Action>, CommandType) -> Void
+open class FlowBoard<IO: BoardIO>: ModernContinuableBoard, TypedBoard, FlowingBoard {
+    public typealias FlowRegistration = (FlowBoard<IO>) -> Void
+    public typealias FlowActivation = (FlowBoard<IO>, IO.Input) -> Void
+    public typealias FlowInteraction = (FlowBoard<IO>, IO.Command) -> Void
 
     private let flowActivation: FlowActivation
     private let flowRegistration: FlowRegistration
@@ -31,18 +26,7 @@ open class FlowBoard<Input, Output, Command, Action: BoardFlowAction>: ModernCon
                 allowBypassGatewayBarrier: Bool = true,
                 flowRegistration: @escaping FlowRegistration,
                 flowActivation: @escaping FlowActivation,
-                flowInteraction: @escaping FlowInteraction = { board, command in
-                    #if DEBUG
-                        print("""
-                        ⚠️ The FlowBoard received an interaction command but missing a handler!
-                            🏝 [\(String(describing: type(of: board)))] ➤ \(board.identifier.rawValue)
-                            🚦 [\(String(describing: type(of: command)))] ➤ \(command)
-                        """)
-                        if let motherboard = board.delegate as? IdentifiableBoard {
-                            print("    🌏 [\(String(describing: type(of: motherboard)))] ➤ \(motherboard.identifier.rawValue)")
-                        }
-                    #endif
-                }) {
+                flowInteraction: @escaping FlowInteraction) {
         self.flowActivation = flowActivation
         self.flowRegistration = flowRegistration
         self.flowInteraction = flowInteraction
@@ -51,12 +35,12 @@ open class FlowBoard<Input, Output, Command, Action: BoardFlowAction>: ModernCon
         registerFlows()
     }
 
-    open func activate(withGuaranteedInput input: InputType) {
+    open func activate(with input: IO.Input) {
         flowActivation(self, input)
     }
 
-    open func interact(guaranteedCommand: CommandType) {
-        flowInteraction(self, guaranteedCommand)
+    open func handle(command: IO.Command) {
+        flowInteraction(self, command)
     }
 
     open func registerFlows() {
@@ -65,5 +49,17 @@ open class FlowBoard<Input, Output, Command, Action: BoardFlowAction>: ModernCon
 
     open func shouldBypassGatewayBarrier() -> Bool {
         allowBypassGatewayBarrier
+    }
+}
+
+public extension FlowBoard where IO.Command == Never {
+    convenience init(identifier: BoardID, producer: ActivatableBoardProducer,
+                     allowBypassGatewayBarrier: Bool = true,
+                     flowRegistration: @escaping FlowRegistration,
+                     flowActivation: @escaping FlowActivation) {
+        self.init(identifier: identifier, producer: producer,
+                  allowBypassGatewayBarrier: allowBypassGatewayBarrier,
+                  flowRegistration: flowRegistration, flowActivation: flowActivation,
+                  flowInteraction: { _, _ in })
     }
 }

@@ -3,26 +3,16 @@
 //  Authentication
 //
 //  Created by NGUYEN CHI CONG on 22/8/24.
-//  Compatible with Boardy 1.55.1 or later
+//  Boardy 2.0
 //
 
 import Boardy
 import Foundation
 
-// MARK: - Input
+public enum LogoutIO: BoardIO {
+    public typealias Output = User?
+}
 
-public typealias LogoutInput = Void
-
+public typealias LogoutInput = LogoutIO.Input
+public typealias LogoutOutput = LogoutIO.Output
 public typealias LogoutParameter = BlockTaskParameter<LogoutInput, LogoutOutput>
-
-// MARK: - Output
-
-public typealias LogoutOutput = User?
-
-// MARK: - Command
-
-public typealias LogoutCommand = Void
-
-// MARK: - Action
-
-public enum LogoutAction: BoardFlowAction {}

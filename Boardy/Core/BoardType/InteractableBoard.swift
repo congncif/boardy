@@ -13,10 +13,16 @@ public protocol BoardCommandModel {
 }
 
 public protocol InteractableBoard: ActivatableBoard {
-    func interact(command: Any?)
+    func receiveCommand(_ delivery: BoardDelivery)
 }
 
-public extension InteractableBoard {
+internal extension InteractableBoard {
+    func interact(command: Any?) {
+        receiveCommand(BoardDelivery(value: command, recipient: self, channel: .command))
+    }
+}
+
+internal extension InteractableBoard {
     func interact(command: BoardCommandModel) {
         #if DEBUG
             print("\(String(describing: self)) \n⚠️ Has called \(#function) with \(command)")
@@ -31,7 +37,9 @@ public protocol GuaranteedCommandBoard: InteractableBoard {
 }
 
 public extension GuaranteedCommandBoard {
-    func interact(command: Any?) {
+    func receiveCommand(_ delivery: BoardDelivery) {
+        guard let command = delivery.take(self, .command) else { return }
+        guard identifier.contract?.acceptsCommand(command) != false else { return }
         guard let commandData = command as? CommandType else {
             #if DEBUG
                 assertionFailure("\(String(describing: self)) \n⚠️ Received command \(String(describing: command)) while expected type is \(CommandType.self)")

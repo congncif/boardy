@@ -1,0 +1,11 @@
+import Boardy
+import Authentication
+
+enum UnexpectedAction: BoardFlowAction { case wrong }
+final class InvalidBoard: Board, TypedBoard {
+    typealias IO = LoginIO
+    func activate(with input: IO.Input) {
+        sendOutput(1) // expected-error {{cannot convert value of type 'Int'}}
+        broadcastAction(UnexpectedAction.wrong) // expected-error {{cannot convert value of type 'UnexpectedAction'}}
+    }
+}

@@ -13,7 +13,7 @@ TODO: Add long description of the pod here.
   s.source = { :git => "https://github.com/ifsolution/Authentication.git", :tag => s.version.to_s }
   s.social_media_url = "https://twitter.com/congncif"
 
-  s.ios.deployment_target = "11.0"
+  s.ios.deployment_target = "15.0"
   s.swift_version = "5"
 
   # s.static_framework = true
@@ -24,7 +24,6 @@ TODO: Add long description of the pod here.
   s.dependency "Authentication"
 
   s.dependency "Boardy/ModulePlugin"
-  s.dependency "SiFUtilities"
   
   # s.dependency "SwiftMessages"
   # s.dependency "Localize-Swift/LocalizeSwiftCore"

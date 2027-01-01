@@ -7,9 +7,12 @@
 //
 
 import UIComposable
+#if SWIFT_PACKAGE
+import UIComposableUIKit
+#endif
 import UIKit
 
-final class DashboardViewController: DiffComposableListViewController, DashboardController {
+final class DashboardViewController: ComposableListViewController, DashboardController {
     weak var delegate: DashboardDelegate?
 
     override func viewDidLoad() {

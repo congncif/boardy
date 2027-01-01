@@ -253,11 +253,11 @@ final class ActivatableBarrierBoard: Board, ActivatableBoard {
         ownerToken token: BarrierOwnerToken
     ) {
         let identity = ObjectIdentifier(manager)
-        guard token.identity == identity else { return }
+        guard token.identity == identity, completableIdentifier.contract == nil else { return }
 
         // Deduplicate against the owner's live flows rather than a one-shot latch: `resetFlows()`
         // drops the flow, and the barrier must be able to register a replacement.
-        let liveFlowIdentifiers = Set(manager.flows.map { $0.identifier })
+        let liveFlowIdentifiers = Set(manager.flows.map { $0.identifier } + manager.portFlows.identifiers)
         let flowIdentifier = completionFlowIdentifier
 
         let shouldRegister = registrations.withLock { registrations -> Bool in
@@ -325,7 +325,8 @@ final class ActivatableBarrierBoard: Board, ActivatableBoard {
         )
     }
 
-    func activate(withOption option: Any?) {
+    func receiveActivation(_ delivery: BoardDelivery) {
+        guard let option = delivery.take(self, .activation) else { return }
         guard let task = option as? BarrierPendingTask else {
             // Not an assertion: `activateAllBoards` walks every installed board, and an installed
             // barrier board is one of them, so this branch is reachable from supported API with a
@@ -373,10 +374,8 @@ final class ActivatableBarrierBoard: Board, ActivatableBoard {
         complete()
         unregisterCompletableFlow(from: owner)
 
-        if isDone {
-            transition.tasks.forEach { task in
-                task.activation()
-            }
+        for task in transition.tasks {
+            task.resolve(isDone)
         }
 
         let result = cycle.withLock { state in
@@ -416,6 +415,25 @@ final class ActivatableBarrierBoard: Board, ActivatableBoard {
             return
         }
 
+        if completableIdentifier.contract != nil {
+            let id = completableIdentifier
+            owner.portFlows.enqueueGate(owner: owner, id: id, begin: { [weak owner, weak self] resolve in
+                guard let self, let owner, delegate === owner, cycle.withLock({ $0.owns(start) }) else { return resolve(false) }
+                owner.activatePort(id, value: start.barrierOptionValue, onDecision: resolve)
+            }, finish: { [weak self] allowed in
+                self?.completePendingTasks(from: start.ownerToken, isDone: allowed)
+            })
+            return
+        }
+        if let request = start.barrierOptionValue as? GatewayInputModel, request.identifier.contract != nil {
+            guard let gateway = owner.getBoard(identifier: completableIdentifier), gateway.delegate === owner else {
+                completePendingTasks(from: start.ownerToken, isDone: false)
+                return
+            }
+            let metadata = GatewayInputModel(identifier: BoardID(request.identifier.rawValue), option: nil)
+            gateway.activate(withOption: gateway is PortGatewayReceiver ? request : metadata)
+            return
+        }
         nextToBoard(BoardInput<Any?>(
             target: completableIdentifier,
             input: start.barrierOptionValue
@@ -485,6 +503,9 @@ enum ActivationBarrierFactory {
         case .mainboard:
             return makeBoard()
         case .application:
+            if let token = identifier.barrierToken {
+                return token.sharedBoard(for: identifier, make: makeBoard)
+            }
             if case let .unidentified(value) = barrierActivation.option,
                value != nil,
                !(value is Void) {
@@ -496,7 +517,7 @@ enum ActivationBarrierFactory {
 }
 
 struct BarrierPendingTask {
-    let activation: () -> Void
+    let resolve: (Bool) -> Void
     let barrierOptionValue: Any?
     let ownerToken: BarrierOwnerToken
 }

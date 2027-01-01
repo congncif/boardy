@@ -6,11 +6,18 @@
 //
 
 import Foundation
+import UIKit
 
 private class BundleToken {}
 
 extension Bundle {
-    static var framework: Bundle { Bundle(for: BundleToken.self) }
+    static var framework: Bundle {
+        #if SWIFT_PACKAGE
+            .module
+        #else
+            Bundle(for: BundleToken.self)
+        #endif
+    }
 }
 
 extension UIImage {

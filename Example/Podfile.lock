@@ -4,119 +4,52 @@ PODS:
   - AuthenticationPlugins (0.1.0):
     - Authentication
     - Boardy/ModulePlugin
-    - SiFUtilities
-  - Boardy (1.63.1):
-    - Boardy/Default (= 1.63.1)
-  - Boardy/Attachable (1.63.1):
+  - Boardy (2.0.0):
+    - Boardy/Default (= 2.0.0)
+  - Boardy/Attachable (2.0.0):
     - Boardy/Core
-  - Boardy/ComponentKit (1.63.1):
+  - Boardy/ComponentKit (2.0.0):
     - Boardy/Core
-  - Boardy/Composable (1.63.1):
+  - Boardy/Composable (2.0.0):
     - Boardy/Attachable
-    - UIComposable (~> 1.0.1)
-  - Boardy/Core (1.63.1):
-    - UIComposable (~> 1.0.1)
-  - Boardy/Default (1.63.1):
+  - Boardy/Core (2.0.0):
+    - UIComposable/Core (~> 2.0)
+  - Boardy/Default (2.0.0):
     - Boardy/Attachable
     - Boardy/ComponentKit
     - Boardy/Composable
     - Boardy/Core
     - Boardy/ModulePlugin
-  - Boardy/ModulePlugin (1.63.1):
+  - Boardy/ModulePlugin (2.0.0):
     - Boardy/Attachable
+  - BoardyLegacy (2.0.0):
+    - Boardy (= 2.0.0)
   - Dashboard (0.1.0):
+    - Authentication
     - Boardy
   - DashboardPlugins (0.1.0):
     - Authentication
     - Boardy/ModulePlugin
     - Dashboard
     - EmployeeManagement
-    - SiFUtilities
-  - DiffableDataSources (0.5.0):
-    - DifferenceKit/AppKitExtension (~> 1.1)
-    - DifferenceKit/UIKitExtension (~> 1.1)
-  - DifferenceKit/Core (1.3.0)
-  - DifferenceKit/UIKitExtension (1.3.0):
-    - DifferenceKit/Core
   - EmployeeManagement (0.1.0):
     - Boardy
   - EmployeeManagementPlugins (0.1.0):
     - Authentication
     - Boardy/ModulePlugin
     - EmployeeManagement
-    - SiFUtilities
-  - SiFUtilities (4.28.0):
-    - SiFUtilities/Default (= 4.28.0)
-  - SiFUtilities/Boardy (4.28.0):
-    - Boardy/ComponentKit
-    - SiFUtilities/Loading
-    - SiFUtilities/Show
-  - SiFUtilities/Default (4.28.0):
-    - SiFUtilities/Boardy
-    - SiFUtilities/Endpoint
-    - SiFUtilities/Foundation
-    - SiFUtilities/Helpers
-    - SiFUtilities/IBDesignable
-    - SiFUtilities/KeyValue
-    - SiFUtilities/Loading
-    - SiFUtilities/Media
-    - SiFUtilities/Nib
-    - SiFUtilities/Runtime
-    - SiFUtilities/Show
-    - SiFUtilities/UIKit
-    - SiFUtilities/WeakObject
-  - SiFUtilities/Endpoint (4.28.0)
-  - SiFUtilities/Foundation (4.28.0)
-  - SiFUtilities/Helpers (4.28.0)
-  - SiFUtilities/IBDesignable (4.28.0):
-    - SiFUtilities/UIKit
-  - SiFUtilities/KeyValue (4.28.0)
-  - SiFUtilities/Loading (4.28.0):
-    - SiFUtilities/Foundation
-  - SiFUtilities/Media (4.28.0)
-  - SiFUtilities/Nib (4.28.0):
-    - SiFUtilities/Foundation
-  - SiFUtilities/Runtime (4.28.0):
-    - SiFUtilities/Foundation
-  - SiFUtilities/Show (4.28.0):
-    - SiFUtilities/UIKit
-  - SiFUtilities/UIKit (4.28.0)
-  - SiFUtilities/WeakObject (4.28.0)
-  - SwiftFormat/CLI (0.49.7)
-  - UIComposable (1.0.1):
-    - UIComposable/Default (= 1.0.1)
-  - UIComposable/Core (1.0.1)
-  - UIComposable/Default (1.0.1):
-    - UIComposable/Core
-    - UIComposable/UIKit
-  - UIComposable/DiffUI (1.0.1):
-    - DiffableDataSources
-    - UIComposable/Core
-  - UIComposable/UIKit (1.0.1):
-    - UIComposable/Core
+  - UIComposable/Core (2.0.1)
 
 DEPENDENCIES:
   - Authentication (from `submodules/Authentication`)
   - AuthenticationPlugins (from `submodules/Authentication`)
   - Boardy (from `../`)
-  - Boardy/ComponentKit (from `../`)
-  - Boardy/Composable (from `../`)
-  - Boardy/ModulePlugin (from `../`)
+  - BoardyLegacy (from `../`)
   - Dashboard (from `submodules/Dashboard`)
   - DashboardPlugins (from `submodules/Dashboard`)
   - EmployeeManagement (from `submodules/EmployeeManagement`)
   - EmployeeManagementPlugins (from `submodules/EmployeeManagement`)
-  - SiFUtilities
-  - SwiftFormat/CLI
-  - UIComposable/DiffUI
-
-SPEC REPOS:
-  trunk:
-    - DiffableDataSources
-    - DifferenceKit
-    - SiFUtilities
-    - SwiftFormat
-    - UIComposable
+  - UIComposable/Core (from `https://github.com/congncif/UIComposable.git`, tag `2.0.1`)
 
 EXTERNAL SOURCES:
   Authentication:
@@ -124,6 +57,8 @@ EXTERNAL SOURCES:
   AuthenticationPlugins:
     :path: submodules/Authentication
   Boardy:
+    :path: "../"
+  BoardyLegacy:
     :path: "../"
   Dashboard:
     :path: submodules/Dashboard
@@ -133,21 +68,26 @@ EXTERNAL SOURCES:
     :path: submodules/EmployeeManagement
   EmployeeManagementPlugins:
     :path: submodules/EmployeeManagement
+  UIComposable:
+    :git: https://github.com/congncif/UIComposable.git
+    :tag: 2.0.1
+
+CHECKOUT OPTIONS:
+  UIComposable:
+    :git: https://github.com/congncif/UIComposable.git
+    :tag: 2.0.1
 
 SPEC CHECKSUMS:
-  Authentication: d87578c03865995057e0951fc4bbc386236edf9d
-  AuthenticationPlugins: dbc14cded27c507a4e160d81d8561b86ab36ff08
-  Boardy: 8a5f0989105df99fe58ca7917fd0f66c41b2b1bd
-  Dashboard: 6e9b7ad513f594514f4b8ee3118db5da41a572d4
-  DashboardPlugins: 89dcf3a1cfdae0345f6977fe80b1ae2b470363bd
-  DiffableDataSources: 1ddde2de1978cc02619b2c3bfafab20e68b57279
-  DifferenceKit: ab185c4d7f9cef8af3fcf593e5b387fb81e999ca
-  EmployeeManagement: 05353f717ea0677dc3f310da95a12ed86a3ff045
-  EmployeeManagementPlugins: f8a5ae757eace7281875ab238456bdda89fe9e05
-  SiFUtilities: 9224ff24e7b3fce4da0206aac9179eb386210399
-  SwiftFormat: b70e3c776a74c67ce8bd140425a8c86d4a843759
-  UIComposable: 1d25a2857a45e0d087c12104deb3a399f3d828d7
+  Authentication: 0405c527989fd8e9e321c9830453c7ffaaa6ac83
+  AuthenticationPlugins: d4b5bf5e61bf982195d5c3ec02338c16654c2aa4
+  Boardy: 252a2557615192a868b8054ed3876a5142b47fcc
+  BoardyLegacy: d1f96281fe51e532d0e22b284d457ebc4bc91b82
+  Dashboard: 6fee0cc54c725881b08cdda18b9cf45bb1ec621f
+  DashboardPlugins: ee889740c05d639b153016c84ecf3c177e61c783
+  EmployeeManagement: 9e01795e74ff0cba587c46e31c4f843b01f89ccc
+  EmployeeManagementPlugins: ded8d44a5b7eedf9b9a4fe4d90b93a6f2f40e438
+  UIComposable: 49bd6ddb3749a42567b2b574392b55803f6a3b91
 
-PODFILE CHECKSUM: 3c7c6557ac12d82da88acea7014e2d9318709abb
+PODFILE CHECKSUM: 1644703b42f529649b87b7d0ad262a2f5adec0ca
 
 COCOAPODS: 1.17.0

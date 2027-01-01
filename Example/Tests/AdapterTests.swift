@@ -1,59 +1,68 @@
-//
-//  AdapterTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 8/28/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import XCTest
 
-class DesBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
-    typealias InputType = String
-    typealias OutputType = String
+private enum ConversionAction: BoardFlowAction { case confirmed }
 
-    func activate(withGuaranteedInput input: String) {
-        DispatchQueue.global().async { [unowned self] in
-            self.sendOutput(input)
-        }
-    }
+private enum TextIO: BoardIO {
+    typealias Input = String
+    typealias Output = String
+    typealias Command = Void
+    typealias Action = ConversionAction
 }
 
-class AdapterTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+private enum NumberIO: BoardIO {
+    typealias Input = Int
+    typealias Output = Int
+    typealias Command = Void
+    typealias Action = ConversionAction
+}
+
+private final class TextBoard: Board, TypedBoard {
+    typealias IO = TextIO
+    private(set) var inputs = [String]()
+    func activate(with input: String) {
+        inputs.append(input)
+        sendOutput(input)
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
+    func handle(command _: Void) { broadcastAction(.confirmed) }
+}
 
-    func testAdapterBoard() throws {
-        let board = DesBoard(identifier: "board-to-test")
-        let adapter = AdapterBoard<DesBoard, Int, Int>(
-            destination: board,
-            inputMapper: { String($0) },
-            outputMapper: { Int($0) ?? 0 }
-        )
+final class AdapterTests: XCTestCase {
+    private let numbers = BoardPort<NumberIO>("numbers")
+    private let text = BoardPort<TextIO>("text")
 
-        let motherboard: FlowMotherboard = Motherboard(boards: [adapter])
-
-        let expectation = expectation(description: "flow-test-expectation")
-        var result: Int?
-
-        (motherboard as FlowMotherboard).matchedFlow("board-to-test", with: Int.self).handle { output in
-            result = output
-            expectation.fulfill()
+    func testAdapterMapsBothDirectionsAndCompletesWithItsChild() {
+        let child = text.makeBoard { TextBoard(identifier: $0) }
+        let adapter = numbers.makeBoard { id in
+            AdapterBoard<NumberIO, TextBoard>(identifier: id, destination: child,
+                                              inputMapper: { String($0 + 1) },
+                                              outputMapper: { $0.count * 10 })
         }
+        let main = Motherboard(boards: [adapter])
+        let route = PortDestination(port: numbers, mainboard: main)
+        var output = [Int]()
+        var completed = [Bool]()
+        route.flow.handle { output.append($0) }
+        route.completion.handle { completed.append($0) }
 
-        motherboard.activation("board-to-test", with: Int.self).activate(with: 1)
+        route.activation.activate(with: 99)
+        child.complete(false)
 
-        waitForExpectations(timeout: hangGuardTimeout, handler: nil)
+        XCTAssertEqual(child.inputs, ["100"])
+        XCTAssertEqual(output, [30])
+        XCTAssertEqual(completed, [false])
+        XCTAssertTrue(main.boards.isEmpty)
+    }
 
-        XCTAssertEqual(result, 1)
-
-        board.complete(true)
-        XCTAssertEqual(motherboard.boards.count, 0)
+    func testIDentityAdapterKeepsCommandsAndActionsOnTheOuterRoute() {
+        let outer = BoardPort<TextIO>("outer")
+        let child = text.makeBoard { TextBoard(identifier: $0) }
+        let main = Motherboard(boards: [outer.makeBoard { AdapterBoard<TextIO, TextBoard>(identifier: $0, destination: child) }])
+        var actions = [ConversionAction]()
+        main.io(text).actionFlow.handle { _ in XCTFail("Private child event escaped") }
+        main.io(outer).actionFlow.handle { actions.append($0) }
+        main.io(outer).interaction.send()
+        XCTAssertEqual(actions, [.confirmed])
     }
 }

@@ -1,95 +1,75 @@
-//
-//  WrapperBoard.swift
-//  Boardy
-//
-//  Created by NGUYEN CHI CONG on 8/28/21.
-//
-
-import Foundation
-
-public final class AdapterBoard<Destination, In, Out>: Board, GuaranteedBoard, GuaranteedOutputSendingBoard, InteractableBoard, BoardDelegate where Destination: GuaranteedBoard, Destination: GuaranteedOutputSendingBoard {
-    public typealias InputType = In
-    public typealias OutputType = Out
-
+/// Maps a private destination to a different public service contract.
+public final class AdapterBoard<Outer: BoardIO, Destination: TypedBoard>: Board, TypedBoard, BoardDelegate
+    where Outer.Command == Destination.IO.Command, Outer.Action == Destination.IO.Action {
+    public typealias IO = Outer
     public let destination: Destination
+    private var inputMapper: (Outer.Input) -> Destination.IO.Input
+    private var outputMapper: (Destination.IO.Output) -> Outer.Output
 
-    private(set) var inputMapper: ((In) -> Destination.InputType)?
-    private(set) var outputMapper: ((Destination.OutputType) -> Out)?
-
-    public init(destination: Destination, inputMapper: @escaping (In) -> Destination.InputType, outputMapper: @escaping (Destination.OutputType) -> Out) {
+    public init(identifier: BoardID, destination: Destination,
+                inputMapper: @escaping (Outer.Input) -> Destination.IO.Input,
+                outputMapper: @escaping (Destination.IO.Output) -> Outer.Output) {
+        precondition(destination.delegate == nil && destination.identifier.contract == BoardPort<Destination.IO>.self)
         self.destination = destination
         self.inputMapper = inputMapper
         self.outputMapper = outputMapper
-        super.init(identifier: destination.identifier)
+        super.init(identifier: identifier)
         destination.delegate = self
     }
 
-    public func setInputMapper(_ mapper: @escaping (In) -> Destination.InputType) -> Self {
+    public func setInputMapper(_ mapper: @escaping (Outer.Input) -> Destination.IO.Input) -> Self {
         inputMapper = mapper
         return self
     }
 
-    public func setOutputMapper(_ mapper: @escaping (Destination.OutputType) -> Out) -> Self {
+    public func setOutputMapper(_ mapper: @escaping (Destination.IO.Output) -> Outer.Output) -> Self {
         outputMapper = mapper
         return self
     }
 
-    public func activationBarrier(withGuaranteedInput input: In) -> ActivationBarrier? {
-        if let mapper = inputMapper {
-            return destination.activationBarrier(withGuaranteedInput: mapper(input))
-        } else {
-            return destination.activationBarrier(withOption: input)
+    override public func putIntoContext(_ context: AnyObject) {
+        super.putIntoContext(context)
+        destination.putIntoContext(context)
+    }
+
+    public func activationBarrier(for input: Outer.Input) -> ActivationBarrier? {
+        destination.activationBarrier(for: inputMapper(input))
+    }
+
+    public func activate(with input: Outer.Input) { destination.activate(with: inputMapper(input)) }
+    public func handle(command: Outer.Command) { destination.handle(command: command) }
+
+    public func receiveOutput(from board: IdentifiableBoard, delivery: BoardDelivery) {
+        guard board === destination, board.delegate === self,
+              let data = delivery.take(self, delivery.channel, from: board) else { return }
+        switch delivery.channel {
+        case .output:
+            if let value = data as? Destination.IO.Output { sendOutput(outputMapper(value)) }
+        case .action:
+            if let action = data as? Outer.Action { broadcastAction(action) }
+        case .completion:
+            if let done = data as? Bool { complete(done) }
+        default: break
         }
     }
 
-    public func activate(withGuaranteedInput input: InputType) {
-        if let mapper = inputMapper {
-            destination.activate(withGuaranteedInput: mapper(input))
-        } else {
-            destination.activate(withOption: input)
-        }
-    }
+    public func shouldBypassGatewayBarrier() -> Bool { true }
+}
 
-    public func interact(command: Any?) {
-        if let destination = destination as? InteractableBoard {
-            destination.interact(command: command)
-        } else {
-            assertionFailure("⚠️ [\(identifier)] received an interaction command but it needs to conform \(InteractableBoard.self) to continue process!")
-        }
-    }
-
-    public func board(_: IdentifiableBoard, didSendData data: Any?) {
-        guard let rawData = data as? Destination.OutputType else {
-            sendToMotherboard(data: data)
-            return
-        }
-
-        if let mapper = outputMapper {
-            sendOutput(mapper(rawData))
-        } else {
-            sendToMotherboard(data: rawData)
-        }
-    }
-
-    public func shouldBypassGatewayBarrier() -> Bool {
-        true
+public extension AdapterBoard where Outer.Input == Destination.IO.Input {
+    convenience init(identifier: BoardID, destination: Destination, outputMapper: @escaping (Destination.IO.Output) -> Outer.Output) {
+        self.init(identifier: identifier, destination: destination, inputMapper: { $0 }, outputMapper: outputMapper)
     }
 }
 
-public extension AdapterBoard where Destination.InputType == In {
-    convenience init(destination: Destination, outputMapper: @escaping (Destination.OutputType) -> Out) {
-        self.init(destination: destination, inputMapper: { $0 }, outputMapper: outputMapper)
+public extension AdapterBoard where Outer.Output == Destination.IO.Output {
+    convenience init(identifier: BoardID, destination: Destination, inputMapper: @escaping (Outer.Input) -> Destination.IO.Input) {
+        self.init(identifier: identifier, destination: destination, inputMapper: inputMapper, outputMapper: { $0 })
     }
 }
 
-public extension AdapterBoard where Destination.OutputType == Out {
-    convenience init(destination: Destination, inputMapper: @escaping (In) -> Destination.InputType) {
-        self.init(destination: destination, inputMapper: inputMapper, outputMapper: { $0 })
-    }
-}
-
-public extension AdapterBoard where Destination.InputType == In, Destination.OutputType == Out {
-    convenience init(destination: Destination) {
-        self.init(destination: destination, inputMapper: { $0 }, outputMapper: { $0 })
+public extension AdapterBoard where Outer.Input == Destination.IO.Input, Outer.Output == Destination.IO.Output {
+    convenience init(identifier: BoardID, destination: Destination) {
+        self.init(identifier: identifier, destination: destination, inputMapper: { $0 }, outputMapper: { $0 })
     }
 }

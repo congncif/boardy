@@ -8,18 +8,27 @@
 import Foundation
 
 public protocol OutputSpecifications {
-    var identifier: BoardID { get }
+    var outputRoute: OutputRoute { get }
 
     func validateOutput(_ data: Any?) -> Bool
 }
 
+public struct OutputRoute {
+    let id: BoardID
+    public init(_ id: BoardID) { self.id = id }
+}
+
+extension OutputSpecifications {
+    var identifier: BoardID { outputRoute.id }
+}
+
 public struct GeneralOutputSpecifications: OutputSpecifications {
     public init(identifier: BoardID, validation: ((Any?) -> Bool)? = nil) {
-        self.identifier = identifier
+        outputRoute = OutputRoute(identifier)
         self.validation = validation ?? { data in !isSilentData(data) }
     }
 
-    public let identifier: BoardID
+    public let outputRoute: OutputRoute
     public let validation: (Any?) -> Bool
 
     public func validateOutput(_ data: Any?) -> Bool { validation(data) }
@@ -27,15 +36,35 @@ public struct GeneralOutputSpecifications: OutputSpecifications {
 
 public struct GuaranteedOutputSpecifications<Value>: OutputSpecifications {
     public init(identifier: BoardID, valueType: Value.Type) {
-        self.identifier = identifier
+        outputRoute = OutputRoute(identifier)
         self.valueType = valueType
     }
 
-    public let identifier: BoardID
+    public let outputRoute: OutputRoute
     public let valueType: Value.Type
 
     public func validateOutput(_ data: Any?) -> Bool {
         data is Value
+    }
+}
+
+public struct PortOutputSpecification<Value> {
+    fileprivate let base: GuaranteedOutputSpecifications<Value>
+}
+
+public extension BoardPort {
+    var outputSpecification: PortOutputSpecification<IO.Output> {
+        .init(base: GuaranteedOutputSpecifications(identifier: id, valueType: IO.Output.self))
+    }
+}
+
+struct OutputKey: Hashable {
+    let id: BoardID
+    let contract: ObjectIdentifier?
+
+    init(_ id: BoardID) {
+        self.id = id
+        contract = id.contract.map { ObjectIdentifier($0) }
     }
 }
 
@@ -54,9 +83,9 @@ public class OutputCombinedFlow: BoardFlow {
 
     let handler: ([Any]) -> Void
 
-    private let outputValues = Locked<[BoardID: Any]>([:])
+    private let outputValues = Locked<[OutputKey: Any]>([:])
 
-    public var matchedIdentifiers: [BoardID] {
+    var matchedIdentifiers: [BoardID] {
         specifications.map { $0.identifier }
     }
 
@@ -81,24 +110,23 @@ public class OutputCombinedFlow: BoardFlow {
     }
 
     public func match(with output: BoardOutputModel) -> Bool {
-        guard matchedIdentifiers.contains(output.identifier) else { return false }
-        guard let spec = specifications.first(where: { $0.identifier == output.identifier }) else {
-            return true
+        let matching = specifications.filter { OutputKey($0.identifier) == OutputKey(output.identifier) }
+        return !matching.isEmpty && matching.allSatisfy {
+            $0.identifier.matches(output) && $0.validateOutput(output.data)
         }
-        return spec.validateOutput(output.data)
     }
 
     public func doNext(with output: BoardOutputModel) {
         let result: [Any]? = outputValues.withLock { values in
-            values[output.identifier] = filterValidOutputData(output) as Any
+            values[OutputKey(output.identifier)] = filterValidOutputData(output) as Any
 
             guard matchedIdentifiers.allSatisfy({
-                values[$0] != nil
+                values[OutputKey($0)] != nil
             }) else {
                 return nil
             }
 
-            let completed = matchedIdentifiers.map { values[$0]! }
+            let completed = matchedIdentifiers.map { values[OutputKey($0)]! }
             if case .batchOneByOne = strategy {
                 values.removeAll()
             }
@@ -467,6 +495,183 @@ public extension FlowManageable {
                                                   action(unboxedTarget, v1, v2, v3, v4, v5)
                                               })
         registerFlow(generalFlow)
+        return self
+    }
+}
+
+public extension FlowManageable {
+    @discardableResult
+    func registerCombinedFlow<Output>(_ specs: [PortOutputSpecification<Output>],
+                                      strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                      nextHandler: @escaping ([Output]) -> Void) -> Self {
+        let generalFlow = OutputCombinedCollectionFlow(specs: specs.map(\.base), strategy: strategy, handler: nextHandler)
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<Target, Output>(_ specs: [PortOutputSpecification<Output>],
+                                              strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                              target: Target,
+                                              action: @escaping (Target, [Output]) -> Void) -> Self {
+        let box = ObjectBox()
+        box.setObject(target)
+
+        let generalFlow = OutputCombinedCollectionFlow(specs: specs.map(\.base), strategy: strategy, handler: { [box] output in
+            guard let unboxedTarget = box.unboxed(Target.self) else { return }
+            action(unboxedTarget, output)
+        })
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<O1, O2>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                      _ outputSpecifications2: PortOutputSpecification<O2>,
+                                      strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                      nextHandler: @escaping (O1, O2) -> Void) -> Self {
+        let generalFlow = OutputCombined2Flow(spec1: outputSpecifications1.base, spec2: outputSpecifications2.base, strategy: strategy, handler: nextHandler)
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<Target, O1, O2>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                              _ outputSpecifications2: PortOutputSpecification<O2>,
+                                              strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                              target: Target,
+                                              action: @escaping (Target, O1, O2) -> Void) -> Self {
+        let box = ObjectBox()
+        box.setObject(target)
+
+        let generalFlow = OutputCombined2Flow(spec1: outputSpecifications1.base, spec2: outputSpecifications2.base, strategy: strategy, handler: { [box] v1, v2 in
+            guard let unboxedTarget = box.unboxed(Target.self) else { return }
+            action(unboxedTarget, v1, v2)
+        })
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<O1, O2, O3>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                          _ outputSpecifications2: PortOutputSpecification<O2>,
+                                          _ outputSpecifications3: PortOutputSpecification<O3>,
+                                          strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                          nextHandler: @escaping (O1, O2, O3) -> Void) -> Self {
+        let generalFlow = OutputCombined3Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              strategy: strategy,
+                                              handler: nextHandler)
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<Target, O1, O2, O3>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                                  _ outputSpecifications2: PortOutputSpecification<O2>,
+                                                  _ outputSpecifications3: PortOutputSpecification<O3>,
+                                                  strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                                  target: Target,
+                                                  action: @escaping (Target, O1, O2, O3) -> Void) -> Self {
+        let box = ObjectBox()
+        box.setObject(target)
+
+        let generalFlow = OutputCombined3Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              strategy: strategy,
+                                              handler: { [box] v1, v2, v3 in
+                                                  guard let unboxedTarget = box.unboxed(Target.self) else { return }
+                                                  action(unboxedTarget, v1, v2, v3)
+                                              })
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<O1, O2, O3, O4>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                              _ outputSpecifications2: PortOutputSpecification<O2>,
+                                              _ outputSpecifications3: PortOutputSpecification<O3>,
+                                              _ outputSpecifications4: PortOutputSpecification<O4>,
+                                              strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                              nextHandler: @escaping (O1, O2, O3, O4) -> Void) -> Self {
+        let generalFlow = OutputCombined4Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              spec4: outputSpecifications4.base,
+                                              strategy: strategy,
+                                              handler: nextHandler)
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<Target, O1, O2, O3, O4>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                                      _ outputSpecifications2: PortOutputSpecification<O2>,
+                                                      _ outputSpecifications3: PortOutputSpecification<O3>,
+                                                      _ outputSpecifications4: PortOutputSpecification<O4>,
+                                                      strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                                      target: Target,
+                                                      action: @escaping (Target, O1, O2, O3, O4) -> Void) -> Self {
+        let box = ObjectBox()
+        box.setObject(target)
+
+        let generalFlow = OutputCombined4Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              spec4: outputSpecifications4.base,
+                                              strategy: strategy,
+                                              handler: { [box] v1, v2, v3, v4 in
+                                                  guard let unboxedTarget = box.unboxed(Target.self) else { return }
+                                                  action(unboxedTarget, v1, v2, v3, v4)
+                                              })
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<O1, O2, O3, O4, O5>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                                  _ outputSpecifications2: PortOutputSpecification<O2>,
+                                                  _ outputSpecifications3: PortOutputSpecification<O3>,
+                                                  _ outputSpecifications4: PortOutputSpecification<O4>,
+                                                  _ outputSpecifications5: PortOutputSpecification<O5>,
+                                                  strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                                  nextHandler: @escaping (O1, O2, O3, O4, O5) -> Void) -> Self {
+        let generalFlow = OutputCombined5Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              spec4: outputSpecifications4.base,
+                                              spec5: outputSpecifications5.base,
+                                              strategy: strategy,
+                                              handler: nextHandler)
+        portFlows.add(owner: self, flow: generalFlow)
+        return self
+    }
+
+    @discardableResult
+    func registerCombinedFlow<Target, O1, O2, O3, O4, O5>(_ outputSpecifications1: PortOutputSpecification<O1>,
+                                                          _ outputSpecifications2: PortOutputSpecification<O2>,
+                                                          _ outputSpecifications3: PortOutputSpecification<O3>,
+                                                          _ outputSpecifications4: PortOutputSpecification<O4>,
+                                                          _ outputSpecifications5: PortOutputSpecification<O5>,
+                                                          strategy: OutputCombinedFlow.Strategy = .batchOneByOne,
+                                                          target: Target,
+                                                          action: @escaping (Target, O1, O2, O3, O4, O5) -> Void) -> Self {
+        let box = ObjectBox()
+        box.setObject(target)
+
+        let generalFlow = OutputCombined5Flow(spec1: outputSpecifications1.base,
+                                              spec2: outputSpecifications2.base,
+                                              spec3: outputSpecifications3.base,
+                                              spec4: outputSpecifications4.base,
+                                              spec5: outputSpecifications5.base,
+                                              strategy: strategy,
+                                              handler: { [box] v1, v2, v3, v4, v5 in
+                                                  guard let unboxedTarget = box.unboxed(Target.self) else { return }
+                                                  action(unboxedTarget, v1, v2, v3, v4, v5)
+                                              })
+        portFlows.add(owner: self, flow: generalFlow)
         return self
     }
 }

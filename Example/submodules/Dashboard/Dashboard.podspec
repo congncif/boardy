@@ -13,10 +13,11 @@ Pod::Spec.new do |s|
   s.source = { :git => "https://github.com/ifsolution/Dashboard.git", :tag => s.version.to_s }
   s.social_media_url = "https://twitter.com/congncif"
 
-  s.ios.deployment_target = "11.0"
+  s.ios.deployment_target = "15.0"
   s.swift_version = "5"
 
   s.source_files = "IO/**/*.swift"
 
   s.dependency "Boardy"
+  s.dependency "Authentication"
 end

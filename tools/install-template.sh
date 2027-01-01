@@ -1,35 +1,33 @@
 #!/bin/bash
-
 set -euo pipefail
 
-readonly REVISION="892828b9c003d1194fb044921000708345e00493"
-readonly REPOSITORY_URL="https://github.com/congncif/module-template.git"
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-readonly SCRIPT_DIR
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-readonly REPO_ROOT
-LOCAL_TMP_ROOT="${BOARDY_LOCAL_TMPDIR:-$REPO_ROOT/.build-local/tmp}"
-readonly LOCAL_TMP_ROOT
+SOURCE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/templates"
+DESTINATION="${BOARDY_TEMPLATE_DIR:-$HOME/Library/Developer/Xcode/Templates/Project Templates/iOS/Application}"
+case "$#:${1-}" in
+    0:|1:--v2) version=v2 ;;
+    1:--v1) version=v1 ;;
+    *) echo "Cách dùng: $0 [--v1|--v2]" >&2; exit 2 ;;
+esac
 
-mkdir -p "$LOCAL_TMP_ROOT"
+mkdir -p "$DESTINATION"
+stage=$(mktemp -d "$DESTINATION/.boardy.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+cp -R "$SOURCE/$version/Xcode/"*.xctemplate "$stage/"
 
-WORK_DIR="$(mktemp -d "$LOCAL_TMP_ROOT/install-template.XXXXXX")"
-readonly WORK_DIR
-readonly CHECKOUT_DIR="$WORK_DIR/module-template"
-trap 'rm -rf "$WORK_DIR"' EXIT
-
-git clone --filter=blob:none "$REPOSITORY_URL" "$CHECKOUT_DIR"
-git -C "$CHECKOUT_DIR" checkout --detach "$REVISION"
-
-ACTUAL_REVISION="$(git -C "$CHECKOUT_DIR" rev-parse HEAD)"
-readonly ACTUAL_REVISION
-if [[ "$ACTUAL_REVISION" != "$REVISION" ]]; then
-    echo "Revision mismatch: expected $REVISION, got $ACTUAL_REVISION" >&2
-    exit 1
+# Boardy 1.x chưa có API lọc nguồn. Giới hạn extension trong từng file sinh ra.
+if [[ "$version" == v1 ]]; then
+    for board in "$stage/Full UI Board.xctemplate/"*/*Board.swift; do
+        printf '\n' >> "$board"
+        cat "$SOURCE/v1/Bus+Source.swift" >> "$board"
+    done
 fi
-echo "Verified module-template revision $ACTUAL_REVISION"
 
-(
-    cd "$CHECKOUT_DIR"
-    sh ./install-template.sh
-)
+# Chỉ thay các gói Boardy đã biết. Chép đè từng file sẽ giữ lại biến thể cũ.
+for template in "$SOURCE"/{v1,v2}/Xcode/*.xctemplate; do
+    name=${template##*/}
+    rm -rf "$DESTINATION/$name"
+    if [[ -d "$stage/$name" ]]; then
+        mv "$stage/$name" "$DESTINATION/"
+    fi
+done
+echo "Đã cài template Boardy $version tại $DESTINATION"

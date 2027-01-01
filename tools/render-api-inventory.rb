@@ -10,7 +10,7 @@ EXCLUDED_DECL_KINDS = %w[Root Import ImportDecl].freeze
 CLASSIFICATIONS = %w[Supported Deprecated Legacy-compatible Experimental/deferred].freeze
 HEADER = [
   "Declaration key", "USR", "Graph kind", "Decl kind", "Printed declaration", "Area",
-  "Classification", "Change from 1.60.1", "Replacement/deprecation window"
+  "Classification", "Change from baseline", "Replacement/deprecation window"
 ].freeze
 
 def parse_options
@@ -18,7 +18,7 @@ def parse_options
   parser = OptionParser.new do |p|
     p.banner = "Usage: render-api-inventory.rb generate|verify --api PATH --output/--inventory PATH [--baseline-api PATH]"
     p.on("--api PATH", "API-digester JSON") { |value| options[:api] = value }
-    p.on("--baseline-api PATH", "Optional 1.60.1 API-digester JSON") { |value| options[:baseline] = value }
+    p.on("--baseline-api PATH", "Optional baseline API-digester JSON") { |value| options[:baseline] = value }
     p.on("--output PATH", "Markdown output for generate") { |value| options[:output] = value }
     p.on("--inventory PATH", "Markdown input for verify") { |value| options[:inventory] = value }
   end
@@ -118,7 +118,7 @@ def generate(options)
   rows = records(load_json(options[:api]))
   baseline = baseline_keys(options[:baseline])
   lines = [
-    "# Boardy 1.61 public API inventory",
+    "# Boardy public API inventory",
     "",
     "Generated from the Swift API Digester graph. Structural, reference/type and import nodes are excluded.",
     "Every eligible declaration has exactly one `usr:` or deterministic `synthetic:` key.",

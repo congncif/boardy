@@ -3,26 +3,16 @@
 //  Authentication
 //
 //  Created by NGUYEN CHI CONG on 28/6/24.
-//  Compatible with Boardy 1.54 or later
+//  Boardy 2.0
 //
 
 import Boardy
 import Foundation
 
-// MARK: - Input
+public enum LoginIO: BoardIO {
+    public typealias Output = User
+}
 
-public typealias LoginInput = Void
-
+public typealias LoginInput = LoginIO.Input
+public typealias LoginOutput = LoginIO.Output
 public typealias LoginParameter = LoginInput
-
-// MARK: - Output
-
-public typealias LoginOutput = User
-
-// MARK: - Command
-
-public typealias LoginCommand = Void
-
-// MARK: - Action
-
-public enum LoginAction: BoardFlowAction {}

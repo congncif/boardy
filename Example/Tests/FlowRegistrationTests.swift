@@ -1,23 +1,5 @@
-//
-//  FlowRegistrationTests.swift
-//  Boardy_Tests
-//
-//  Coverage plan items 1.7 and 1.8 — the flow-registration overloads that no test reached.
-//  See docs/02-working-docs/review/2026-08-02-coverage-plan.md §4.
-//
-//  1.7 The four registration overloads at 0%: the `target:` form of `registerGeneralFlow`, both
-//      `registerFlow(matchedIdentifiers:…)` forms, and `registerCompletionFlow`. What distinguishes
-//      them is not that they route data — every flow does — but *what they decline to route*: a
-//      general flow ignores the sender's identity and keys only off the output type, a dedicated flow
-//      skips a type mismatch silently where its guaranteed sibling reports one, and a completion flow
-//      answers only to `CompleteAction`.
-//
-//  1.8 `bindToBus:` and `sendOutputThrough:`, in both the dedicated and guaranteed forms. These are
-//      the composition primitives: one forwards a board's output onto a Bus, the other makes another
-//      board re-emit it as its own.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import XCTest
 
 // MARK: - Fixtures
@@ -48,7 +30,7 @@ private final class Collector {
 }
 
 /// Raises a `CompleteAction` instead of a value, which is what `registerCompletionFlow` listens for.
-private final class CompletingBoard: Board, ActivatableBoard {
+private final class CompletingBoard: Board, LegacyActivatableBoard {
     func activate(withOption option: Any?) {
         complete((option as? Bool) ?? true)
     }
@@ -104,16 +86,16 @@ final class FlowRegistrationTests: XCTestCase {
 
     /// The target is boxed weakly, so a released target silences the flow instead of resurrecting it
     /// or crashing. This is what lets a screen register a flow without owning its own teardown.
-    func testGeneralFlowHoldsAClassTargetWeakly() {
+    func testGeneralFlowHoldsAClassTargetWeakly() throws {
         let motherboard = Motherboard()
         let sender = SyncEmittingBoard<Payload>(identifier: .sender)
         motherboard.addBoard(sender)
 
         var collector: Collector? = Collector()
-        weak var weakCollector = collector
+        weak let weakCollector = collector
         var handlerCalls = 0
 
-        motherboard.registerGeneralFlow(target: collector!, uniqueOutputType: Payload.self) { target, output in
+        motherboard.registerGeneralFlow(target: try XCTUnwrap(collector), uniqueOutputType: Payload.self) { target, output in
             handlerCalls += 1
             target.collect(output)
         }
@@ -151,28 +133,24 @@ final class FlowRegistrationTests: XCTestCase {
         XCTAssertEqual(received, [Payload(text: "listed")])
     }
 
-    /// The documented difference from `registerGuaranteedFlow`: "If data matches with Output type,
-    /// handler will be executed, otherwise the handler will be skipped." Skipped, not asserted — so
-    /// a listed sender emitting another type must pass through quietly.
-    func testDedicatedFlowSkipsMismatchedTypeWithoutTrapping() {
-        let motherboard = Motherboard()
+    func testDedicatedFlowDeliversOnlyMatchingPayloadsFromListedSenders() {
         let sender = SyncEmittingBoard<OtherPayload>(identifier: .sender)
-        motherboard.addBoard(sender)
-
+        let peer = SyncEmittingBoard<Payload>(identifier: .otherSender)
+        let motherboard = Motherboard(boards: [sender, peer])
         var received: [Payload] = []
-        motherboard.registerFlow(matchedIdentifiers: [.sender], uniqueOutputType: Payload.self) {
+        motherboard.registerFlow(matchedIdentifiers: [.sender, .otherSender], uniqueOutputType: Payload.self) {
             received.append($0)
         }
 
         sender.activate(withGuaranteedInput: OtherPayload(number: 1))
+        XCTAssertTrue(received.isEmpty)
 
-        XCTAssertTrue(received.isEmpty, "a mismatched type must be skipped, not delivered")
+        let payload = Payload(text: "matching")
+        peer.activate(withGuaranteedInput: payload)
+        XCTAssertEqual(received, [payload])
     }
 
-    // MARK: registerFlow(matchedIdentifiers:target:uniqueOutputType:nextHandler:)
-
-    /// The `target:` variant filters the same way and, like the general form, holds the target weakly.
-    func testDedicatedFlowWithTargetFiltersAndHoldsTargetWeakly() {
+    func testDedicatedFlowWithTargetFiltersAndHoldsTargetWeakly() throws {
         let motherboard = Motherboard()
         let listed = SyncEmittingBoard<Payload>(identifier: .sender)
         let unlisted = SyncEmittingBoard<Payload>(identifier: .otherSender)
@@ -180,12 +158,12 @@ final class FlowRegistrationTests: XCTestCase {
         motherboard.addBoard(unlisted)
 
         var collector: Collector? = Collector()
-        weak var weakCollector = collector
+        weak let weakCollector = collector
         var handlerCalls = 0
 
         motherboard.registerFlow(
             matchedIdentifiers: [.sender],
-            target: collector!,
+            target: try XCTUnwrap(collector),
             uniqueOutputType: Payload.self
         ) { target, output in
             handlerCalls += 1
@@ -264,7 +242,10 @@ final class FlowRegistrationTests: XCTestCase {
 
         emitter.activate(withGuaranteedInput: Payload(text: "not a completion"))
 
-        XCTAssertTrue(completions.isEmpty, "only a CompleteAction may reach a completion flow")
+        XCTAssertTrue(completions.isEmpty)
+
+        emitter.complete(false)
+        XCTAssertEqual(completions, [false])
     }
 
     /// The variadic form is a thin forward to the array form; both must accept the same identifier.
@@ -403,7 +384,7 @@ extension FlowRegistrationTests {
     /// the caller owns the Bus's lifetime, and dropping it stops delivery rather than leaking it.
     /// Worth pinning — a consumer who builds a Bus inline at the registration site gets silence, and
     /// a change to strong boxing would show up as a leak instead of as this failure.
-    func testFlowDoesNotKeepTheBusAliveOnTheCallersBehalf() {
+    func testFlowDoesNotKeepTheBusAliveOnTheCallersBehalf() throws {
         let motherboard = Motherboard()
         let sender = SyncEmittingBoard<Payload>(identifier: .sender)
         motherboard.addBoard(sender)
@@ -411,12 +392,12 @@ extension FlowRegistrationTests {
         var delivered: [Payload] = []
         var bus: Bus<Payload>? = Bus<Payload>()
         bus?.deliver { delivered.append($0) }
-        motherboard.registerFlow(matchedIdentifiers: .sender, bindToBus: bus!)
+        motherboard.registerFlow(matchedIdentifiers: .sender, bindToBus: try XCTUnwrap(bus))
 
         sender.activate(withGuaranteedInput: Payload(text: "while the caller holds it"))
         XCTAssertEqual(delivered, [Payload(text: "while the caller holds it")])
 
-        weak var weakBus = bus
+        weak let weakBus = bus
         bus = nil
         XCTAssertNil(weakBus, "the flow must not retain the bus")
 

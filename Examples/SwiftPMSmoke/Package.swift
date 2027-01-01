@@ -1,11 +1,12 @@
-// swift-tools-version: 5.9
+// swift-tools-version: 6.4
 import PackageDescription
 
 let package = Package(
     name: "BoardySmoke",
-    platforms: [.iOS(.v14)],
+    platforms: [.iOS(.v15)],
     products: [
         .library(name: "BoardySmoke", targets: ["BoardySmoke"]),
+        .library(name: "BoardySmokeSwift5", targets: ["BoardySmokeSwift5"]),
     ],
     dependencies: [
         .package(path: "../.."),
@@ -16,8 +17,17 @@ let package = Package(
             dependencies: [
                 .product(name: "Boardy", package: "boardy"),
             ],
-            path: "Sources/BoardySmoke"
+            path: "Sources/BoardySmoke",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "BoardySmokeSwift5",
+            dependencies: [
+                .product(name: "Boardy", package: "boardy"),
+            ],
+            path: "Sources/BoardySmokeSwift5",
+            swiftSettings: [.swiftLanguageMode(.v5)]
         ),
     ],
-    swiftLanguageVersions: [.v5]
+    swiftLanguageModes: [.v5, .v6]
 )

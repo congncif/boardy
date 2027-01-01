@@ -47,7 +47,7 @@ body:
     attributes:
       label: Xcode version
       description: Copy the Xcode version and build number from `xcodebuild -version`.
-      placeholder: "Xcode 26.4.1, build ..."
+      placeholder: "Xcode 27.3, build ..."
     validations:
       required: true
 
@@ -56,7 +56,7 @@ body:
     attributes:
       label: Swift version and language mode
       description: Include the compiler version and whether the target builds in Swift 5 or Swift 6 mode.
-      placeholder: "Swift 6.x compiler, Swift 5 language mode"
+      placeholder: "Swift 6.4 compiler, Swift 5 language mode"
     validations:
       required: true
 
@@ -66,8 +66,8 @@ body:
       label: iOS environment
       description: Provide the deployment target, runtime OS, and physical-device or simulator model.
       placeholder: |
-        Deployment target: iOS 14.0
-        Runtime: iOS 26.4
+        Deployment target: iOS 15.0
+        Runtime: iOS 27.3
         Device/simulator: iPhone 17 Simulator
     validations:
       required: true

@@ -1,0 +1,22 @@
+@_spi(BoardPortDeclaration) import Boardy
+
+enum OtherAction: BoardFlowAction {}
+
+enum ActualIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+    typealias Command = Bool
+}
+enum ExpectedIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+    typealias Command = Bool
+    typealias Action = OtherAction
+}
+
+func mismatch<B: TypedBoard>(
+    _ producer: any BoardDynamicProducer, _ factory: @escaping (BoardID) -> B
+) where B.IO == ActualIO {
+    let port = BoardPort<ExpectedIO>("fixture")
+    producer.registerBoard(port: port, factory: factory) // expected-error {{requires the types 'ExpectedIO' and 'ActualIO' be equivalent}}
+}

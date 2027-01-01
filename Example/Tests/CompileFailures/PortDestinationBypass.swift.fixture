@@ -1,0 +1,6 @@
+import Boardy
+import Authentication
+
+func bypass(_ main: any FlowMotherboard) {
+    _ = PortDestination(port: .login, mainboard: main) // expected-error {{initializer is inaccessible due to '@_spi'}}
+}

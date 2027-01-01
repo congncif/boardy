@@ -179,7 +179,7 @@ struct BlockHandler<Input, Output> {
 public extension BlockTaskBoard {
     convenience init(identifier: BoardID,
                      executingType: ExecutingType = .default,
-                     execute work: @escaping (BlockTaskBoard<Input, Output>, Input, @escaping ExecutorCompletion) -> Void) {
+                     execute work: @escaping (BlockTaskBoard<IO>, Input, @escaping ExecutorCompletion) -> Void) {
         self.init(identifier: identifier, executingType: executingType, executor: { board, input, completion in
             work(board, input, completion)
             return .none
@@ -384,12 +384,18 @@ private extension DirectCancelerState {
 /// - Important: the terminal sequence (`success`/`error` → output → processing → completion → board
 ///   completion) is a published contract, and it stays on the executor the work completed on. It is
 ///   deliberately not hopped to the main thread; UIKit work must hop itself.
-public final class BlockTaskBoard<Input, Output>: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
+public protocol BlockTaskIO: BoardIO where Command == Never, Action == BoardFlowNoneAction, Input == BlockTaskParameter<Payload, Output> {
+    associatedtype Payload
+}
+
+public final class BlockTaskBoard<IO: BlockTaskIO>: Board, TypedBoard {
+    public typealias Input = IO.Payload
+    public typealias Output = IO.Output
     public typealias InputType = BlockTaskParameter<Input, Output>
     public typealias OutputType = Output
 
     public typealias ExecutorCompletion = (Result<Output, Error>) -> Void
-    public typealias Executor = (BlockTaskBoard<Input, Output>, Input, @escaping ExecutorCompletion) -> BlockTaskCanceler
+    public typealias Executor = (BlockTaskBoard<IO>, Input, @escaping ExecutorCompletion) -> BlockTaskCanceler
 
     private let executor: Executor
     private let executingType: ExecutingType
@@ -424,21 +430,11 @@ public final class BlockTaskBoard<Input, Output>: Board, GuaranteedBoard, Guaran
         cancelPendingTasksIfNeeded()
     }
 
-    // FIXME: - not working?
-    public var inputAdapters: [(Any?) -> BlockTaskParameter<Input, Output>?] {
-        [{ input in
-            guard let input = input as? Input else {
-                return nil
-            }
-            return BlockTaskParameter<Input, Output>(input: input)
-        }]
-    }
-
     public func shouldBypassGatewayBarrier() -> Bool {
         allowBypassGatewayBarrier
     }
 
-    public func activate(withGuaranteedInput input: InputType) {
+    public func activate(with input: InputType) {
         let taskID = UUID().uuidString
         let handler = BlockHandler(
             input: input.input,
@@ -602,10 +598,10 @@ public final class BlockTaskBoard<Input, Output>: Board, GuaranteedBoard, Guaran
 
 /// `@unchecked Sendable` is safe because `stateLock` is the sole owner of phase/canceler mutation,
 /// the board reference is weak, and executor callbacks/canceler invocation always happen outside it.
-final class BlockTaskExecutionOperation<In, Out>: Operation, @unchecked Sendable {
+final class BlockTaskExecutionOperation<IO: BlockTaskIO>: Operation, @unchecked Sendable {
     private let taskID: String
-    private let input: In
-    private weak var taskBoard: BlockTaskBoard<In, Out>?
+    private let input: IO.Payload
+    private weak var taskBoard: BlockTaskBoard<IO>?
 
     private enum TerminalReason {
         case completed
@@ -628,7 +624,7 @@ final class BlockTaskExecutionOperation<In, Out>: Operation, @unchecked Sendable
     private var phase: Phase = .ready
     private var canceler: BlockTaskCanceler?
 
-    init(taskID: String, input: In, taskBoard: BlockTaskBoard<In, Out>) {
+    init(taskID: String, input: IO.Payload, taskBoard: BlockTaskBoard<IO>) {
         self.taskBoard = taskBoard
         self.taskID = taskID
         self.input = input

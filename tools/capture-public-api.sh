@@ -38,7 +38,7 @@ if ! XCODE_VERSION_OUTPUT="$(DEVELOPER_DIR="$DEVELOPER_DIR" xcodebuild -version 
     exit 65
 fi
 XCODE_VERSION_LINE="$(printf '%s\n' "$XCODE_VERSION_OUTPUT" | sed -n '1p')"
-MIN_XCODE_VERSION="${BOARDY_MIN_XCODE_VERSION:-Xcode 26.4.1}"
+MIN_XCODE_VERSION="${BOARDY_MIN_XCODE_VERSION:-Xcode 27}"
 if [ "${BOARDY_ALLOW_XCODE_MISMATCH:-0}" != "1" ]; then
     if ! printf '%s\n' "$XCODE_VERSION_LINE" "$MIN_XCODE_VERSION" | sort -V | tail -n1 | grep -qx "$XCODE_VERSION_LINE"; then
         echo "Need at least $MIN_XCODE_VERSION, found: $XCODE_VERSION_LINE. Set BOARDY_ALLOW_XCODE_MISMATCH=1 to override." >&2
@@ -54,11 +54,11 @@ HOST_ARCH="$(uname -m)"
 case "$HOST_ARCH" in
     arm64)
         INTERFACE_SLICE="arm64-apple-ios-simulator.swiftinterface"
-        DIGESTER_TARGET="arm64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="arm64-apple-ios15.0-simulator"
         ;;
     x86_64)
         INTERFACE_SLICE="x86_64-apple-ios-simulator.swiftinterface"
-        DIGESTER_TARGET="x86_64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="x86_64-apple-ios15.0-simulator"
         ;;
     *)
         echo "Unsupported host architecture: $HOST_ARCH" >&2
@@ -140,7 +140,27 @@ trap 'rm -rf "$TEMP_ROOT"' EXIT
 
 INTERFACE_TEMP="$TEMP_ROOT/Boardy.swiftinterface"
 API_TEMP="$TEMP_ROOT/Boardy.api.json"
-cp "$PUBLIC_INTERFACE" "$INTERFACE_TEMP"
+# Giữ cách viết của baseline 2.x, chỉ chuẩn hóa bản sao public.
+python3 - "$PUBLIC_INTERFACE" > "$INTERFACE_TEMP" <<'PYTHON'
+import re
+import sys
+
+# Swift 6.4 in Boardy::Alert.Boardy::Style cho Boardy.Alert.Style.
+# Giữ nguyên literal (giá trị mặc định, thông báo availability) và comment.
+tokens = re.compile(r'"(?:\\.|[^"\\])*"|//.*|\.Boardy::|\b(Boardy|Foundation|ObjectiveC|Swift|UIComposable|UIKit)::')
+
+def normalize(match):
+    if match.group(1):
+        return match.group(1) + "."
+    return "." if match[0] == ".Boardy::" else match[0]
+
+with open(sys.argv[1], encoding="utf-8") as source:
+    for line in source:
+        if line.startswith("// swift-module-flags: "):
+            line = re.sub(r" -language-mode 5(?=\s|$)", " -swift-version 5", line)
+            line = re.sub(r" -package-name BoardyRuntime(?=\s|$)", "", line)
+        sys.stdout.write(tokens.sub(normalize, line) if line.strip() else "\n")
+PYTHON
 
 FRAMEWORK_ARGUMENTS=()
 for framework_parent in "${FRAMEWORK_SEARCH_PATHS[@]}"; do

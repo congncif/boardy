@@ -1,89 +1,58 @@
-//
-//  AttachableTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 1/28/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
 @testable import Boardy
 import XCTest
 
-class MainObject: AttachableObject {
-    deinit {
-        print("deinit")
-    }
-}
+private final class Owner: AttachableObject {}
+private final class Attachment: AttachableObject {}
+private final class OtherAttachment: AttachableObject {}
 
-class SomeObject: AttachableObject {}
+private final class ConcurrentMainObject: AttachableObject, @unchecked Sendable {}
 
-class OtherObject: AttachableObject {}
+private final class ConcurrentAttachedObject: AttachableObject, @unchecked Sendable {}
 
-final class ConcurrentMainObject: AttachableObject, @unchecked Sendable {}
-
-final class ConcurrentAttachedObject: AttachableObject, @unchecked Sendable {}
-
-class AttachableTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+final class AttachableTests: XCTestCase {
+    override func tearDown() {
         AttachableStaticStorage.removeAll()
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // UI tests must launch the application that they test. Doing this in setup will make sure it happens for each test method.
-//        XCUIApplication().launch()
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
+        super.tearDown()
     }
 
-    override func tearDownWithError() throws {}
-
-    func testAttachObject() throws {
-        let some = SomeObject()
-        let mainObject = MainObject()
-
-        mainObject.attachObject(some)
-
-        let attachedObjects = mainObject.attachedObjects()
-        XCTAssertFalse(attachedObjects.isEmpty)
-
-        let firstAttached: SomeObject? = mainObject.firstAttachedObject()
-
-        XCTAssertNotNil(firstAttached)
-        XCTAssertTrue(some === firstAttached)
-
-        let lastAttached = mainObject.lastAttachedObject(SomeObject.self)
-
-        XCTAssertNotNil(lastAttached)
-        XCTAssertTrue(some === lastAttached)
+    func testOwnerRetainsAnAttachmentUntilItIsDetached() throws {
+        let owner = Owner()
+        weak var reference: Attachment?
+        autoreleasepool {
+            let item = Attachment()
+            reference = item
+            owner.attachObject(item)
+            XCTAssertTrue(owner.firstAttachedObject(Attachment.self) === item)
+            XCTAssertTrue(owner.lastAttachedObject(Attachment.self) === item)
+        }
+        try autoreleasepool {
+            owner.detachObject(try XCTUnwrap(reference))
+        }
+        XCTAssertNil(reference)
+        XCTAssertTrue(owner.attachedObjects().isEmpty)
     }
 
-    func testAttachTo() {
-        let some = SomeObject()
-        let mainObject = MainObject()
-
-        some.attach(to: mainObject)
-
-        let attachedObjects = mainObject.attachedObjects()
-        XCTAssertFalse(attachedObjects.isEmpty)
-
-        let firstAttached: SomeObject? = mainObject.firstAttachedObject()
-
-        XCTAssertNotNil(firstAttached)
-        XCTAssertTrue(some === firstAttached)
+    func testAttachingFromTheChildMakesItVisibleOnlyToItsOwner() {
+        let owner = Owner()
+        let other = Owner()
+        let item = Attachment()
+        item.attach(to: owner)
+        XCTAssertTrue(owner.firstAttachedObject(Attachment.self) === item)
+        XCTAssertTrue(other.attachedObjects().isEmpty)
     }
 
-    func testMultipleAttach() {
-        let some = SomeObject()
-        let other = OtherObject()
-        let mainObject = MainObject()
-
-        mainObject.attachObject(some)
-        mainObject.attachObject(other)
-
-        let attachedObjects = mainObject.attachedObjects()
-        XCTAssertEqual(attachedObjects.count, 2)
+    func testDetachingByTypePreservesOtherAttachments() {
+        let owner = Owner()
+        let retained = OtherAttachment()
+        owner.attachObject(Attachment())
+        owner.attachObject(retained)
+        owner.attachObject(Attachment())
+        XCTAssertEqual(owner.attachedObjects(Attachment.self).count, 2)
+        owner.detachObjects(Attachment.self)
+        XCTAssertEqual(owner.attachedObjects().count, 1)
+        XCTAssertTrue(owner.firstAttachedObject(OtherAttachment.self) === retained)
+        owner.detachAllObjects()
+        XCTAssertTrue(owner.attachedObjects().isEmpty)
     }
 
     func testConcurrentAttachPreservesEveryObject() {
@@ -98,8 +67,8 @@ class AttachableTests: XCTestCase {
     }
 
     func testRemoveAllClearsLockedStorage() {
-        let mainObject = MainObject()
-        mainObject.attachObject(SomeObject())
+        let mainObject = Owner()
+        mainObject.attachObject(Attachment())
         XCTAssertFalse(mainObject.attachedObjects().isEmpty)
 
         AttachableStaticStorage.removeAll()

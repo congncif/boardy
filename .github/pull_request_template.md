@@ -20,7 +20,7 @@
 
 ## Compatibility and migration impact
 
-<!-- Cover public API/interface changes, observable behavior, callback executor/order, iOS 14+, Swift 5/6 modes, and SwiftPM/CocoaPods consumers. -->
+<!-- Cover public API/interface changes, observable behavior, callback executor/order, iOS 15+, Swift 6.4 compiler and Swift 5/6 modes, and SwiftPM/CocoaPods consumers. -->
 
 - Public API/interface impact:
 - Behavioral or concurrency impact:

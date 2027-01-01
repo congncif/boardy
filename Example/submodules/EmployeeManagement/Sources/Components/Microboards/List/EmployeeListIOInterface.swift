@@ -3,10 +3,10 @@
 //  EmployeeManagementPlugins
 //
 //  Created by NGUYEN CHI CONG on 23/8/24.
-//  Compatible with Boardy 1.55.1 or later
+//  Boardy 2.0
 //
 
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import Foundation
 
 // MARK: - ID
@@ -15,12 +15,8 @@ extension BoardID {
     static let modEmployeeList: BoardID = "mod.EmployeeManagementPlugins.EmployeeList"
 }
 
-// MARK: - Interface
-
-typealias EmployeeListMainDestination = MainboardGenericDestination<EmployeeListInput, EmployeeListOutput, EmployeeListCommand, EmployeeListAction>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioEmployeeList(_ identifier: BoardID = .modEmployeeList) -> EmployeeListMainDestination {
-        EmployeeListMainDestination(destinationID: identifier, mainboard: self)
+extension BoardPort where IO == EmployeeListIO {
+    static var employeeList: BoardPort<EmployeeListIO> {
+        .init(.modEmployeeList)
     }
 }

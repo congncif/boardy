@@ -1,0 +1,26 @@
+import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Int; typealias Output = Int }
+import Authentication
+
+enum WrongAction: BoardFlowAction {}
+struct FakeActivation: BoardActivating {
+    func activate(with input: User) {}
+}
+
+func invalid(_ m: any FlowMotherboard) {
+    _ = m.io(.login).activation.destinationID // expected-error {{has no member 'destinationID'}}
+    _ = m.io(.login).activation.barrier(with: ()).identifier // expected-error {{'identifier' is inaccessible due to 'internal'}}
+    _ = m.io(.login).flow.specifications.identifier // expected-error {{has no member 'identifier'}}
+    _ = BoardPort.login.outputSpecification.identifier // expected-error {{has no member 'identifier'}}
+    _ = BoardPort<Service0IO>("pub.mod.Authentication.Login") // expected-error {{initializer is inaccessible due to '@_spi'}}
+    _ = BoardID.pubLogin // expected-error {{'pubLogin' is inaccessible}}
+    _ = m.completer("raw") // expected-error {{has no member 'completer'}}
+    _ = m.completionFlow("raw") // expected-error {{has no member 'completionFlow'}}
+    _ = m.serviceMap // expected-error {{has no member 'serviceMap'}}
+    _ = m.io(.login).activation.barrier(with: 42) // expected-error {{cannot convert value of type 'Int'}}
+    m.io(.login).flow.activate(FakeActivation()) // expected-error {{cannot convert value of type 'FakeActivation'}} expected-error {{generic parameter 'Next' could not be inferred}}
+    m.io(.login).interaction.send(command: 1) // expected-error {{cannot convert value of type 'Int'}}
+    m.io(.login).flow.handle { (_: Int) in } // expected-error {{to expected argument type '(LoginIO.Output) -> Void'}}
+    m.io(.login).actionFlow.handle { (_: WrongAction) in } // expected-error {{to expected argument type '(BoardFlowNoneAction) -> Void'}}
+}

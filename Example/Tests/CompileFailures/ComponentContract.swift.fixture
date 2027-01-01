@@ -1,0 +1,12 @@
+import Boardy
+
+enum Message: BoardIO { typealias Command = Void }
+enum Job: BlockTaskIO {
+    typealias Payload = Int
+    typealias Input = BlockTaskParameter<Int, String>
+    typealias Output = String
+}
+func invalid(_ main: any FlowMotherboard, job: BoardPort<Job>) {
+    main.io(job).activation.activate(with: 1) // expected-error {{cannot convert value of type 'Int'}}
+    _ = TaskBoard<Message>.self // expected-error {{requires the types}}
+}

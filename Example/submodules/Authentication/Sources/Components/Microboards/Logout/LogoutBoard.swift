@@ -3,20 +3,16 @@
 //  AuthenticationPlugins
 //
 //  Created by NGUYEN CHI CONG on 28/6/24.
-//  Compatible with Boardy 1.54 or later
+//  Boardy 2.0
 //
 
 import Authentication
 import Boardy
 import Foundation
-import SiFUtilities
 import UIKit
 
-final class LogoutBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedOutputSendingBoard, GuaranteedActionSendingBoard, GuaranteedCommandBoard {
-    typealias InputType = LogoutInput
-    typealias OutputType = LogoutOutput
-    typealias FlowActionType = LogoutAction
-    typealias CommandType = LogoutCommand
+final class LogoutBoard: ModernContinuableBoard, TypedBoard {
+    typealias IO = LogoutIO
 
     private let authStateProvider: AuthStateUpdater
 
@@ -27,15 +23,17 @@ final class LogoutBoard: ModernContinuableBoard, GuaranteedBoard, GuaranteedOutp
     }
 
     /// Build and run an instance of Boardy micro-service
-    func activate(withGuaranteedInput _: InputType) {
-        rootViewController.topPresentedViewController.confirm(message: "Are you sure logout?") { [weak self] in
+    func activate(with _: IO.Input) {
+        let alert = UIAlertController(title: nil, message: "Are you sure logout?", preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        alert.addAction(UIAlertAction(title: "Log out", style: .destructive) { [weak self] _ in
             self?.authStateProvider.update(user: nil)
             self?.sendOutput(nil)
-        }
+        })
+        var presenter = rootViewController
+        while let presented = presenter.presentedViewController { presenter = presented }
+        presenter.present(alert, animated: true)
     }
-
-    /// Handle the command received from other boards
-    func interact(guaranteedCommand _: CommandType) {}
 }
 
 private extension LogoutBoard {

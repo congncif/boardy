@@ -13,6 +13,20 @@ public protocol TaskingBoard: NormalBoard {
     var isProcessing: Bool { get }
 }
 
+/// Mỗi lần gọi executor sở hữu một cổng riêng. Callback trễ không thể
+/// chiếm quyền kết thúc của lần kích hoạt kế tiếp trên cùng một Board.
+final class TaskCallbackGate {
+    private let finished = Locked(false)
+
+    func accept(terminal: Bool) -> Bool {
+        finished.withLock { closed in
+            guard !closed else { return false }
+            closed = terminal
+            return true
+        }
+    }
+}
+
 /// A board that runs one piece of work and reports the result.
 ///
 /// Use it for the steps in a flow that are not screens: fetch, validate, upload. The executor
@@ -20,8 +34,10 @@ public protocol TaskingBoard: NormalBoard {
 /// board completion, so it composes with flows exactly like a UI board does.
 ///
 /// ```swift
-/// let load = TaskBoard<UserID, Profile>(identifier: .loadProfile) { _, id, done in
-///     api.profile(for: id) { done($0) }
+/// producer.registerBoard(port: .loadProfile) { identifier in
+///     TaskBoard<LoadProfileIO>(identifier: identifier) { _, id, done in
+///         api.profile(for: id) { done($0) }
+///     }
 /// }
 /// ```
 ///
@@ -33,14 +49,16 @@ public protocol TaskingBoard: NormalBoard {
 ///
 /// Execution is caller-controlled: the executor runs wherever `activate` was called from, and the
 /// handlers run wherever the completion was delivered from. Hop to the main queue yourself for UI.
-open class TaskBoard<Input, Output>: Board, GuaranteedBoard, TaskingBoard, GuaranteedOutputSendingBoard {
+open class TaskBoard<IO: BoardIO>: Board, TypedBoard, TaskingBoard where IO.Command == Never, IO.Action == BoardFlowNoneAction {
+    public typealias Input = IO.Input
+    public typealias Output = IO.Output
     public typealias ExecutorCompletion = (Result<Output, Error>) -> Void
     public typealias Executor = (TaskingBoard, Input, @escaping ExecutorCompletion) -> Void
 
-    public typealias SuccessHandler = (TaskBoard<Input, Output>, Output) -> Void
-    public typealias ProcessingHandler = (TaskBoard<Input, Output>) -> Void
-    public typealias ErrorHandler = (TaskBoard<Input, Output>, Error) -> Void
-    public typealias CompletionHandler = (TaskBoard<Input, Output>) -> Void
+    public typealias SuccessHandler = (TaskBoard<IO>, Output) -> Void
+    public typealias ProcessingHandler = (TaskBoard<IO>) -> Void
+    public typealias ErrorHandler = (TaskBoard<IO>, Error) -> Void
+    public typealias CompletionHandler = (TaskBoard<IO>) -> Void
 
     public typealias InputType = Input
     public typealias OutputType = Output
@@ -115,7 +133,7 @@ open class TaskBoard<Input, Output>: Board, GuaranteedBoard, TaskingBoard, Guara
         allowBypassGatewayBarrier
     }
 
-    public func activate(withGuaranteedInput input: Input) {
+    public func activate(with input: Input) {
         guard claimActivation() else {
             #if DEBUG
                 print("⚠️ [\(String(describing: self))] [\(identifier)] is already activated. Duplicated activations should avoid.")
@@ -125,8 +143,9 @@ open class TaskBoard<Input, Output>: Board, GuaranteedBoard, TaskingBoard, Guara
 
         handleProgress()
 
+        let callbacks = TaskCallbackGate()
         execute(input: input) { [weak self] result in
-            guard let self else { return }
+            guard let self, callbacks.accept(terminal: true) else { return }
 
             switch result {
             case let .success(output):

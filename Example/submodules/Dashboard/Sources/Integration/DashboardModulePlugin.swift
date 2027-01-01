@@ -3,38 +3,14 @@
 //  DashboardPlugins
 //
 //  Created by NGUYEN CHI CONG on 22/8/24.
-//  Compatible with Boardy 1.56 or later
+//  Boardy 2.0
 //
 
 import Boardy
+import Authentication
 import Dashboard
+import EmployeeManagement
 import Foundation
-
-struct DashboardModulePlugin: ModuleBuilderPlugin {
-    /// Each service is equivalent to one entry point
-    enum ServiceType {
-        case `default`
-
-        var identifier: BoardID {
-            switch self {
-            case .default:
-                return .pubDashboard
-            }
-        }
-    }
-
-    func build(with identifier: Boardy.BoardID, sharedComponent _: any Boardy.SharedValueComponent, internalContinuousProducer: any Boardy.ActivatableBoardProducer) -> any Boardy.ActivatableBoard {
-        DashboardBoard(identifier: identifier, builder: DashboardBuilder(), producer: internalContinuousProducer)
-    }
-
-    func internalContinuousRegistrations(sharedComponent _: any Boardy.SharedValueComponent, producer _: any Boardy.ActivatableBoardProducer) -> [Boardy.BoardRegistration] {}
-
-    let service: DashboardModulePlugin.ServiceType
-
-    var identifier: BoardID {
-        service.identifier
-    }
-}
 
 struct DashboardURLOpenerPlugin: GuaranteedURLOpenerPlugin {
     typealias Parameter = Void
@@ -55,11 +31,28 @@ public struct DashboardLauncherPlugin: LauncherPlugin {
     public func prepareForLaunching(withOptions _: MainOptions) -> ModuleComponent {
         ModuleComponent(
             modulePlugins: [
-                DashboardModulePlugin(service: .default),
+                TypedModuleBuilderPlugin(port: .dashboard) { id, _, local in
+                    DashboardBoard(identifier: id, builder: DashboardBuilder(), producer: local)
+                },
             ],
             urlOpenerPlugins: [
                 DashboardURLOpenerPlugin(),
-            ]
+            ],
+            launchSettings: { main in
+                main.io(.dashboard).flow.handle { [weak main] intent in
+                    guard let main else { return }
+                    switch intent {
+                    case let .currentUserRequested(observer):
+                        main.io(.currentUser).activation.activate(with: CurrentUserInput(observer: observer))
+                    case .loginRequested:
+                        main.io(.login).activation.activate()
+                    case .logoutRequested:
+                        main.io(.logout).activation.activate()
+                    case .employeeManagementRequested:
+                        main.io(.employeeManagement).activation.activate()
+                    }
+                }
+            }
         )
     }
 }

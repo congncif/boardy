@@ -1,4 +1,16 @@
-# Releasing Boardy
+# Releasing Boardy 2.0.0
+
+Review the [major version contract](docs/reference/runtime-contract.md). Verify both podspecs, both SwiftPM products and the 2.0.0 baseline. After release approval, publish Boardy before BoardyLegacy because the adapter requires the exact core version. A version declaration alone does not establish publication.
+
+## Kiểm tra Boardy 2.0.0
+
+- Dùng Xcode 27 trở lên và Swift 6.4. Kiểm tra các manifest, podspec và module sinh từ template v2 cùng đặt iOS 15.
+- Chạy [các gate cục bộ](docs/reference/testing.md) và đối chiếu [workflow CI](.github/workflows/ci.yml) trên đúng SHA ứng viên. Ba job swiftpm, cocoapods và api-verify đều phải thành công. Kiểm tra báo cáo API và inventory trong artifact.
+- SwiftPM build thêm client trong Examples/SwiftPMSmoke bằng Swift 6 language mode. Thư viện dùng Swift 5 language mode để bảo toàn hợp đồng executor của callback. Việc build trên SDK mới chỉ xác minh deployment target, chưa kiểm chứng runtime iOS 15.
+- Đối chiếu [Git tag UIComposable](docs/reference/compatibility.md#uicomposable-2x) trong Podfile của Example và Starter với `Example/Podfile.lock` và revision trong bốn file `Package.resolved`. Chạy test plugin, `ComposableTests` trên cả hai kênh và [lint với checkout SwiftPM](docs/reference/testing.md#cocoapods).
+- Khi phát hành, dùng cùng tag cho hai podspec và kiểm tra lại kết quả resolve từ tag trên checkout sạch.
+
+## Historical 1.x release procedure
 
 This document is the maintainer checklist for Boardy 1.x. It separates candidate preparation,
 the requester-authorized pre-G1 GitHub release, later production-support designation and CocoaPods
@@ -12,7 +24,7 @@ recorded in [`.github/CODEOWNERS`](.github/CODEOWNERS) and the private security 
 `1.61.0` and `1.63.0` are published to the CocoaPods trunk; `1.62.0` was skipped, and `1.63.1` ships
 no code change so it stands as a tag only. Trunk publication is a separate step from tagging and
 needs its own authority — see
-[`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md#cocoapods-publication).
+[`SUPPORT.md`](SUPPORT.md#version-status).
 
 ## Versioning policy
 
@@ -29,7 +41,7 @@ Boardy uses a project-specific 1.x policy rather than claiming strict Semantic V
 - Deprecation is not removal permission. A deprecated 1.x declaration remains available through the
   documented major migration window.
 
-See [`docs/API_STABILITY_1X.md`](docs/API_STABILITY_1X.md) for the normative contract.
+See [`docs/reference/api-stability-1x.md`](docs/reference/api-stability-1x.md) for the normative contract.
 
 ## 1. Confirm authority and gates
 
@@ -56,9 +68,9 @@ For 1.61.0, confirm all normative locations agree:
 - [ ] `Package.swift` uses Swift tools 5.9, iOS 14 and the `Boardy` umbrella product.
 - [ ] SwiftPM resolves `UIComposableCore` from the exact public UIComposable `1.1.0` tag.
 - [ ] The Example Podfile/project and generated Pods use iOS 14.
-- [ ] `README.md`, `CHANGELOG.md`, `docs/COMPATIBILITY.md` and
-      `docs/MIGRATING_TO_1.61.md` exist and describe the same version, platform and toolchain.
-- [ ] The changelog labels each unreleased version as a candidate until its release date is known.
+- [ ] `README.md`, `CHANGELOG.md`, `docs/reference/compatibility.md` and
+      `docs/migrations/1.61.md` exist and describe the same version, platform and toolchain.
+- [ ] Add the release date to the changelog when the version is published.
 
 Do not add a branch dependency or move an existing public tag to make resolution pass.
 
@@ -130,7 +142,7 @@ inferred from them.
       added to an existing declaration.
 - [ ] Commit the run's candidate `.swiftinterface` as `docs/api/Boardy-<version>.swiftinterface`
       and promote it to the active baseline in `.github/workflows/ci.yml`,
-      `docs/api/BASELINE_PROVENANCE.md` and `docs/API_STABILITY_1X.md`. The baseline must always be
+      `docs/api/BASELINE_PROVENANCE.md` and `docs/reference/api-stability-1x.md`. The baseline must always be
       the latest released line: a declaration absent from the baseline cannot be reported as
       removed, so an older baseline would silently permit deleting what the newer release added.
 - [ ] Confirm migration guidance covers the iOS floor, unchanged caller-controlled execution,
@@ -195,7 +207,7 @@ consumer see what they are jumping over.
 For each publication:
 
 - [ ] Confirm UIComposable dependency availability and the exact Boardy pod constraint.
-- [ ] Re-read [`docs/COMPATIBILITY.md`](docs/COMPATIBILITY.md#cocoapods-publication) and confirm the
+- [ ] Re-read [`SUPPORT.md`](SUPPORT.md#version-status) and confirm the
       recorded consumer disposition still holds for the floor this release carries.
 - [ ] Re-resolve the Example lock, rerun the CocoaPods test row and pass `pod lib lint` from a clean
       tagged checkout.

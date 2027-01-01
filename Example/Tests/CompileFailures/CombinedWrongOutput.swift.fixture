@@ -1,0 +1,8 @@
+@_spi(BoardPortDeclaration) import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Void; typealias Output = Int }
+
+func wrongSpecification() {
+    let port = BoardPort<Service0IO>("fixture")
+    let _: PortOutputSpecification<String> = port.outputSpecification // expected-error {{cannot assign value of type 'PortOutputSpecification<Service0IO.Output>'}} expected-note {{arguments to generic parameter 'Value'}}
+}

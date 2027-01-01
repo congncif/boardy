@@ -1,43 +1,21 @@
-//
-//  FlowPrimitiveTests.swift
-//  Boardy_Tests
-//
-//  SLICE S2 / item 1.6 — flow primitives. See
-//  docs/02-working-docs/review/slice-S2-flow-primitives-brief.md.
-//
-//  Verifies the four contracts the brief enumerates:
-//    1. IDMatchBoardFlow.match(with:) — identifier filtering.
-//    2. DataMatchBoardFlow.doNext(with:) — type unwrap + silent-data escape.
-//    3. IDGenericBoardFlow<Out> — six initialisers, including weak target.
-//    4. BoardActivateFlow — four uncovered initialisers (matcher/identifier ×
-//       outputNextHandler/dedicatedNextHandler).
-//  Plus the optional item 5 for GenericBoardFlow<Out>.
-//
-//  Everything is synchronous — no wall-clock waits. Assertion traps are caught
-//  with CwlPreconditionTesting, mirroring FlowTests.test_guaranteedFlow.
-//
-
 @testable import Boardy
-#if canImport(CwlPreconditionTesting)
-    import CwlPreconditionTesting
-#endif
 import XCTest
 
 final class FlowPrimitiveTests: XCTestCase {
     // MARK: - Contract 1 — IDMatchBoardFlow.match(with:)
 
-    func testIdentifierFiltering_acceptsEveryListedIdentifier() {
+    func testIdentifierFilteringAcceptsEveryListedIdentifier() {
         let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a", "b"]) { _ in }
         XCTAssertTrue(flow.match(with: OutputModel(identifier: "a", data: "x")))
         XCTAssertTrue(flow.match(with: OutputModel(identifier: "b", data: "x")))
     }
 
-    func testIdentifierFiltering_rejectsIdentifierNotInList() {
+    func testIdentifierFilteringRejectsIdentifierNotInList() {
         let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a", "b"]) { _ in }
         XCTAssertFalse(flow.match(with: OutputModel(identifier: "c", data: "x")))
     }
 
-    func testIdentifierFiltering_matchesNothingWhenListIsEmpty() {
+    func testIdentifierFilteringMatchesNothingWhenListIsEmpty() {
         let flow = IDGenericBoardFlow<String>(matchedBoardIDs: []) { _ in }
         XCTAssertFalse(flow.match(with: OutputModel(identifier: "a", data: "x")))
         XCTAssertFalse(flow.match(with: OutputModel(identifier: "anything", data: nil)))
@@ -45,7 +23,7 @@ final class FlowPrimitiveTests: XCTestCase {
 
     // MARK: - Contract 2 — DataMatchBoardFlow.doNext(with:)
 
-    func testDoNextWithMatchingType_deliversUnwrappedTypedValue() {
+    func testDoNextWithMatchingTypeDeliversUnwrappedTypedValue() {
         var received: String?
         let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"]) { value in
             received = value
@@ -57,26 +35,18 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(received, "hello")
     }
 
-    func testDoNextWithMismatchedNonSilentType_trapsOnAssertionFailure() throws {
-        let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"]) { _ in }
-
-        #if canImport(CwlPreconditionTesting)
-            var didEnter = false
-
-            let exception: CwlPreconditionTesting.BadInstructionException? =
-                CwlPreconditionTesting.catchBadInstruction {
-                    didEnter = true
-                    flow.doNext(with: OutputModel(identifier: "a", data: 42))
-                }
-
-            XCTAssertNotNil(exception, "expected a trap from assertionFailure on type mismatch")
-            XCTAssertTrue(didEnter, "expected the guarded block to begin executing before the trap")
-        #else
-            throw XCTSkip("CwlPreconditionTesting is only available in the CocoaPods/Xcode test host")
-        #endif
+    func testDispatchDeliversOnlyEventsFromTheSelectedIdentifier() {
+        var values = [Int]()
+        let flow = IDGenericBoardFlow<Int>(matchedBoardIDs: ["count"]) { values.append($0) }
+        let other = OutputModel(identifier: "other", data: 1)
+        let expected = OutputModel(identifier: "count", data: 2)
+        for event in [other, expected] where flow.match(with: event) {
+            flow.doNext(with: event)
+        }
+        XCTAssertEqual(values, [2])
     }
 
-    func testDoNextWithMismatchedSilentType_returnsWithoutAssertingOrCallingHandler() {
+    func testDoNextWithMismatchedSilentTypeReturnsWithoutAssertingOrCallingHandler() {
         // The whole point of this branch: a typed flow sees an unrelated
         // BoardFlowAction slip through (a UI element action, say) and must
         // silently drop it rather than crash the app.
@@ -92,7 +62,7 @@ final class FlowPrimitiveTests: XCTestCase {
 
     // MARK: - Contract 3 — IDGenericBoardFlow<Out> six initialisers
 
-    func testIDGenericBoardFlowArrayAndVariadicInits_produceSameMatchingBehaviour() {
+    func testIDGenericBoardFlowArrayAndVariadicInitsProduceSameMatchingBehaviour() {
         var fromArray: Int?
         var fromVariadic: Int?
         let array = IDGenericBoardFlow<Int>(matchedBoardIDs: ["a", "b"]) { fromArray = $0 }
@@ -113,16 +83,16 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(fromVariadic, 7)
     }
 
-    func testIDGenericBoardFlowWithTarget_holdsTargetWeakly() {
+    func testIDGenericBoardFlowWithTargetHoldsTargetWeakly() throws {
         final class Sink {
             var received: String?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
         XCTAssertNotNil(weakRef)
 
         var captured: Sink?
-        let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"], target: target!) { t, value in
+        let flow = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"], target: try XCTUnwrap(target)) { t, value in
             captured = t
             t.received = value
         }
@@ -143,7 +113,7 @@ final class FlowPrimitiveTests: XCTestCase {
         flow.doNext(with: OutputModel(identifier: "a", data: "second"))
     }
 
-    func testIDGenericBoardFlowOfTypeInits_inferOutputFromBoardType() {
+    func testIDGenericBoardFlowOfTypeInitsInferOutputFromBoardType() {
         // SyncEmittingBoard<String>.OutputType == String; Out is inferred from
         // the board type, so the handler signature must be (String) -> Void.
         var receivedNoTarget: String?
@@ -177,20 +147,20 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertTrue(receivedTarget === board)
     }
 
-    func testIDGenericBoardFlowVariadicTargetInit_agreesWithArrayFormAndHoldsTargetWeakly() {
+    func testIDGenericBoardFlowVariadicTargetInitAgreesWithArrayFormAndHoldsTargetWeakly() throws {
         final class Sink {
             var received: String?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
 
         var fromArray: String?
         var fromVariadic: String?
 
-        let array = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"], target: target!) { _, value in
+        let array = IDGenericBoardFlow<String>(matchedBoardIDs: ["a"], target: try XCTUnwrap(target)) { _, value in
             fromArray = value
         }
-        let variadic = IDGenericBoardFlow<String>(matchedBoardIDs: "a", target: target!) { _, value in
+        let variadic = IDGenericBoardFlow<String>(matchedBoardIDs: "a", target: try XCTUnwrap(target)) { _, value in
             fromVariadic = value
         }
 
@@ -212,7 +182,7 @@ final class FlowPrimitiveTests: XCTestCase {
 
     // MARK: - Contract 4 — BoardActivateFlow four uncovered initialisers
 
-    func testBoardActivateFlowWithMatcher_deliversWholeBoardOutputModel() {
+    func testBoardActivateFlowWithMatcherDeliversWholeBoardOutputModel() {
         var receivedIdentifier: BoardID?
         var receivedData: Any?
         let flow = BoardActivateFlow(matcher: { $0.identifier == "a" }) { output in
@@ -229,7 +199,7 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(receivedData as? String, "payload")
     }
 
-    func testBoardActivateFlowWithMatcher_dedicatedHandlerYieldsNilOnTypeMismatch() {
+    func testBoardActivateFlowWithMatcherDedicatedHandlerYieldsNilOnTypeMismatch() {
         var nils = 0
         var values: [String] = []
         let flow = BoardActivateFlow(matcher: { $0.identifier == "a" }) { (value: String?) in
@@ -249,7 +219,7 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(values, ["ok"])
     }
 
-    func testBoardActivateFlowWithMatchedIdentifiers_deliversWholeBoardOutputModel() {
+    func testBoardActivateFlowWithMatchedIdentifiersDeliversWholeBoardOutputModel() {
         var receivedIdentifier: BoardID?
         var receivedData: Any?
         let flow = BoardActivateFlow(matchedIdentifiers: ["x", "y"]) { output in
@@ -267,7 +237,7 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(receivedData as? String, "v2")
     }
 
-    func testBoardActivateFlowWithMatchedIdentifiers_dedicatedHandlerYieldsNilOnTypeMismatch() {
+    func testBoardActivateFlowWithMatchedIdentifiersDedicatedHandlerYieldsNilOnTypeMismatch() {
         var nils = 0
         var values: [String] = []
         let flow = BoardActivateFlow(matchedIdentifiers: ["a"]) { (value: String?) in
@@ -288,7 +258,7 @@ final class FlowPrimitiveTests: XCTestCase {
 
     // MARK: - Contract 5 (optional) — GenericBoardFlow<Out>
 
-    func testGenericBoardFlowDefaultMatcher_acceptsAnyOutput() {
+    func testGenericBoardFlowDefaultMatcherAcceptsAnyOutput() {
         var received: Int?
         let flow = GenericBoardFlow<Int>(nextHandler: { received = $0 })
 
@@ -300,12 +270,12 @@ final class FlowPrimitiveTests: XCTestCase {
         XCTAssertEqual(received, 7)
     }
 
-    func testGenericBoardFlowWithTarget_holdsTargetWeakly() {
+    func testGenericBoardFlowWithTargetHoldsTargetWeakly() {
         final class Sink {
             var received: Int?
         }
         var target: Sink? = Sink()
-        weak var weakRef: Sink? = target
+        weak let weakRef: Sink? = target
         XCTAssertNotNil(weakRef)
 
         var captured: Sink?

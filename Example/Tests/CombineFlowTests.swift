@@ -1,15 +1,8 @@
-//
-//  CombineFlowTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 10/7/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import XCTest
 
-private final class SutBoard<Input>: Board, GuaranteedBoard {
+private final class DeferredSource<Input>: Board, GuaranteedBoard {
     typealias InputType = Input
 
     func activate(withGuaranteedInput input: InputType) {
@@ -19,22 +12,14 @@ private final class SutBoard<Input>: Board, GuaranteedBoard {
     }
 }
 
-class CombineFlowTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testCombined2FlowHappyCase() throws {
-        let board1 = SutBoard<String?>(identifier: "b1")
-        let board2 = SutBoard<Int>(identifier: "b2")
+final class CombineFlowTests: XCTestCase {
+    func testAsynchronousSourcesPreserveNilAndSourceOrder() {
+        let board1 = DeferredSource<String?>(identifier: "b1")
+        let board2 = DeferredSource<Int>(identifier: "b2")
 
         let motherboard: FlowMotherboard = Motherboard(boards: [board1, board2])
 
-        let expectation = expectation(description: "test-expectation")
+        let expectation = expectation(description: "Both sources emitted")
 
         var resultStr: String?
         var resultInt: Int?
@@ -52,7 +37,7 @@ class CombineFlowTests: XCTestCase {
 
         waitForExpectations(timeout: hangGuardTimeout, handler: nil)
 
-        XCTAssertEqual(resultStr, nil)
+        XCTAssertNil(resultStr)
         XCTAssertEqual(resultInt, 101)
     }
 
@@ -115,10 +100,10 @@ class CombineFlowTests: XCTestCase {
 
 /// Emits its input during `activate`, with no queue hop.
 ///
-/// The async `SutBoard` above exists to prove a combined flow survives output arriving after
+/// The async `DeferredSource` above exists to prove a combined flow survives output arriving after
 /// activation returns. These arity tests are about which value lands in which slot, so they use a
 /// synchronous board and need no waiting at all.
-private final class SyncSutBoard: Board, GuaranteedBoard {
+private final class SynchronousSource: Board, GuaranteedBoard {
     typealias InputType = Any?
 
     func activate(withGuaranteedInput input: InputType) {
@@ -138,11 +123,11 @@ private final class CombineSpy {
 }
 
 extension CombineFlowTests {
-    /// Builds a motherboard with one `SutBoard` per identifier and activates them all with the
+    /// Builds a motherboard with one `DeferredSource` per identifier and activates them all with the
     /// given values, so a combined flow of that arity fires exactly once.
     private func makeBoards(_ count: Int) -> (FlowMotherboard, [BoardID]) {
         let ids: [BoardID] = (1 ... count).map { BoardID("b\($0)") }
-        let boards: [ActivatableBoard] = ids.map { SyncSutBoard(identifier: $0) }
+        let boards: [ActivatableBoard] = ids.map { SynchronousSource(identifier: $0) }
         return (Motherboard(boards: boards), ids)
     }
 
@@ -152,7 +137,7 @@ extension CombineFlowTests {
 
     /// Each arity uses a different type per slot on purpose: a copy-paste error that wires spec3
     /// into the second handler parameter cannot type-check its way past this.
-    func testCombinedFlow3AritySlotsAreOrdered() {
+    func testCombinedFlowPreservesOrderForThreeSources() {
         let (motherboard, ids) = makeBoards(3)
         var result: (String, Int, Bool)?
 
@@ -171,7 +156,7 @@ extension CombineFlowTests {
         XCTAssertEqual(result?.2, true)
     }
 
-    func testCombinedFlow4AritySlotsAreOrdered() {
+    func testCombinedFlowPreservesOrderForFourSources() {
         let (motherboard, ids) = makeBoards(4)
         var result: (String, Int, Bool, Double)?
 
@@ -193,7 +178,7 @@ extension CombineFlowTests {
         XCTAssertEqual(result?.3, 4.5)
     }
 
-    func testCombinedFlow5AritySlotsAreOrdered() {
+    func testCombinedFlowPreservesOrderForFiveSources() {
         let (motherboard, ids) = makeBoards(5)
         var result: (String, Int, Bool, Double, String)?
 
@@ -255,14 +240,14 @@ extension CombineFlowTests {
         XCTAssertEqual(spy.values[1] as? Int, 2)
     }
 
-    func testTargetVariantsStopDeliveringAfterTargetIsReleased() {
+    func testTargetVariantsStopDeliveringAfterTargetIsReleased() throws {
         let (motherboard, ids) = makeBoards(2)
         var spy: CombineSpy? = CombineSpy()
-        weak var weakSpy = spy
+        weak let weakSpy = spy
 
         motherboard.registerCombinedFlow(spec(motherboard, ids[0], String.self),
                                          spec(motherboard, ids[1], Int.self),
-                                         target: spy!) { target, v1, v2 in
+                                         target: try XCTUnwrap(spy)) { target, v1, v2 in
             target.record(v1, v2)
         }
 
@@ -274,7 +259,7 @@ extension CombineFlowTests {
         // No crash and no delivery: the boxed target unboxes to nil and the handler returns early.
     }
 
-    func testTargetVariant3AritySlotsAreOrdered() {
+    func testTargetReceivesThreeOutputsInSourceOrder() {
         let (motherboard, ids) = makeBoards(3)
         let spy = CombineSpy()
 
@@ -295,7 +280,7 @@ extension CombineFlowTests {
         XCTAssertEqual(spy.values[2] as? Bool, true)
     }
 
-    func testTargetVariant4AritySlotsAreOrdered() {
+    func testTargetReceivesFourOutputsInSourceOrder() {
         let (motherboard, ids) = makeBoards(4)
         let spy = CombineSpy()
 
@@ -319,7 +304,7 @@ extension CombineFlowTests {
         XCTAssertEqual(spy.values[3] as? Double, 4.5)
     }
 
-    func testTargetVariant5AritySlotsAreOrdered() {
+    func testTargetReceivesFiveOutputsInSourceOrder() {
         let (motherboard, ids) = makeBoards(5)
         let spy = CombineSpy()
 

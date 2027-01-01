@@ -1,0 +1,12 @@
+@_spi(BoardPortDeclaration) import Boardy
+
+enum Service0IO: BoardIO { typealias Input = Int; typealias Output = String }
+enum Service1IO: BoardIO { typealias Input = String; typealias Output = Bool }
+enum Service2IO: BoardIO { typealias Input = Double; typealias Output = Float }
+
+func invalidChain() {
+    let start = BoardPort<Service0IO>("start")
+    let middle = BoardPort<Service1IO>("middle")
+    let end = BoardPort<Service2IO>("end")
+    _ = start ->> middle ->> end // expected-error {{operator function '->>' requires the types 'Service1IO.Output}}
+}

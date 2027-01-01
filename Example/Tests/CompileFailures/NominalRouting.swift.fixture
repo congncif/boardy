@@ -1,0 +1,10 @@
+import Boardy
+import Authentication
+
+enum SecondLogin: BoardIO { typealias Output = User }
+func reject(_ main: any FlowMotherboard, producer: any ActivatableBoardProducer,
+            other: BoardPort<SecondLogin>) {
+    let _: PortDestination<SecondLogin> = PortDestination(port: BoardPort.login, mainboard: main) // expected-error {{cannot assign value}} expected-note {{arguments to generic parameter 'IO'}} expected-error {{initializer is inaccessible due to '@_spi'}}
+    _ = producer.matchBoard(from: BoardPort.login, to: other) // expected-error {{cannot convert value of type 'BoardPort<SecondLogin>'}} expected-note {{arguments to generic parameter 'IO'}}
+    _ = GatewayBarrierRegistration.register(for: BoardPort.login) { (_: GatewayBarrierBoard, _: Int) in } // expected-error {{cannot convert value}}
+}

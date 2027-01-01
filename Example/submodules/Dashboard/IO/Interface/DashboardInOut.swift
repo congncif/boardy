@@ -7,22 +7,20 @@
 //
 
 import Boardy
+import Authentication
 import Foundation
 
-// MARK: - Input
+public enum DashboardIntent {
+    case currentUserRequested(CurrentUserObserver?)
+    case loginRequested
+    case logoutRequested
+    case employeeManagementRequested
+}
 
-public typealias DashboardInput = Void
+public enum DashboardIO: BoardIO {
+    public typealias Output = DashboardIntent
+}
 
+public typealias DashboardInput = DashboardIO.Input
+public typealias DashboardOutput = DashboardIO.Output
 public typealias DashboardParameter = DashboardInput
-
-// MARK: - Output
-
-public typealias DashboardOutput = Void
-
-// MARK: - Command
-
-public typealias DashboardCommand = Void
-
-// MARK: - Action
-
-public enum DashboardAction: BoardFlowAction {}

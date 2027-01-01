@@ -1,0 +1,11 @@
+import Boardy
+
+func invalid(_ main: Motherboard, delivery: BoardDelivery) {
+    _ = main.blockActivation("legacy", with: BlockTaskParameter<Int, String>.self) // expected-error {{has no member 'blockActivation'}}
+    _ = BoardDelivery(value: 42, recipient: main, channel: .activation) // expected-error {{'BoardDelivery' initializer is inaccessible}} expected-error {{'activation' is inaccessible due to 'internal'}}
+    _ = delivery.value // expected-error {{has no member 'value'}}
+    _ = FlowHandler<Int>.self // expected-error {{cannot find 'FlowHandler' in scope}}
+    _ = BoardInteraction<Int>.self // expected-error {{cannot find 'BoardInteraction' in scope}}
+    _ = CompletionFlowHandler.self // expected-error {{cannot find 'CompletionFlowHandler' in scope}}
+    _ = LegacyActivatableBoard.self // expected-error {{cannot find 'LegacyActivatableBoard' in scope}}
+}

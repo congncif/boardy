@@ -1,29 +1,22 @@
-//
-//  LifecycleTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 2/4/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import XCTest
 
-final class ContiBoard: ContinuousBoard, ActivatableBoard {
+final class ContiBoard: ContinuousBoard, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 
-final class SingleBoard: Board, ActivatableBoard {
+final class SingleBoard: Board, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 
 /// Gateway barrier that never calls `complete()`, leaving the pending activation queued forever.
-private final class StuckGatewayBoard: Board, ActivatableBoard {
+private final class StuckGatewayBoard: Board, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 }
 
 /// Destination guarded by the stuck gateway. It must not be activated while the gate is pending.
-private final class GuardedBoard: Board, ActivatableBoard {
+private final class GuardedBoard: Board, LegacyActivatableBoard {
     private(set) var activationCount = 0
 
     func activate(withOption _: Any?) {
@@ -43,7 +36,7 @@ private final class LifecycleRecordingBoard: Board, DedicatedBoard {
 
 /// Stores a destination to a sibling on itself — the convenient shape the docs and templates
 /// encourage — so the test can check whether that shape retains the board.
-private final class DestinationHostBoard: Board, ActivatableBoard {
+private final class DestinationHostBoard: Board, LegacyActivatableBoard {
     private var destination: BoardDestination?
     private var genericDestination: BoardGenericDestination<String, String>?
 
@@ -69,7 +62,7 @@ private enum NoAction: BoardFlowAction {}
 
 /// Holds the completion its executor was handed, so a test can fire it after the board is gone —
 /// the shape an in-flight URLSession callback has.
-private final class DeferredCompletionBoard: Board, ActivatableBoard, GuaranteedOutputSendingBoard {
+private final class DeferredCompletionBoard: Board, LegacyActivatableBoard, GuaranteedOutputSendingBoard {
     typealias OutputType = String
 
     var deferredOutput: (() -> Void)?
@@ -79,33 +72,12 @@ private final class DeferredCompletionBoard: Board, ActivatableBoard, Guaranteed
     }
 }
 
-private final class CountingBoard: Board, ActivatableBoard {
+private final class CountingBoard: Board, LegacyActivatableBoard {
     private(set) var activationCount = 0
     func activate(withOption _: Any?) { activationCount += 1 }
 }
 
-class LifecycleTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
-        continueAfterFailure = false
-
-        // UI tests must launch the application that they test. Doing this in setup will make sure it happens for each test method.
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    /// A board completed by one of its siblings is released.
-    ///
-    /// This used to be the whole of `testBoardShouldBeReleasedAfterCompleted`, with the direct
-    /// `complete()` call commented out — so the name promised the self-completion path while the
-    /// body only ever exercised this one. The two paths are now separate tests.
-
+final class LifecycleTests: XCTestCase {
     // MARK: - Destination lifetime
 
     /// Every other reference in this framework is weak — `ObjectBox`, `ContentBox`,
@@ -113,7 +85,7 @@ class LifecycleTests: XCTestCase {
     /// storing one on the board it came from is the shape the templates produce.
     func testStoredBoardDestinationDoesNotRetainItsSource() {
         var board: DestinationHostBoard? = DestinationHostBoard(identifier: "host")
-        weak var weakBoard = board
+        weak let weakBoard = board
         board?.storeDestinations()
 
         board = nil
@@ -123,7 +95,7 @@ class LifecycleTests: XCTestCase {
 
     func testStoredMainboardDestinationDoesNotRetainItsMotherboard() {
         var motherboard: DestinationHostMotherboard? = DestinationHostMotherboard(identifier: "host")
-        weak var weakMotherboard = motherboard
+        weak let weakMotherboard = motherboard
         motherboard?.storeDestinations()
 
         motherboard = nil
@@ -132,9 +104,9 @@ class LifecycleTests: XCTestCase {
     }
 
     /// Releasing the source must make the destination inert rather than unsafe.
-    func testDestinationIsInertAfterItsSourceIsReleased() {
+    func testDestinationIsInertAfterItsSourceIsReleased() throws {
         var board: DestinationHostBoard? = DestinationHostBoard(identifier: "host")
-        let destination = board!.ioDestination("sibling")
+        let destination = (try XCTUnwrap(board)).ioDestination("sibling")
         board = nil
 
         // No crash, no delivery: there is nobody left to send to.
@@ -145,11 +117,7 @@ class LifecycleTests: XCTestCase {
 
     // MARK: - Terminal events
 
-    /// §P1-1. `removeBoard` dropped the board from the list but left its `delegate` pointing at the
-    /// motherboard. A callback still holding the board — an in-flight network completion, say —
-    /// could therefore emit output after the board was gone, match the flow that was registered for
-    /// it, and drive the next board a second time.
-    func testOutputFromARemovedBoardDoesNotReachTheMotherboard() {
+    func testOutputReachesTheNextBoardOnlyWhileTheSourceIsInstalled() throws {
         let source = DeferredCompletionBoard(identifier: "source")
         let next = CountingBoard(identifier: "next")
         let motherboard: FlowMotherboard = Motherboard(boards: [source, next])
@@ -158,22 +126,18 @@ class LifecycleTests: XCTestCase {
         }
 
         motherboard.activateBoard(identifier: "source", withOption: nil)
-        let deferredOutput = source.deferredOutput
-        XCTAssertNotNil(deferredOutput)
+        let emit = try XCTUnwrap(source.deferredOutput)
+        emit()
+        XCTAssertEqual(next.activationCount, 1)
 
         source.complete()
         XCTAssertFalse(motherboard.boards.contains { $0.identifier == "source" })
 
-        // The callback finally fires, long after the board was removed.
-        deferredOutput?()
-
-        XCTAssertEqual(next.activationCount, 0, "a removed board must not still drive the flow")
+        withExtendedLifetime(source) { emit() }
+        XCTAssertEqual(next.activationCount, 1)
     }
 
-    /// §P1-2. A board that completes twice — success path plus an error-path callback, or an app
-    /// calling `completer(id).complete()` while the board completes itself — hit an assertion in
-    /// `removeBoard` and crashed DEBUG builds.
-    func testCompletingTwiceIsANoOpRatherThanATrap() {
+    func testRepeatedCompletionNotifiesTheMotherboardOnce() {
         let board = CountingBoard(identifier: "board")
         let motherboard: FlowMotherboard = Motherboard(boards: [board])
 
@@ -187,7 +151,6 @@ class LifecycleTests: XCTestCase {
         XCTAssertEqual(completions, [true], "the second completion must not be delivered again")
     }
 
-    /// The same, driven from the outside rather than by the board itself.
     func testCompleterOnAnAlreadyRemovedBoardIsANoOp() {
         let board = CountingBoard(identifier: "board")
         let motherboard: FlowMotherboard = Motherboard(boards: [board])
@@ -202,10 +165,10 @@ class LifecycleTests: XCTestCase {
         XCTAssertEqual(completions, [true])
     }
 
-    func testBoardIsReleasedWhenCompletedBySibling() throws {
+    func testBoardIsReleasedWhenCompletedBySibling() {
         let motherboard: FlowMotherboard = Motherboard(boards: [SingleBoard(identifier: "1"), ContiBoard(identifier: "2", motherboard: Motherboard())])
-        weak var singleBoard = motherboard.boards.first { $0.identifier == "1" }
-        weak var contiBoard = motherboard.boards.first { $0.identifier == "2" }
+        weak let singleBoard = motherboard.boards.first { $0.identifier == "1" }
+        weak let contiBoard = motherboard.boards.first { $0.identifier == "2" }
 
         XCTAssertNotNil(singleBoard)
         XCTAssertNotNil(contiBoard)
@@ -222,10 +185,10 @@ class LifecycleTests: XCTestCase {
     }
 
     /// A board that completes itself is released.
-    func testBoardIsReleasedWhenItCompletesItself() throws {
+    func testBoardIsReleasedWhenItCompletesItself() {
         let motherboard: FlowMotherboard = Motherboard(boards: [SingleBoard(identifier: "1"), SingleBoard(identifier: "2")])
-        weak var firstBoard = motherboard.boards.first { $0.identifier == "1" }
-        weak var secondBoard = motherboard.boards.first { $0.identifier == "2" }
+        weak let firstBoard = motherboard.boards.first { $0.identifier == "1" }
+        weak let secondBoard = motherboard.boards.first { $0.identifier == "2" }
 
         XCTAssertNotNil(firstBoard)
         XCTAssertNotNil(secondBoard)

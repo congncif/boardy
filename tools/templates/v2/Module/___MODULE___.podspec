@@ -1,0 +1,13 @@
+Pod::Spec.new do |s|
+  s.name = "___MODULE___"
+  s.version = "0.1.0"
+  s.summary = "___MODULE___ for Boardy v2"
+  s.homepage = "https://example.com/___MODULE___"
+  s.license = { :type => "MIT", :file => "LICENSE" }
+  s.author = "___MODULE___ Team"
+  s.source = { :git => "https://example.com/___MODULE___.git", :tag => s.version.to_s }
+  s.ios.deployment_target = "15.0"
+  s.swift_version = "5.0"
+  s.dependency "Boardy", "~> 2.0"
+  s.source_files = "IO/**/*.swift"
+end

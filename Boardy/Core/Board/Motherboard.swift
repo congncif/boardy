@@ -46,6 +46,31 @@ open class Motherboard: Board, MotherboardRepresentable, BoardDelegate, FlowMoth
     /// synchronization instead of asking callers to hop queues.
     private let flowStorage = Locked<[BoardFlow]>([])
 
+    public let portFlows = PortFlowStore()
+
+    public func getOrProduceBoard<IO>(for port: BoardPort<IO>) -> (any TypedBoard<IO>)? {
+        if occupiesRoute(port.id) { return installedBoard(for: port) }
+        guard let candidate = boardProducer.produceBoard(for: port), port.id.acceptsBoard(candidate),
+              candidate.delegate == nil || candidate.delegate === self else { return nil }
+        // A reentrant factory may already have installed the requested board.
+        if !occupiesRoute(port.id) { installBoard(candidate) }
+        return installedBoard(for: port)
+    }
+
+    public func removeBoard<IO>(for port: BoardPort<IO>) {
+        boardyAssertMainThread()
+        guard let current = installedBoard(for: port) else { return }
+        detachCompletedBoard(current)
+        // An explicitly removed gate cannot be approved by its replacement.
+        portFlows.finishGate(OutputKey(port.id), allowed: false)
+    }
+
+    func detachCompletedBoard(_ board: any ActivatableBoard) {
+        boardyAssertMainThread()
+        board.delegate = nil
+        mainboard.removeAll { $0 === board }
+    }
+
     public var flows: [BoardFlow] {
         get { flowStorage.withLock { $0 } }
         set { flowStorage.withLock { $0 = newValue } }
@@ -132,6 +157,7 @@ open class Motherboard: Board, MotherboardRepresentable, BoardDelegate, FlowMoth
 
     public func resetFlows() {
         boardyAssertMainThread()
+        portFlows.reset()
         flowStorage.withLock { $0.removeAll() }
         registerDefaultFlows()
         restoreBarrierCompletionFlows()
@@ -139,6 +165,7 @@ open class Motherboard: Board, MotherboardRepresentable, BoardDelegate, FlowMoth
 
     public func removeFlow(by identifier: String) {
         boardyAssertMainThread()
+        portFlows.remove(by: identifier)
         flowStorage.withLock { registeredFlows in
             registeredFlows.removeAll { $0.identifier == identifier }
         }
@@ -148,6 +175,7 @@ open class Motherboard: Board, MotherboardRepresentable, BoardDelegate, FlowMoth
 
     var mainboard: [ActivatableBoard] = [] {
         didSet {
+            portFlows.updateSources(boards)
             for board in boards {
                 board.delegate = self
                 if board.context == nil, let root = context {

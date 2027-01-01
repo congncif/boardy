@@ -1,24 +1,17 @@
-//
-//  ActivatableBarrierBoardTests.swift
-//  Boardy_Tests
-//
-//  Created by CONGNC7 on 04/05/2022.
-//  Copyright © 2022 [iF] Solution. All rights reserved.
-//
-
 @testable import Boardy
+import BoardyLegacy
 import XCTest
 
 private final class SafeDictionaryReference {}
 
-private final class GateBoard: Board, ActivatableBoard {
+private final class GateBoard: Board, LegacyActivatableBoard {
     func activate(withOption _: Any?) {}
 
     /// Completes the gate, which is what the barrier's completion flow listens for.
     func open() { complete(true) }
 }
 
-private final class BarrierProbeBoard: Board, ActivatableBoard {
+private final class BarrierProbeBoard: Board, LegacyActivatableBoard {
     weak var owner: BarrierTestMotherboard?
 
     init(identifier: BoardID, owner: BarrierTestMotherboard) {
@@ -64,6 +57,11 @@ private final class BarrierTargetBoard: Board, GuaranteedBoard, @unchecked Senda
 }
 
 private final class BarrierTestMotherboard: Board, MotherboardType, BoardDelegate, FlowManageable, @unchecked Sendable {
+    let portFlows = PortFlowStore()
+    func removeBoard<IO>(for port: BoardPort<IO>) {
+        if let board = installedBoard(for: port) { removeBoard(withIdentifier: board.identifier) }
+    }
+
     let barrierDestination: BoardID
     private(set) var boards: [ActivatableBoard] = []
     private(set) var flows: [BoardFlow] = []
@@ -189,25 +187,15 @@ final class BarrierSutBoard: Board, GuaranteedBoard {
     }
 }
 
-class ActivatableBarrierBoardTests: XCTestCase {
-    var sutMotherboard: Motherboard!
-    var sutBoard: BarrierSutBoard!
-    var sut2Board: BarrierSutBoard!
-    var authBoard: BarrierAuthBoard!
-
-    override func setUpWithError() throws {
-        sutBoard = BarrierSutBoard(identifier: sampleBarrierSutID)
-        sut2Board = BarrierSutBoard(identifier: sampleBarrierSutID2)
-        authBoard = BarrierAuthBoard(identifier: sampleBarrierAuthID)
-
-        sutMotherboard = Motherboard(registrationsBuilder: { _ in
-            authBoard
-            sutBoard
-            sut2Board
-        })
-    }
-
-    override func tearDownWithError() throws {}
+final class ActivatableBarrierBoardTests: XCTestCase {
+    private let sutBoard = BarrierSutBoard(identifier: sampleBarrierSutID)
+    private let sut2Board = BarrierSutBoard(identifier: sampleBarrierSutID2)
+    private let authBoard = BarrierAuthBoard(identifier: sampleBarrierAuthID)
+    private lazy var sutMotherboard = Motherboard(registrationsBuilder: { _ in
+        authBoard
+        sutBoard
+        sut2Board
+    })
 
     // MARK: - Flow accumulation
 
@@ -369,7 +357,7 @@ class ActivatableBarrierBoardTests: XCTestCase {
         let completionReturned = expectation(description: "first completion returned")
         first.activationHandler = { _ in
             callbackEntered.signal()
-            releaseCallback.wait()
+            XCTAssertEqual(releaseCallback.wait(timeout: .now() + hangGuardTimeout), .success)
         }
 
         DispatchQueue.global().async {
@@ -437,7 +425,7 @@ class ActivatableBarrierBoardTests: XCTestCase {
         let completionReturned = expectation(description: "owner A completion returned")
         targetA.activationHandler = { _ in
             callbackEntered.signal()
-            releaseCallback.wait()
+            XCTAssertEqual(releaseCallback.wait(timeout: .now() + hangGuardTimeout), .success)
         }
 
         DispatchQueue.global().async {
@@ -496,7 +484,7 @@ class ActivatableBarrierBoardTests: XCTestCase {
             return XCTFail("Expected owner A barrier registration")
         }
 
-        weak var releasedOwner = managerA
+        weak let releasedOwner = managerA
         managerA = nil
         XCTAssertNil(releasedOwner)
 
@@ -624,7 +612,7 @@ class ActivatableBarrierBoardTests: XCTestCase {
         XCTAssertEqual(barrier.barrierIdentifier, barrier.barrierIdentifier)
     }
 
-    func testActivationBarrierDone() throws {
+    func testSuccessfulCheckResumesBothWaitingBoards() {
         let activation = sutBoard.activation(sampleBarrierAuthID, with: Void.self)
         sutBoard.stubActivationBarrier = activation.barrier()
         sut2Board.stubActivationBarrier = activation.barrier()
@@ -649,7 +637,7 @@ class ActivatableBarrierBoardTests: XCTestCase {
         XCTAssertEqual(sut2Board.activatedValue, sampleInputValue)
     }
 
-    func testActivationBarrierNotDone() throws {
+    func testDeniedCheckKeepsBothWaitingBoardsInactive() {
         let activation = sutBoard.activation(sampleBarrierAuthID, with: Void.self)
         sutBoard.stubActivationBarrier = activation.barrier()
         sut2Board.stubActivationBarrier = activation.barrier()
@@ -672,12 +660,96 @@ class ActivatableBarrierBoardTests: XCTestCase {
         waitForExpectations(timeout: hangGuardTimeout)
 
         XCTAssertTrue(authBoard.activated)
-        XCTAssertEqual(sutBoard.activatedValue, nil)
-        XCTAssertEqual(sut2Board.activatedValue, nil)
+        XCTAssertNil(sutBoard.activatedValue)
+        XCTAssertNil(sut2Board.activatedValue)
     }
 }
 
-let sampleBarrierAuthID: BoardID = "id.board.barrier"
-let sampleBarrierSutID: BoardID = "id.board.sut"
-let sampleBarrierSutID2: BoardID = "id.board.sut2"
-let sampleInputValue = "SAMPLE_INPUT_VALUE"
+private let sampleBarrierAuthID: BoardID = "id.board.barrier"
+private let sampleBarrierSutID: BoardID = "id.board.sut"
+private let sampleBarrierSutID2: BoardID = "id.board.sut2"
+private let sampleInputValue = "SAMPLE_INPUT_VALUE"
+
+extension ActivatableBarrierBoardTests {
+    func testUnexpectedActivationCannotResolveOrReplacePendingRequests() {
+        let authID = BoardID.random()
+        let owner = BarrierTestMotherboard(barrierDestination: authID)
+        let ownerFlows = owner.flows.map(\.identifier)
+        let target = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        let gate = ActivationBarrier(identifier: authID, scope: .application, option: .void)
+        owner.installBoard(target)
+        owner.activateBoard(identifier: target.identifier, withOption: "first")
+
+        owner.activateBoard(identifier: gate.barrierIdentifier, withOption: true)
+        owner.activateBoard(identifier: target.identifier, withOption: "second")
+        XCTAssertTrue(target.activatedValues.isEmpty)
+        XCTAssertEqual(owner.barrierActivationCount, 1)
+
+        XCTAssertTrue(owner.finishBarrier(isDone: true))
+        XCTAssertEqual(target.activatedValues, ["first", "second"])
+        XCTAssertEqual(owner.flows.map(\.identifier), ownerFlows)
+    }
+
+    func testNextCycleSkipsReleasedOwnerAndWaitsForTheSurvivingOwner() {
+        let authID = BoardID.random()
+        let first = BarrierTestMotherboard(barrierDestination: authID)
+        let survivor = BarrierTestMotherboard(barrierDestination: authID)
+        let survivorFlows = survivor.flows.map(\.identifier)
+        let initial = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        let abandoned = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        let pending = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        first.installBoard(initial)
+        survivor.installBoard(pending)
+        initial.activationHandler = { _ in
+            let temporary = BarrierTestMotherboard(barrierDestination: authID)
+            temporary.installBoard(abandoned)
+            temporary.activateBoard(identifier: abandoned.identifier, withOption: "discard")
+            survivor.activateBoard(identifier: pending.identifier, withOption: "next")
+            XCTAssertEqual(temporary.barrierActivationCount, 0)
+            XCTAssertEqual(survivor.barrierActivationCount, 0)
+        }
+
+        first.activateBoard(identifier: initial.identifier, withOption: "initial")
+        XCTAssertTrue(first.finishBarrier(isDone: true))
+        XCTAssertEqual(initial.activatedValues, ["initial"])
+        XCTAssertNil(abandoned.delegate)
+        XCTAssertTrue(pending.activatedValues.isEmpty)
+        XCTAssertEqual(survivor.barrierActivationCount, 1)
+
+        XCTAssertTrue(survivor.finishBarrier(isDone: true))
+        XCTAssertEqual(pending.activatedValues, ["next"])
+        XCTAssertTrue(abandoned.activatedValues.isEmpty)
+        XCTAssertEqual(survivor.flows.map(\.identifier), survivorFlows)
+    }
+
+    func testFailedInstallationHandsOffQueuedRequestsWithoutReplayingRejectedInput() {
+        let authID = BoardID.random()
+        let first = BarrierTestMotherboard(barrierDestination: authID)
+        let firstFlows = first.flows.map(\.identifier)
+        let second = BarrierTestMotherboard(barrierDestination: authID)
+        let secondFlows = second.flows.map(\.identifier)
+        let rejected = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        let waiting = BarrierTargetBoard(identifier: .random(), barrierDestination: authID)
+        first.installBoard(rejected)
+        second.installBoard(waiting)
+        let gate = ActivationBarrier(identifier: authID, scope: .application, option: .void)
+        first.boardInstallationHandler = { board in
+            guard board.identifier == gate.barrierIdentifier else { return }
+            second.activateBoard(identifier: waiting.identifier, withOption: "waiting")
+            XCTAssertEqual(second.barrierActivationCount, 0)
+            board.delegate = nil
+        }
+
+        first.activateBoard(identifier: rejected.identifier, withOption: "rejected")
+        XCTAssertEqual(first.barrierActivationCount, 0)
+        XCTAssertEqual(first.removalCounts[gate.barrierIdentifier], 1)
+        XCTAssertEqual(second.barrierActivationCount, 1)
+        XCTAssertTrue(waiting.activatedValues.isEmpty)
+
+        XCTAssertTrue(second.finishBarrier(isDone: true))
+        XCTAssertEqual(waiting.activatedValues, ["waiting"])
+        XCTAssertTrue(rejected.activatedValues.isEmpty)
+        XCTAssertEqual(first.flows.map(\.identifier), firstFlows)
+        XCTAssertEqual(second.flows.map(\.identifier), secondFlows)
+    }
+}

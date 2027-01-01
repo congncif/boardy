@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DefaultCompletionName</key>
+	<string>File</string>
+	<key>Description</key>
+	<string>This generates a new Module using IDM generator. It consists of the Parameter, ResponseModel, DataProvider file.</string>
+	<key>Kind</key>
+	<string>Xcode.IDEKit.TextSubstitutionFileTemplateKind</string>
+	<key>Options</key>
+	<array>
+		<dict>
+			<key>Description</key>
+			<string>The name of the module to create</string>
+			<key>Identifier</key>
+			<string>moduleName</string>
+			<key>Name</key>
+			<string>Module Name</string>
+			<key>NotPersisted</key>
+			<true/>
+			<key>Required</key>
+			<true/>
+			<key>Type</key>
+			<string>text</string>
+		</dict>
+		<dict>
+			<key>Default</key>
+			<string>___VARIABLE_moduleName___</string>
+			<key>Identifier</key>
+			<string>productName</string>
+			<key>Type</key>
+			<string>static</string>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>scopeType</string>
+			<key>Required</key>
+			<true/>
+			<key>Name</key>
+			<string>Access Level</string>
+			<key>Description</key>
+			<string>The scope of the interface</string>
+			<key>Type</key>
+			<string>popup</string>
+			<key>Default</key>
+			<string>Public</string>
+			<key>Values</key>
+			<array>
+				<string>Public</string>
+				<string>Public Interface only</string>
+				<string>Public InOut only</string>
+				<string>Public ServiceMap only</string>
+				<string>Internal</string>
+				<string>Internal InOut only</string>
+				<string>Internal Interface only</string>
+			</array>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>withServiceMap</string>
+			<key>Required</key>
+			<true/>
+			<key>Name</key>
+			<string>Use ServiceMap</string>
+			<key>Description</key>
+			<string>The ServiceMap helps to visualize the graph of boards</string>
+			<key>Type</key>
+			<string>checkbox</string>
+			<key>Default</key>
+			<string>false</string>
+			<key>RequiredOptions</key>
+			<dict>
+				<key>scopeType</key>
+				<array>
+					<string>Public</string>
+					<string>Public Interface only</string>
+					<string>Internal</string>
+					<string>Internal Interface only</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>Platforms</key>
+	<array>
+		<string>com.apple.platform.iphoneos</string>
+	</array>
+	<key>SortOrder</key>
+	<string>1</string>
+	<key>Summary</key>
+	<string>This generates IDM classes</string>
+</dict>
+</plist>

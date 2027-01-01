@@ -11,7 +11,7 @@ import UIKit
 struct DashboardBuilder: DashboardBuildable {
     func build(withDelegate delegate: DashboardDelegate?) -> DashboardInterface {
         let nibName = String(describing: DashboardViewController.self)
-        let bundle = Bundle(for: DashboardViewController.self)
+        let bundle = Bundle.framework
         let viewController = UIStoryboard(name: nibName, bundle: bundle).instantiateInitialViewController() as! DashboardViewController
         viewController.delegate = delegate
 

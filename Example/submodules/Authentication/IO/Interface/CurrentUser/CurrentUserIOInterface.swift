@@ -3,24 +3,20 @@
 //  Authentication
 //
 //  Created by NGUYEN CHI CONG on 23/8/24.
-//  Compatible with Boardy 1.55.1 or later
+//  Boardy 2.0
 //
 
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import Foundation
 
 // MARK: - ID
 
-public extension BoardID {
+extension BoardID {
     static let pubCurrentUser: BoardID = "pub.mod.Authentication.CurrentUser"
 }
 
-// MARK: - Interface
-
-public typealias CurrentUserMainDestination = MainboardGenericDestination<CurrentUserInput, CurrentUserOutput, CurrentUserCommand, CurrentUserAction>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioCurrentUser(_ identifier: BoardID = .pubCurrentUser) -> CurrentUserMainDestination {
-        CurrentUserMainDestination(destinationID: identifier, mainboard: self)
+public extension BoardPort where IO == CurrentUserIO {
+    static var currentUser: BoardPort<CurrentUserIO> {
+        .init(.pubCurrentUser)
     }
 }

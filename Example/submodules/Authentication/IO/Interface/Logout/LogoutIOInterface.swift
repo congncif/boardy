@@ -3,24 +3,20 @@
 //  Authentication
 //
 //  Created by NGUYEN CHI CONG on 23/8/24.
-//  Compatible with Boardy 1.55.1 or later
+//  Boardy 2.0
 //
 
-import Boardy
+@_spi(BoardPortDeclaration) import Boardy
 import Foundation
 
 // MARK: - ID
 
-public extension BoardID {
+extension BoardID {
     static let pubLogout: BoardID = "pub.mod.Authentication.Logout"
 }
 
-// MARK: - Interface
-
-public typealias LogoutMainDestination = MainboardGenericDestination<LogoutInput, LogoutOutput, LogoutCommand, LogoutAction>
-
-extension MotherboardType where Self: FlowManageable {
-    func ioLogout(_ identifier: BoardID = .pubLogout) -> LogoutMainDestination {
-        LogoutMainDestination(destinationID: identifier, mainboard: self)
+public extension BoardPort where IO == LogoutIO {
+    static var logout: BoardPort<LogoutIO> {
+        .init(.pubLogout)
     }
 }

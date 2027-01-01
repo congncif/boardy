@@ -1,0 +1,26 @@
+//
+//  ___FILENAME___
+//  ___TARGETNAME___
+//
+//  Created by ___FULLUSERNAME___ on ___DATE___.
+//  Boardy v2
+//
+
+import UIKit
+
+struct ___VARIABLE_moduleName___Builder: ___VARIABLE_moduleName___Buildable {
+    func build(withDelegate delegate: ___VARIABLE_moduleName___Delegate?, input: ___VARIABLE_moduleName___Input) -> ___VARIABLE_moduleName___Interface {
+        let viewController = ___VARIABLE_moduleName___ViewController()
+        viewController.actionDelegate = delegate
+
+        let presenter = ___VARIABLE_moduleName___Presenter()
+        presenter.view = viewController
+
+        let interactor = ___VARIABLE_moduleName___Interactor(presenter: presenter, input: input)
+        interactor.delegate = delegate
+
+        viewController.interactor = interactor
+
+        return ___VARIABLE_moduleName___Interface(userInterface: viewController, controller: interactor)
+    }
+}

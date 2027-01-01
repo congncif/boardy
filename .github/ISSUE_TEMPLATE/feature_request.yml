@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Boardy 1.x prioritizes a small, legacy-compatible orchestration core. Public API additions require an RFC before implementation.
+        Boardy 2.x prioritizes typed ports and isolated legacy adapters. Public API additions require an RFC before implementation.
 
         **Do not include security vulnerability details in this form.** Use the repository's [private security reporting flow](https://github.com/congncif/boardy/security/policy).
 
@@ -31,7 +31,7 @@ body:
   - type: textarea
     id: boardy-scope
     attributes:
-      label: Why this belongs in Boardy 1.x
+      label: Why this belongs in Boardy 2.x
       description: Explain why the capability belongs in the framework core rather than an application, a Boardy board/plugin, or a separate extension package.
     validations:
       required: true
@@ -56,7 +56,7 @@ body:
     id: compatibility
     attributes:
       label: Compatibility and migration impact
-      description: Cover existing Boardy 1.x source behavior, iOS 14+, Swift 5/6 language modes, and SwiftPM/CocoaPods consumers.
+      description: Cover Boardy 2.x contracts and supported legacy adapters, iOS 15+, Swift 5/6 language modes, and SwiftPM/CocoaPods consumers.
       placeholder: State "None identified" only after considering each area.
     validations:
       required: true

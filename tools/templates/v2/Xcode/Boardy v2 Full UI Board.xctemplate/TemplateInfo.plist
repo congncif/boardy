@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>DefaultCompletionName</key>
+	<string>File</string>
+	<key>Description</key>
+	<string>Boardy v2 — Full UI Board</string>
+	<key>Kind</key>
+	<string>Xcode.IDEKit.TextSubstitutionFileTemplateKind</string>
+	<key>Options</key>
+	<array>
+		<dict>
+			<key>Description</key>
+			<string>The name of the module to create</string>
+			<key>Identifier</key>
+			<string>moduleName</string>
+			<key>Name</key>
+			<string>Module Name</string>
+			<key>NotPersisted</key>
+			<true/>
+			<key>Required</key>
+			<true/>
+			<key>Type</key>
+			<string>text</string>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>portName</string>
+			<key>Name</key>
+			<string>Port Name</string>
+			<key>Description</key>
+			<string>Use the same lowerCamelCase name in both the interface and the plugin, e.g. login.</string>
+			<key>Type</key>
+			<string>text</string>
+			<key>NotPersisted</key>
+			<true/>
+			<key>Required</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>Default</key>
+			<string>___VARIABLE_moduleName___</string>
+			<key>Identifier</key>
+			<string>productName</string>
+			<key>Type</key>
+			<string>static</string>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>architecture</string>
+			<key>Required</key>
+			<true/>
+			<key>Name</key>
+			<string>Architecture</string>
+			<key>Description</key>
+			<string>The architecture of the business component</string>
+			<key>Type</key>
+			<string>popup</string>
+			<key>Default</key>
+			<string>MVC</string>
+			<key>Values</key>
+			<array>
+				<string>MVC</string>
+				<string>VIP</string>
+				<string>SwiftUI</string>
+			</array>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>useInterfaceModule</string>
+			<key>Required</key>
+			<true/>
+			<key>Name</key>
+			<string>Use Interface Module</string>
+			<key>Description</key>
+			<string>Import an existing interface module.</string>
+			<key>Type</key>
+			<string>checkbox</string>
+			<key>Default</key>
+			<string>false</string>
+		</dict>
+		<dict>
+			<key>Description</key>
+			<string>Name of the module declaring the port.</string>
+			<key>Identifier</key>
+			<string>interfaceModuleName</string>
+			<key>Name</key>
+			<string>Interface Module Name</string>
+			<key>NotPersisted</key>
+			<true/>
+			<key>Required</key>
+			<true/>
+			<key>Type</key>
+			<string>text</string>
+			<key>RequiredOptions</key>
+			<dict>
+				<key>useInterfaceModule</key>
+				<string>true</string>
+			</dict>
+		</dict>
+		<dict>
+			<key>Identifier</key>
+			<string>useStoryboard</string>
+			<key>Name</key>
+			<string>Generate XIB / Storyboard</string>
+			<key>Description</key>
+			<string>Generate a storyboard for MVC or VIP. Leave unchecked for programmatic UI.</string>
+			<key>Type</key>
+			<string>checkbox</string>
+			<key>Default</key>
+			<string>false</string>
+			<key>NotPersisted</key>
+			<true/>
+			<key>RequiredOptions</key>
+			<dict>
+				<key>architecture</key>
+				<array>
+					<string>MVC</string>
+					<string>VIP</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+	<key>Platforms</key>
+	<array>
+		<string>com.apple.platform.iphoneos</string>
+	</array>
+	<key>SortOrder</key>
+	<string>1</string>
+	<key>Summary</key>
+	<string>Create a Boardy v2 Full UI Board</string>
+</dict>
+</plist>

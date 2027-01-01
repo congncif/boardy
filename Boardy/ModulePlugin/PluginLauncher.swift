@@ -22,15 +22,18 @@ public final class LauncherComponent {
     }
 
     func append(plugin: ModulePlugin) -> Bool {
-        if !plugins.contains(where: { $0.identifier == plugin.identifier }) {
-            plugins.append(plugin)
-            return true
-        } else {
+        if let index = plugins.firstIndex(where: { $0.identifier == plugin.identifier }) {
+            if plugin is TypedModuleBuilderPlugin, !(plugins[index] is TypedModuleBuilderPlugin) {
+                plugins[index] = plugin
+                return true
+            }
             #if DEBUG
                 print("⚠️ Duplicated plugin \(plugin.identifier)")
             #endif
+            return false
         }
-        return false
+        plugins.append(plugin)
+        return true
     }
 
     func share(encodedData: Data?) -> Self {
@@ -56,10 +59,13 @@ public final class LauncherComponent {
     }
 
     public func install(gatewayBarrier registration: GatewayBarrierRegistration) -> Self {
-        install(gatewayBarrier: registration, for: .wildcard)
+        install(gatewayBarrier: registration, for: registration.route ?? .wildcard)
     }
 
     public func install(gatewayBarrier registration: GatewayBarrierRegistration, for destinationID: BoardID) -> Self {
+        if let route = registration.route {
+            precondition(route == destinationID && route.accepts(destinationID), "Gateway route mismatch")
+        }
         let externalContainer = container.boxed
         container.registerGatewayBoard(destinationID) { [externalContainer] identifier in
             GatewayBarrierProxy(identifier: identifier, boardProducer: externalContainer, registration: registration)

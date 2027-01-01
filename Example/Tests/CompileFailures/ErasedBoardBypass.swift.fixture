@@ -1,0 +1,6 @@
+import Boardy
+func call(_ main: Motherboard, _ board: any InteractableBoard) {
+    main.getOrProduceBoard(identifier: "bad")?.activate(withOption: "bad") // expected-error {{is inaccessible due to 'internal'}}
+    board.interact(command: "bad") // expected-error {{is inaccessible due to 'internal'}}
+    main.board(board, didSendData: "bad") // expected-error {{is inaccessible due to 'internal'}}
+}

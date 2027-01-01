@@ -1,20 +1,13 @@
-//
-//  CodableBoardTests.swift
-//  Boardy_Tests
-//
-//  Created by NGUYEN CHI CONG on 11/29/21.
-//  Copyright © 2021 [iF] Solution. All rights reserved.
-//
-
-import Boardy
+@testable import Boardy
+import BoardyLegacy
 import XCTest
 
-private struct TestData: Encodable, Decodable {
+private struct TestData: Codable, Equatable {
     let strValue: String
     let intValue: Int
 }
 
-private class TestBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
+private final class EncodingBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
     func activate(withGuaranteedInput input: TestData) {
         sendEncodedOutput(input)
     }
@@ -23,18 +16,10 @@ private class TestBoard: Board, GuaranteedBoard, GuaranteedOutputSendingBoard {
     typealias InputType = TestData
 }
 
-class CodableBoardTests: XCTestCase {
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testCodableData() throws {
-        let senderBoard = TestBoard(identifier: "sender")
-        let receiverBoard = TestBoard(identifier: "receiver")
+final class CodableBoardTests: XCTestCase {
+    func testEncodedOutputRoundTripsThroughTheNextBoard() throws {
+        let senderBoard = EncodingBoard(identifier: "sender")
+        let receiverBoard = EncodingBoard(identifier: "receiver")
         let mainboard = Motherboard(boards: [senderBoard, receiverBoard])
 
         mainboard.registerFlowSteps("sender" ->> "receiver")
@@ -46,16 +31,13 @@ class CodableBoardTests: XCTestCase {
 
         senderBoard.activate(withGuaranteedInput: TestData(strValue: "String", intValue: 100))
 
-        XCTAssertNotNil(data)
-
-        let decoder = JSONDecoder()
-        let output = try? decoder.decode(TestData.self, from: data!)
-        XCTAssertEqual(output?.strValue, "String")
-        XCTAssertEqual(output?.intValue, 100)
+        let encoded = try XCTUnwrap(data)
+        let output = try JSONDecoder().decode(TestData.self, from: encoded)
+        XCTAssertEqual(output, TestData(strValue: "String", intValue: 100))
     }
 
-    func testDictionaryData() throws {
-        let receiverBoard = TestBoard(identifier: "receiver")
+    func testDictionaryInputDecodesBeforeActivation() throws {
+        let receiverBoard = EncodingBoard(identifier: "receiver")
         let mainboard = Motherboard(boards: [receiverBoard])
 
         var data: Data?
@@ -68,11 +50,8 @@ class CodableBoardTests: XCTestCase {
             "intValue": 100,
         ])
 
-        XCTAssertNotNil(data)
-
-        let decoder = JSONDecoder()
-        let output = try? decoder.decode(TestData.self, from: data!)
-        XCTAssertEqual(output?.strValue, "String")
-        XCTAssertEqual(output?.intValue, 100)
+        let encoded = try XCTUnwrap(data)
+        let output = try JSONDecoder().decode(TestData.self, from: encoded)
+        XCTAssertEqual(output, TestData(strValue: "String", intValue: 100))
     }
 }

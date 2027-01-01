@@ -1,0 +1,19 @@
+import Boardy
+
+enum Signal: BoardIO { typealias Command = Void }
+enum Edit: BoardIO { enum Command { case save } }
+
+final class MissingActivation: Board, TypedBoard { // expected-error {{does not conform to protocol 'TypedBoard'}} expected-note {{add stubs for conformance}}
+    typealias IO = Signal
+    func handle(command: Void) {}
+}
+
+final class MissingSignal: Board, TypedBoard { // expected-error {{does not conform to protocol 'TypedBoard'}} expected-note {{add stubs for conformance}}
+    typealias IO = Signal
+    func activate(with input: Void) {}
+}
+
+final class MissingEdit: Board, TypedBoard { // expected-error {{does not conform to protocol 'TypedBoard'}} expected-note {{add stubs for conformance}}
+    typealias IO = Edit
+    func activate(with input: Void) {}
+}

@@ -1,53 +1,33 @@
 source 'https://cdn.cocoapods.org/'
-
-IOS_PLATFORM = "14.0"
-
-# settings
+IOS_PLATFORM = "15.0"
 platform :ios, IOS_PLATFORM
-
 use_frameworks!
-# inhibit_all_warnings!
 
 target 'Boardy_Example' do
   pod 'Boardy', :path => '../'
-  pod 'Boardy/ComponentKit', :path => '../'
-#  pod 'Boardy/DeepLink', :path => '../'
-  pod 'Boardy/Composable', :path => '../'
-  pod 'Boardy/ModulePlugin', :path => '../'
-#  pod 'Boardy/RxStoreRef', :path => '../'
-#  pod 'Boardy/Runtime', :path => '../'
-  pod 'UIComposable/DiffUI' #, :git => 'https://github.com/congncif/UIComposable.git', :branch => 'master'
-  
-#  pod 'ReferenceStoreManager', :git => 'https://github.com/congncif/RxReferenceStoreManager.git'
-  
-#  pod 'RIBs' , :git => 'https://github.com/uber/RIBs.git', :branch => 'master'
-#  pod 'ViewStateCore'
-  pod 'SiFUtilities'
-#  pod 'Resolver' , '1.2.1'
-  
-  pod "SwiftFormat/CLI"
-  
-  pod "Dashboard", :path => "submodules/Dashboard"
-  pod "DashboardPlugins", :path => "submodules/Dashboard"
-  
-  pod "Authentication", :path => "submodules/Authentication"
-  pod "AuthenticationPlugins", :path => "submodules/Authentication"
-  
-  pod "EmployeeManagement", :path => "submodules/EmployeeManagement"
-  pod "EmployeeManagementPlugins", :path => "submodules/EmployeeManagement"
+  pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
+  %w[Authentication Dashboard EmployeeManagement].each do |feature|
+    pod feature, :path => "submodules/#{feature}"
+    pod "#{feature}Plugins", :path => "submodules/#{feature}"
+  end
 
   target 'Boardy_Tests' do
     inherit! :search_paths
+    pod 'BoardyLegacy', :path => '../'
   end
 end
 
 post_install do |installer|
+  pods_without_app_intents = %w[
+    Boardy BoardyLegacy UIComposable
+    Authentication AuthenticationPlugins Dashboard DashboardPlugins
+    EmployeeManagement EmployeeManagementPlugins
+  ]
   installer.pods_project.targets.each do |target|
     target.build_configurations.each do |config|
       config.build_settings["ENABLE_BITCODE"] = "NO"
       config.build_settings["CODE_SIGNING_ALLOWED"] = "NO"
-
-      config.build_settings["IPHONEOS_DEPLOYMENT_TARGET"] = IOS_PLATFORM
+      config.build_settings["LM_SKIP_METADATA_EXTRACTION"] = "YES" if pods_without_app_intents.include?(target.name)
     end
   end
 end

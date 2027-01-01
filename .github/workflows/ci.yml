@@ -3,23 +3,65 @@ name: CI
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+
 jobs:
-  ios:
-    runs-on: macos-26
+  swiftpm:
+    runs-on: xcode-27
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.4.1'
+      - name: Kiểm tra toolchain
+        run: |
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Kiểm chứng SwiftPM, Example và hợp đồng kiểu
+        run: |
+          command -v swiftlint || brew install swiftlint
+          bash tools/verify-boardy-v2.sh
+          python3 tools/verify-templates.py
+
+      - name: Kiểm chứng SwiftPM Release
+        run: >-
+          xcodebuild test -scheme Boardy-Package -configuration Release
+          -destination 'platform=iOS Simulator,name=iPhone 17'
+          -derivedDataPath .build-local/swiftpm-check
+          -parallel-testing-enabled NO ENABLE_TESTABILITY=YES LM_SKIP_METADATA_EXTRACTION=YES
+
+      - name: Build client Swift 5
+        working-directory: Examples/SwiftPMSmoke
+        run: xcodebuild build -scheme BoardySmokeSwift5 -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+
+      - name: Build client Swift 6
+        working-directory: Examples/SwiftPMSmoke
+        run: xcodebuild build -scheme BoardySmoke -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+
+      - name: Kiểm tra deployment target trong binary Release
+        run: |
+          xcodebuild build -project Example/SwiftPM/BoardyExample.xcodeproj \
+            -scheme Boardy-Example-SPM -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath .build-local/device-release CODE_SIGNING_ALLOWED=NO
+          xcrun vtool -show-build .build-local/device-release/Build/Products/Release-iphoneos/BoardyExample.app/BoardyExample \
+            | grep -E 'minos 15[.]0$'
+
+  cocoapods:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - name: Kiểm tra toolchain
+        run: |
+          xcodebuild -version
+          xcrun swift --version
 
       - name: Install CocoaPods dependencies
         run: pod install --project-directory=Example --deployment
@@ -30,35 +72,40 @@ jobs:
           -workspace Example/Boardy.xcworkspace
           -scheme Boardy-Example
           -destination 'platform=iOS Simulator,name=iPhone 17'
-          -enableCodeCoverage YES
-          CODE_SIGNING_ALLOWED=NO
+          -parallel-testing-enabled NO -enableCodeCoverage YES
 
-      - name: Lint podspec
-        run: pod lib lint Boardy.podspec --allow-warnings --no-clean
+      - name: Kiểm tra cả hai podspec
+        run: |
+          swift package --force-resolved-versions resolve
+          ui_spec=.build/checkouts/UIComposable/UIComposable.podspec
+          test -f "$ui_spec"
+          pod lib lint Boardy.podspec --include-podspecs="$ui_spec"
+          pod lib lint BoardyLegacy.podspec --include-podspecs="{Boardy.podspec,$ui_spec}"
+
 
   api-verify:
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           submodules: recursive
 
-      - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '26.4.1'
+      - name: Kiểm tra toolchain
+        run: |
+          xcodebuild -version
+          xcrun swift --version
 
       - name: Install CocoaPods dependencies
         run: pod install --project-directory=Example --deployment
 
       # BUILD_LIBRARY_FOR_DISTRIBUTION=YES is mandatory: without library evolution no
       # .swiftinterface is emitted and the capture below has nothing to read.
-      - name: Build Boardy with library evolution
+      - name: Build Boardy and BoardyLegacy with library evolution
         run: >-
           xcodebuild build
           -workspace Example/Boardy.xcworkspace
-          -scheme Boardy
+          -scheme BoardyLegacy
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath .build-local/DerivedData-api
           BUILD_LIBRARY_FOR_DISTRIBUTION=YES
@@ -77,13 +124,11 @@ jobs:
       # Both graphs are derived the same way, from a .swiftinterface. The committed baseline
       # interface is the durable artifact; its graph is regenerated rather than committed.
       #
-      # The baseline is the LATEST RELEASED line, not the oldest. A declaration missing from the
-      # baseline cannot be reported as removed, so verifying against 1.60.1 would silently permit
-      # deleting anything 1.61.0 introduced.
+      # Dòng major 2.x có tập API riêng. Giữ baseline 1.x cho nhánh cũ.
       - name: Derive baseline and candidate API graphs
         run: |
           tools/derive-api-graph.sh \
-            docs/api/Boardy-1.62.0.swiftinterface \
+            docs/api/Boardy-2.0.0.swiftinterface \
             .build-local/DerivedData-api \
             .build-local/api/Boardy-baseline.api.json
           tools/derive-api-graph.sh \
@@ -94,7 +139,7 @@ jobs:
       - name: Verify public API compatibility
         run: >-
           tools/verify-public-api.sh
-          docs/api/Boardy-1.62.0.swiftinterface
+          docs/api/Boardy-2.0.0.swiftinterface
           .build-local/api/Boardy-baseline.api.json
           .build-local/api/Boardy-candidate.swiftinterface
           .build-local/api/Boardy-candidate.api.json
@@ -113,7 +158,7 @@ jobs:
 
       - name: Upload API verification artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: public-api-verification
           path: |

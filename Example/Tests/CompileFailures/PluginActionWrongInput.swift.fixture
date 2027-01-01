@@ -1,0 +1,30 @@
+import Boardy
+import UIComposable
+
+struct SelectItem: UIPluginAction {
+    typealias Response = Bool
+    let itemID: Int
+}
+
+enum ItemIO: BoardIO {
+    typealias Input = Int
+    typealias Output = String
+}
+
+@MainActor
+func bind(engine: UICompositionEngine, main: Motherboard, port: BoardPort<ItemIO>) {
+    engine.handle(SelectItem.self) { _, action in
+        main.io(port).activation.activate(with: action.itemID)
+        main.io(port).activation.activate(with: action) // expected-error {{cannot convert value of type 'SelectItem' to expected argument type 'ItemIO.Input'}}
+        return true
+    }
+}
+
+@MainActor
+func snapshot(main: FlowComposableMotherboard, port: BoardPort<ItemIO>) {
+    _ = main.makePlugin(for: port, id: UIPluginID("item")) { value, _, _ in
+        let _: String = value
+        let _: Int = value // expected-error {{cannot convert value of type 'ItemIO.Output' (aka 'String') to specified type 'Int'}}
+        return []
+    }
+}

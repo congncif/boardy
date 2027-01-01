@@ -87,7 +87,7 @@ public final class TargetBusCable<Target, Input>: BusCable<Input> {
 /// ```swift
 /// private let events = Bus<CartEvent>()
 ///
-/// func activate(withGuaranteedInput input: Cart) {
+/// func activate(with input: Cart) {
 ///     let component = builder.build(withDelegate: self)
 ///     events.connect(target: component.controller) { controller, event in
 ///         controller.apply(event)

@@ -62,11 +62,11 @@ HOST_ARCH="$(uname -m)"
 case "$HOST_ARCH" in
     arm64)
         INTERFACE_SLICE="arm64-apple-ios-simulator.swiftinterface"
-        DIGESTER_TARGET="arm64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="arm64-apple-ios15.0-simulator"
         ;;
     x86_64)
         INTERFACE_SLICE="x86_64-apple-ios-simulator.swiftinterface"
-        DIGESTER_TARGET="x86_64-apple-ios14.0-simulator"
+        DIGESTER_TARGET="x86_64-apple-ios15.0-simulator"
         ;;
     *)
         echo "Unsupported host architecture: $HOST_ARCH" >&2
