@@ -20,7 +20,7 @@ struct ___VARIABLE_moduleName___Builder: ___VARIABLE_moduleName___Buildable {
 
         let interactor = ___VARIABLE_moduleName___Interactor(presenter: presenter, input: input)
         interactor.delegate = delegate
-        
+
         viewController.interactor = interactor
 
         return ___VARIABLE_moduleName___Interface(userInterface: viewController, controller: interactor)

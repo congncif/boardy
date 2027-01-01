@@ -21,7 +21,7 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, TypedBoard {
 
     /// Build and run an instance of Boardy micro-service
     func activate(with input: IO.Input) {
-        
+
     }
 
     // MARK: Private properties

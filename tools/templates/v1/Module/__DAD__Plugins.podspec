@@ -25,7 +25,7 @@ TODO: Add long description of the pod here.
 
   s.dependency "Boardy/ModulePlugin"
   s.dependency "SiFUtilities"
-  
+
   # s.dependency "SwiftMessages"
   # s.dependency "Localize-Swift/LocalizeSwiftCore"
 

@@ -12,12 +12,12 @@ import ___VARIABLE_interfaceModuleName___
 
 struct ___VARIABLE_moduleName___URLOpenerPlugin: GuaranteedURLOpenerPlugin {
     typealias Parameter = Void
-    
+
     func willOpen(url: URL) -> URLOpeningOption<Parameter> {
         // return .yes if need to process a deep link
         return .no
     }
-    
+
     func mainboard(_ mainboard: any FlowMotherboard, openWith parameter: Parameter) {
         // Activate corresponding board here
     }

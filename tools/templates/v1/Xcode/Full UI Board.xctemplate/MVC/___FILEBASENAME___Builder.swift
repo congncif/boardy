@@ -18,7 +18,7 @@ struct ___VARIABLE_moduleName___Builder: ___VARIABLE_moduleName___Buildable {
         let controller = ___VARIABLE_moduleName___Controller(input: input)
         controller.delegate = delegate
         controller.view = viewController
-        
+
         viewController.interactor = controller
 
         return ___VARIABLE_moduleName___Interface(userInterface: viewController, controller: controller)

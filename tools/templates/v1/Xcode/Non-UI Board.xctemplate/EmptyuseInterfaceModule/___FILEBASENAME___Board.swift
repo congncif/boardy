@@ -24,7 +24,7 @@ final class ___VARIABLE_moduleName___Board: ModernContinuableBoard, GuaranteedBo
 
     /// Build and run an instance of Boardy micro-service
     func activate(withGuaranteedInput input: InputType) {
-        
+
     }
 
     /// Handle the command received from other boards
