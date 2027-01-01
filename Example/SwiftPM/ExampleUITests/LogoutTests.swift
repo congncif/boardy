@@ -58,27 +58,31 @@ final class LogoutTests: XCTestCase {
 
         let logout = app.buttons["Logout"]
         XCTAssertTrue(logout.waitForExistence(timeout: 5))
-        let passwordPrompt = app.sheets["Save Password?"]
-        // Trên simulator mới, iOS có thể hiện sheet sau khi Dashboard đã cập nhật.
-        if passwordPrompt.waitForExistence(timeout: 15) {
-            let dismiss = passwordPrompt.buttons["Not Now"]
-            XCTAssertTrue(dismiss.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
-            dismiss.tap()
-            XCTAssertTrue(passwordPrompt.waitForNonExistence(timeout: 10), app.debugDescription)
+        // iOS có thể đề nghị lưu mật khẩu sau khi alert logout đã mở.
+        let prompt = app.sheets["Save Password?"]
+        func ready(_ button: XCUIElement) -> XCUIElement {
+            if prompt.exists || (!button.isHittable && prompt.waitForExistence(timeout: 3)) {
+                let dismiss = prompt.buttons["Not Now"]
+                XCTAssertTrue(dismiss.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+                dismiss.tap()
+                XCTAssertTrue(prompt.waitForNonExistence(timeout: 10), app.debugDescription)
+            }
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+            return button
         }
         XCTAssertTrue(greeting.exists)
-        XCTAssertTrue(employees.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
-        logout.tap()
+        _ = ready(employees)
+        ready(logout).tap()
         let alert = app.alerts.containing(.button, identifier: "Log out").element
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        alert.buttons["Cancel"].tap()
+        ready(alert.buttons["Cancel"]).tap()
         XCTAssertTrue(alert.waitForNonExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(greeting.exists)
-        XCTAssertTrue(employees.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
+        _ = ready(employees)
 
-        logout.tap()
+        ready(logout).tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 5))
-        alert.buttons["Log out"].tap()
+        ready(alert.buttons["Log out"]).tap()
         XCTAssertTrue(guest.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Login"].isHittable)
         XCTAssertFalse(employees.exists)
