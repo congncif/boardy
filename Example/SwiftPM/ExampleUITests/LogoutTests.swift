@@ -60,8 +60,14 @@ final class LogoutTests: XCTestCase {
         XCTAssertTrue(logout.waitForExistence(timeout: 5))
         // iOS có thể đề nghị lưu mật khẩu sau khi alert logout đã mở.
         let prompt = app.sheets["Save Password?"]
+        addUIInterruptionMonitor(withDescription: "Save Password?") { sheet in
+            guard sheet.label == "Save Password?", sheet.buttons["Not Now"].exists else { return false }
+            sheet.buttons["Not Now"].tap()
+            return true
+        }
         func ready(_ button: XCUIElement) -> XCUIElement {
-            if prompt.exists || (!button.isHittable && prompt.waitForExistence(timeout: 3)) {
+            if button.wait(for: \.isHittable, toEqual: true, timeout: 2), !prompt.exists { return button }
+            if prompt.waitForExistence(timeout: 2) {
                 let dismiss = prompt.buttons["Not Now"]
                 XCTAssertTrue(dismiss.wait(for: \.isHittable, toEqual: true, timeout: 5), app.debugDescription)
                 dismiss.tap()
