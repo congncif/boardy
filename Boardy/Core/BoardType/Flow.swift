@@ -246,13 +246,13 @@ public final class PortFlowStore {
     // Completion carries a Bool but no request identifier. Allow only one
     // pending decision per service. Equal barriers already coalesce upstream.
     private final class GateRequest {
-        init(begin: @escaping () -> Bool, finish: @escaping (Bool) -> Void) {
+        init(begin: @escaping (@escaping (Bool) -> Void) -> Void, finish: @escaping (Bool) -> Void) {
             self.begin = begin
             self.finish = finish
         }
 
         var finishing = false
-        let begin: () -> Bool
+        let begin: (@escaping (Bool) -> Void) -> Void
         let finish: (Bool) -> Void
     }
 
@@ -279,20 +279,34 @@ public final class PortFlowStore {
         withExtendedLifetime(previous) {}
     }
 
-    func enqueueGate(owner: any FlowManageable, id: BoardID, begin: @escaping () -> Bool,
+    func enqueueGate(owner: any FlowManageable, id: BoardID, begin: @escaping (@escaping (Bool) -> Void) -> Void,
                      finish: @escaping (Bool) -> Void) {
         bind(owner)
         let key = OutputKey(id)
+        let request = GateRequest(begin: begin, finish: finish)
         let start = gates.withLock { queues in
-            queues[key, default: []].append(GateRequest(begin: begin, finish: finish))
+            queues[key, default: []].append(request)
             return queues[key]?.count == 1
         }
-        if start, !begin() { finishGate(key, allowed: false) }
+        if start { startGate(request, key: key) }
+    }
+
+    private func startGate(_ request: GateRequest, key: OutputKey) {
+        // Quyết định đến muộn chỉ được kết thúc yêu cầu đã tạo ra nó.
+        request.begin { [weak self, weak request] allowed in
+            guard let request else { return }
+            self?.finishGate(key, matching: request, allowed: allowed)
+        }
     }
 
     func finishGate(_ key: OutputKey, allowed: Bool) {
+        finishGate(key, matching: nil, allowed: allowed)
+    }
+
+    private func finishGate(_ key: OutputKey, matching request: GateRequest?, allowed: Bool) {
         guard let current = gates.withLock({ queues -> GateRequest? in
-            guard let head = queues[key]?.first, !head.finishing else { return nil }
+            guard let head = queues[key]?.first, !head.finishing,
+                  request == nil || head === request else { return nil }
             head.finishing = true
             return head
         }) else { return }
@@ -305,7 +319,7 @@ public final class PortFlowStore {
             if queues[key]?.isEmpty == true { queues[key] = nil }
             return queues[key]?.first
         }
-        if let next, !next.begin() { finishGate(key, allowed: false) }
+        if let next { startGate(next, key: key) }
     }
 
     public func reset() { removeEntries { _ in true } }

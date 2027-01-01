@@ -24,6 +24,8 @@ func makeCheck(_ main: any FlowMotherboard,
 
 Equal unique inputs can share a check. Distinct typed checks on the same service wait for separate completions, even if their input hashes match. When the checking board is removed explicitly, its current request is denied. A pending activation cannot move to a replacement target.
 
+Nếu gateway của Board kiểm tra từ chối yêu cầu, activation barrier cũng từ chối yêu cầu đó và chuyển sang input tiếp theo. Ví dụ, khi kiểm tra tài khoản A bị từ chối, lần kiểm tra thành công cho B không thể mở lại A. Quyết định gateway đến sau khi Board bị gỡ cũng không được hủy yêu cầu của Board thay thế. Xem [PortBarrierTests](../../Example/Tests/PortTypeSafetyTests.swift).
+
 ## Gateway barrier
 
 This registration uses a service that returns Bool. Configure the checking service to avoid recursively triggering its own gateway. Register the observer before the result can arrive.

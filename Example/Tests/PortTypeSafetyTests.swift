@@ -1240,3 +1240,78 @@ extension PortBarrierTests {
         }
     }
 }
+
+extension PortBarrierTests {
+    private func checkAfterDenial(throughTarget: Bool, expected: [Int]) {
+        let target = BoardPort<EchoIO>("review.target")
+        let check = BoardPort<EchoIO>("review.check")
+        let board = target.makeBoard { GatedBoard(identifier: $0) }
+        var inputs = [Int]()
+        var outputs = [Int]()
+        let launcher = PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: check) { id, _, _ in PrivateGate(identifier: id) })
+            .install(gatewayBarrier: .register(for: check) { gate, input in
+                inputs.append(input)
+                gate.complete(input == 2)
+            }).instantiate()
+        launcher.activateNow { main in
+            main.addBoard(board)
+            main.io(target).flow.handle { outputs.append($0) }
+            board.gate = main.io(check).activation.uniqueBarrier(scope: .mainboard, with: 1)
+            main.io(target).activation.activate(with: 1)
+            XCTAssertEqual(inputs, [1])
+            XCTAssertTrue(outputs.isEmpty)
+
+            if throughTarget {
+                board.gate = main.io(check).activation.uniqueBarrier(scope: .mainboard, with: 2)
+                main.io(target).activation.activate(with: 2)
+            } else {
+                main.io(check).activation.activate(with: 2)
+            }
+            XCTAssertEqual(inputs, [1, 2])
+            let checking = main.installedBoard(for: check) as? PrivateGate
+            XCTAssertEqual(checking?.values, [2])
+            if checking?.values == [2] { checking?.complete(true) }
+            XCTAssertEqual(outputs, expected)
+        }
+    }
+
+    func testGatewayDenialDoesNotBlockNextCheck() {
+        checkAfterDenial(throughTarget: true, expected: [2])
+    }
+
+    func testIndependentCheckCannotReleaseDeniedInput() {
+        checkAfterDenial(throughTarget: false, expected: [])
+    }
+
+    func testLateGatewayDenialAfterRemovalDoesNotCancelReplacementCheck() {
+        let target = BoardPort<EchoIO>("guarded.target")
+        let check = BoardPort<EchoIO>("guarded.check")
+        let board = target.makeBoard { GatedBoard(identifier: $0) }
+        var decisions = [any GatewayBarrierBoard]()
+        var outputs = [Int]()
+        let launcher = PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: check) { id, _, _ in PrivateGate(identifier: id) })
+            .install(gatewayBarrier: .register(for: check) { gate, _ in decisions.append(gate) })
+            .instantiate()
+        launcher.activateNow { main in
+            main.addBoard(board)
+            main.io(target).flow.handle { outputs.append($0) }
+            for value in [1, 2, 3] {
+                board.gate = main.io(check).activation.uniqueBarrier(scope: .mainboard, with: value)
+                main.io(target).activation.activate(with: value)
+            }
+            XCTAssertEqual(decisions.count, 1)
+            decisions.first?.complete(false)
+            XCTAssertEqual(decisions.count, 2)
+            main.removeBoard(for: check)
+            decisions.last?.complete(false)
+            XCTAssertEqual(decisions.count, 3)
+            decisions.last?.complete(true)
+            let checking = main.installedBoard(for: check) as? PrivateGate
+            XCTAssertEqual(checking?.values, [3])
+            checking?.complete(true)
+            XCTAssertEqual(outputs, [3])
+        }
+    }
+}

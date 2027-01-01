@@ -417,9 +417,9 @@ final class ActivatableBarrierBoard: Board, ActivatableBoard {
 
         if completableIdentifier.contract != nil {
             let id = completableIdentifier
-            owner.portFlows.enqueueGate(owner: owner, id: id, begin: { [weak owner, weak self] in
-                guard let self, let owner, delegate === owner, cycle.withLock({ $0.owns(start) }) else { return false }
-                return owner.activatePort(id, value: start.barrierOptionValue)
+            owner.portFlows.enqueueGate(owner: owner, id: id, begin: { [weak owner, weak self] resolve in
+                guard let self, let owner, delegate === owner, cycle.withLock({ $0.owns(start) }) else { return resolve(false) }
+                owner.activatePort(id, value: start.barrierOptionValue, onRejected: { resolve(false) })
             }, finish: { [weak self] allowed in
                 self?.completePendingTasks(from: start.ownerToken, isDone: allowed)
             })

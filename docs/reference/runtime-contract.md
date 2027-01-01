@@ -67,6 +67,8 @@ A `BoardIO` enum defines one service. `BoardPort<IO>` binds its routing ID. A `T
 
 The built-in Motherboard snapshots the address at installation. Removing and reinstalling a board starts a new lifetime. Keep custom identifiers stable. An activation waiting for a gate belongs to the original installation. Distinct typed checks on the same gate run one at a time. Resolve each request with completion. Removing an active checking board cancels its pending decision. Only a gateway registered for a typed port receives that input. Overlapping typed requests each wait for a separate gateway decision. Raw gateways receive address metadata.
 
+Khi gateway hoặc activation barrier của Board kiểm tra từ chối, yêu cầu đang chờ nhận kết quả từ chối ngay cả khi Board chưa chạy. Quyết định muộn chỉ áp dụng cho yêu cầu đã tạo ra nó. Xem [activation barriers](../guides/activation-barriers.md).
+
 Runtime checks cannot prevent side effects inside a custom producer, direct calls to application code or collisions across independent registries. Test application behavior separately.
 
 ## Verification
