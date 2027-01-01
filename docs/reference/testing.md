@@ -55,7 +55,7 @@ xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
 
 ### Kiểm tra Logout trên ứng dụng
 
-[LogoutTests](../../Example/SwiftPM/ExampleUITests/LogoutTests.swift) chạy bằng XCUITest trong scheme SwiftPM. Test nhập dữ liệu mẫu, bỏ qua đề nghị lưu mật khẩu nếu iOS hiển thị, hủy đăng xuất rồi xác nhận đăng xuất. Test quan sát lời chào, nút phiên và quyền truy cập danh sách nhân viên trên Dashboard. Dùng simulator tiếng Anh để khớp nhãn của iOS.
+[LogoutTests](../../Example/SwiftPM/ExampleUITests/LogoutTests.swift) chạy bằng XCUITest trong scheme SwiftPM. Test nhập username `alice`, hủy đăng xuất rồi xác nhận đăng xuất. [LoginInteractor](../../Example/submodules/Authentication/Sources/Components/Microboards/Login/LoginInteractor.swift) của Example chỉ dùng username. Test để trống mật khẩu để tránh hộp thoại lưu mật khẩu của iOS. Test kiểm tra lời chào, nút phiên và quyền truy cập danh sách nhân viên trên Dashboard.
 
 ```bash
 xcodebuild test -project Example/SwiftPM/BoardyExample.xcodeproj \
