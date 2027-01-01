@@ -17,14 +17,14 @@ public extension MotherboardType {
         route(board, identifier: identifier, option: option)
     }
 
-    internal func activatePort(_ id: BoardID, value: Any?, onRejected: (() -> Void)? = nil) {
+    internal func activatePort(_ id: BoardID, value: Any?, onDecision: ((Bool) -> Void)? = nil) {
         guard let contract = id.contract, contract.acceptsInput(value),
               let board = contract.resolve(id, on: self), id.acceptsBoard(board),
               board.delegate === self, boards.contains(where: { $0 === board }) else {
-            onRejected?()
+            onDecision?(false)
             return
         }
-        route(board, identifier: id, option: value, onRejected: onRejected)
+        route(board, identifier: id, option: value, onDecision: onDecision)
     }
 
     private func stillInstalled(_ board: any ActivatableBoard, at id: BoardID,
@@ -38,35 +38,35 @@ public extension MotherboardType {
         return boards.contains { $0 === board }
     }
 
-    private func route(_ board: any ActivatableBoard, identifier: BoardID, option: Any?, onRejected: (() -> Void)? = nil) {
+    private func route(_ board: any ActivatableBoard, identifier: BoardID, option: Any?, onDecision: ((Bool) -> Void)? = nil) {
         let contract = board.identifier.contract ?? identifier.contract
         guard identifier.acceptsBoard(board),
               contract?.acceptsInput(option) != false else {
             DebugLog.logWarning(source: board, message: "BoardPort từ chối input không khớp hợp đồng")
-            onRejected?()
+            onDecision?(false)
             return
         }
 
         guard !board.identifier.isGateway else {
-            performActivation(of: board, withOption: option)
+            performActivation(of: board, withOption: option, onDecision: onDecision)
             return
         }
 
         let installation = (self as? Motherboard)?.portFlows.installation(of: board)
         let gatewayBoard = getGatewayBoard(identifier: identifier)
         guard stillInstalled(board, at: identifier, since: installation), !(gatewayBoard is RejectedGateway) else {
-            onRejected?()
+            onDecision?(false)
             return
         }
         if board.shouldBypassGatewayBarrier() || gatewayBoard == nil {
-            performActivation(of: board, withOption: option, onRejected: onRejected)
+            performActivation(of: board, withOption: option, onDecision: onDecision)
         } else {
             guard
                 let gatewayBarrierBoard = gatewayBoard as? ActivatableBarrierBoard,
                 let owner = self as? BarrierOwningMotherboard
             else {
                 assertionFailure("‼️ A gateway barrier owner must conform to MotherboardType, BoardDelegate and FlowManageable")
-                onRejected?()
+                onDecision?(false)
                 return
             }
 
@@ -74,10 +74,10 @@ public extension MotherboardType {
             // task queued forever, which would retain the whole motherboard graph.
             let pendingActivation: (Bool) -> Void = { [weak self, weak board] allowed in
                 guard allowed, let self, let board, stillInstalled(board, at: identifier, since: installation) else {
-                    onRejected?()
+                    onDecision?(false)
                     return
                 }
-                performActivation(of: board, withOption: option, onRejected: onRejected)
+                performActivation(of: board, withOption: option, onDecision: onDecision)
             }
 
             let boardInputModel = GatewayInputModel(identifier: identifier, option: option)
@@ -122,11 +122,11 @@ extension MotherboardType {
     ///
     /// `board` is passed in rather than captured so that deferred callers (gateway barriers) can
     /// hold it weakly. See `activateBoard(identifier:withOption:)`.
-    func performActivation(of board: ActivatableBoard, withOption option: Any?, onRejected: (() -> Void)? = nil) {
+    func performActivation(of board: ActivatableBoard, withOption option: Any?, onDecision: ((Bool) -> Void)? = nil) {
         let identifier = board.identifier
         let installation = (self as? Motherboard)?.portFlows.installation(of: board)
         guard stillInstalled(board, at: identifier, since: installation) else {
-            onRejected?()
+            onDecision?(false)
             return
         }
         let check: ActivationBarrier?
@@ -136,11 +136,12 @@ extension MotherboardType {
             check = board.activationBarrier(withOption: option)
         }
         guard stillInstalled(board, at: identifier, since: installation) else {
-            onRejected?()
+            onDecision?(false)
             return
         }
         guard let barrier = check else {
             DebugLog.logActivation(source: self, destination: board, data: option)
+            onDecision?(true)
             board.activate(withOption: option)
             return
         }
@@ -151,16 +152,17 @@ extension MotherboardType {
 
         guard let owner = self as? BarrierOwningMotherboard else {
             assertionFailure("‼️ A barrier owner must conform to MotherboardType, BoardDelegate and FlowManageable")
-            onRejected?()
+            onDecision?(false)
             return
         }
 
         let pendingActivation: (Bool) -> Void = { [weak self, weak board] allowed in
             guard allowed, let self, let board, stillInstalled(board, at: identifier, since: installation) else {
-                onRejected?()
+                onDecision?(false)
                 return
             }
             DebugLog.logActivation(source: self, destination: board, data: option)
+            onDecision?(true)
             board.activate(withOption: option)
         }
 

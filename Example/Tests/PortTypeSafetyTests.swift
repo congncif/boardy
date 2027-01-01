@@ -1314,4 +1314,30 @@ extension PortBarrierTests {
             XCTAssertEqual(outputs, [3])
         }
     }
+
+    func testEarlierCompletionCannotApproveCheckStillWaitingForGateway() {
+        let target = BoardPort<EchoIO>("waiting.target")
+        let check = BoardPort<EchoIO>("waiting.check")
+        let board = target.makeBoard { GatedBoard(identifier: $0) }
+        var pending: (any GatewayBarrierBoard)?
+        var outputs = [Int]()
+        let launcher = PluginLauncher.with(options: .default)
+            .install(plugin: TypedModuleBuilderPlugin(port: check) { id, _, _ in PrivateGate(identifier: id) })
+            .install(gatewayBarrier: .register(for: check) { gate, input in
+                if input == 1 { pending = gate } else { gate.complete(true) }
+            }).instantiate()
+        launcher.activateNow { main in
+            main.addBoard(board)
+            main.io(target).flow.handle { outputs.append($0) }
+            main.io(check).activation.activate(with: 2)
+            let checking = main.installedBoard(for: check) as? PrivateGate
+            board.gate = main.io(check).activation.uniqueBarrier(scope: .mainboard, with: 1)
+            main.io(target).activation.activate(with: 1)
+            XCTAssertNotNil(pending)
+            XCTAssertEqual(checking?.values, [2])
+            checking?.complete(true)
+            pending?.complete(false)
+            XCTAssertTrue(outputs.isEmpty)
+        }
+    }
 }

@@ -252,6 +252,7 @@ public final class PortFlowStore {
         }
 
         var finishing = false
+        var activated = false
         let begin: (@escaping (Bool) -> Void) -> Void
         let finish: (Bool) -> Void
     }
@@ -307,12 +308,17 @@ public final class PortFlowStore {
         guard let current = gates.withLock({ queues -> GateRequest? in
             guard let head = queues[key]?.first, !head.finishing,
                   request == nil || head === request else { return nil }
+            // Gateway trả quyết định cuối. Board kiểm tra còn phải chạy và gửi completion.
+            if request != nil, key.contract != nil, allowed {
+                head.activated = true
+                return nil
+            }
             head.finishing = true
             return head
         }) else { return }
         // Leave the head in place until its callbacks return. Reentrant
         // requests must join the tail, never consume this completion.
-        current.finish(allowed)
+        current.finish(allowed && (key.contract == nil || current.activated))
         let next = gates.withLock { queues -> GateRequest? in
             guard queues[key]?.first === current else { return nil }
             queues[key]?.removeFirst()
