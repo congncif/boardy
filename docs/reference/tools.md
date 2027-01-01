@@ -79,7 +79,7 @@ Chọn thư mục tạm trống `out=$(mktemp -d)`. Biến `$BASE` trỏ tới f
 ```bash
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 BASE=docs/api/Boardy-2.0.0.swiftinterface
-xcodebuild build -workspace Example/Boardy.xcworkspace -scheme Boardy \
+xcodebuild build -workspace Example/Boardy.xcworkspace -scheme BoardyLegacy \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath "$out/dd" \
   BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO
 bash tools/capture-public-api.sh "$out/dd" "$out/Boardy.swiftinterface" "$out/binary.json"

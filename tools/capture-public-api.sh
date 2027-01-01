@@ -159,7 +159,7 @@ with open(sys.argv[1], encoding="utf-8") as source:
         if line.startswith("// swift-module-flags: "):
             line = re.sub(r" -language-mode 5(?=\s|$)", " -swift-version 5", line)
             line = re.sub(r" -package-name BoardyRuntime(?=\s|$)", "", line)
-        sys.stdout.write(tokens.sub(normalize, line))
+        sys.stdout.write(tokens.sub(normalize, line) if line.strip() else "\n")
 PYTHON
 
 FRAMEWORK_ARGUMENTS=()

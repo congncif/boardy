@@ -10,31 +10,6 @@ not strict Semantic Versioning.
 
 ## [Unreleased]
 
-- Thêm [`MainOptionKey`](docs/getting-started/modules-and-plugins.md#mainoptionkey) để compiler kiểm tra kiểu cấu hình khi app gọi `options.with(Key.self, value)` và khi plugin đọc `options[Key.self]`. Khóa mới độc lập với `MainOptions.Key` và `MainOption`. Các API cũ giữ nguyên hành vi.
-
-- Thêm [`makePlugin(for:id:onActivate:snapshot:)`](docs/guides/uicomposable.md) cho ComposableMotherboard. Plugin nhận output có kiểu, cập nhật snapshot trên MainActor và ngừng nhận dữ liệu khi bị gỡ. Màn hình dùng `connect(to:)` vẫn hoạt động sau khi bỏ cả hai lời gọi deprecated của UIComposable.
-
-- Nâng SwiftPM, Example và Starter lên [UIComposable 2.0.1](docs/reference/compatibility.md#uicomposable-2x) để loại cảnh báo `TaskLocal.withValue` trên Swift 6.4. Boardy chỉ kéo Core. App CocoaPods cần khai báo Git tag 2.0.1 trong Podfile để nhận bản sửa.
-
-- Thêm [CLI sinh file cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) từ template Xcode v2 và v1. Hỗ trợ tra lệnh bằng JSON, xem trước và từ chối ghi đè file hiện có.
-
-- Full UI Board cho MVC, VIP và SwiftUI thêm `requestClose(isDone:)`. Nút **Xong** trong SwiftUI chuyển yêu cầu qua proxy đến đúng hosting controller. Xem [cách cập nhật Board đã sinh](docs/reference/templates.md#cập-nhật-board-đã-sinh).
-- Thêm [sample dismissal](docs/getting-started/dismissal-sample.md) với launch argument `-BoardyDismissalSample`. UI test lưu ba ảnh trong `.xcresult` để kiểm tra vùng ngoài sheet trên iPad.
-
-- Sửa `connectDismissal`, `dismissContext` và `dismissChildContexts` để không báo hoàn tất khi hủy interactive dismissal hoặc pop. Bus bỏ qua yêu cầu trùng trong lúc đóng và nhận lại yêu cầu sau khi hủy. Scaffold v2 giữ nút hoạt động để người dùng có thể thử lại.
-
-- Sửa cảnh báo UIKit `Unbalanced calls to begin/end appearance transitions` khi đóng chuỗi modal toàn màn hình. Luồng nhiều modal hoặc kết hợp modal và pop giữ nguyên hình màn cuối rồi chuyển một lần sang đích. Các màn trung gian vẫn nhận callback lifecycle của UIKit dưới lớp che.
-
-- Thêm `Bus.connect(source:handler:)` để lọc theo danh tính nguồn và `connectDismissal(of:completion:)` để quay về context ngay trước màn nguồn. Hai API trên `UIViewController` là `dismissContext` (đóng cả nguồn) và `dismissChildContexts` (giữ nguồn). Mỗi lệnh chỉ chạy tối đa một animation và gọi completion khi đã về đích. Full UI Board và scaffold dùng chung API này. Cài lại template bằng `bash tools/install-template.sh` hoặc thêm `--v1` cho Boardy 1.x.
-
-- Component báo sự kiện cho Board qua delegate. Board dùng bus có lọc đích để phản hồi. Template UI, Attachable và scaffold bỏ tracing mặc định. Khi cập nhật code gọi template UI, truyền nguồn vào `close(from:isDone:)` và truyền output vào `performCompletion(_:)`.
-
-- Thêm `tools/init-project.sh` cho Starter dùng SwiftPM hoặc CocoaPods, kèm UI test và [hướng dẫn khởi đầu](docs/getting-started/README.md).
-- `tools/init-module.sh` mặc định sinh module v2 với IO, VIP, launcher, Package.swift và hai podspec. Chọn `--v1` để giữ cấu trúc cũ.
-- Đồng nhất nhãn của bốn template Xcode v2 bằng tiếng Anh.
-- `tools/install-template.sh` mặc định thay v1 bằng v2 và dọn file ServiceMap cũ. Dùng `--v1` để cài lại bộ cũ.
-- Full UI Board v2 mặc định dựng UI bằng code. MVC và VIP có thể chọn tạo thêm storyboard.
-
 ## [2.0.0]
 
 [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
@@ -52,9 +27,17 @@ not strict Semantic Versioning.
 
 ### Development
 
+- `tools/init-module.sh` mặc định sinh module v2 với IO, VIP, launcher, Package.swift và hai podspec. Chọn `--v1` để giữ cấu trúc cũ.
+- Đồng nhất nhãn của bốn template Xcode v2 bằng tiếng Anh.
+- `tools/install-template.sh` mặc định thay v1 bằng v2 và dọn file ServiceMap cũ. Dùng `--v1` để cài lại bộ cũ.
+- Full UI Board v2 mặc định dựng UI bằng code. MVC và VIP có thể chọn tạo thêm storyboard.
 - Use SwiftPM for the Example app and default test gates. Keep the CocoaPods workspace as an independent compatibility check. Replace in-process trap interception with isolated simulator contract checks.
 
 ### Fixed
+
+- Sửa `connectDismissal`, `dismissContext` và `dismissChildContexts` để không báo hoàn tất khi hủy interactive dismissal hoặc pop. Bus bỏ qua yêu cầu trùng trong lúc đóng và nhận lại yêu cầu sau khi hủy. Scaffold v2 giữ nút hoạt động để người dùng có thể thử lại.
+- Sửa cảnh báo UIKit `Unbalanced calls to begin/end appearance transitions` khi đóng chuỗi modal toàn màn hình. Luồng nhiều modal hoặc kết hợp modal và pop giữ nguyên hình màn cuối rồi chuyển một lần sang đích. Các màn trung gian vẫn nhận callback lifecycle của UIKit dưới lớp che.
+- Khi gateway từ chối một Board kiểm tra, activation barrier hủy đúng yêu cầu và tiếp tục hàng đợi. Kết quả muộn không thể kích hoạt yêu cầu đã bị từ chối hoặc hủy yêu cầu thay thế.
 
 - Ignore duplicate or stale executor callbacks in TaskBoard and ResultTaskBoard. Load SwiftPM storyboards from the feature resource bundle with the correct controller module.
 - Bind typed delivery and deferred activation to the original installation. Reject raw aliases and reentrant lookups that conflict with a typed service.
@@ -62,6 +45,13 @@ not strict Semantic Versioning.
 
 ### Added
 
+- Thêm [`MainOptionKey`](docs/getting-started/modules-and-plugins.md#mainoptionkey) để compiler kiểm tra kiểu cấu hình khi app gọi `options.with(Key.self, value)` và khi plugin đọc `options[Key.self]`. Khóa mới độc lập với `MainOptions.Key` và `MainOption`. Các API cũ giữ nguyên hành vi.
+- Thêm [`makePlugin(for:id:onActivate:snapshot:)`](docs/guides/uicomposable.md) cho ComposableMotherboard. Plugin nhận output có kiểu, cập nhật snapshot trên MainActor và ngừng nhận dữ liệu khi bị gỡ. Màn hình dùng `connect(to:)` vẫn hoạt động sau khi bỏ cả hai lời gọi deprecated của UIComposable.
+- Thêm [CLI sinh file cho agent](docs/reference/tools.md#sổ-lệnh-sinh-file-cho-agent) từ template Xcode v2 và v1. Hỗ trợ tra lệnh bằng JSON, xem trước và từ chối ghi đè file hiện có.
+- Full UI Board cho MVC, VIP và SwiftUI thêm `requestClose(isDone:)`. Nút **Xong** trong SwiftUI chuyển yêu cầu qua proxy đến đúng hosting controller. Xem [cách cập nhật Board đã sinh](docs/reference/templates.md#cập-nhật-board-đã-sinh).
+- Thêm [sample dismissal](docs/getting-started/dismissal-sample.md) với launch argument `-BoardyDismissalSample`. UI test lưu ba ảnh trong `.xcresult` để kiểm tra vùng ngoài sheet trên iPad.
+- Thêm `Bus.connect(source:handler:)` để lọc theo danh tính nguồn và `connectDismissal(of:completion:)` để quay về context ngay trước màn nguồn. Hai API trên `UIViewController` là `dismissContext` (đóng cả nguồn) và `dismissChildContexts` (giữ nguồn). Mỗi lệnh chỉ chạy tối đa một animation và gọi completion khi đã về đích. Full UI Board và scaffold dùng chung API này. Cài lại template bằng `bash tools/install-template.sh` hoặc thêm `--v1` cho Boardy 1.x.
+- Thêm `tools/init-project.sh` cho Starter dùng SwiftPM hoặc CocoaPods, kèm UI test và [hướng dẫn khởi đầu](docs/getting-started/README.md).
 - Add `BoardIO`, `TypedBoard`, `BoardPort<IO>`, `PortIO<IO>`, `io(_:)` and `registerBoard(port:factory:)`. Registration checks nominal service identity even when every payload type matches.
 - Check concrete factories before type erasure with `TypedModuleBuilderPlugin` and `BoardRegistration(port:constructor:)`.
 - Add `BoardPortChain`, typed `->>` connections, `registerFlowSteps` overloads and `BoardPort.outputSpecification` for combined flows.
@@ -69,6 +59,8 @@ not strict Semantic Versioning.
 
 ### Changed
 
+- Nâng SwiftPM, Example và Starter lên [UIComposable 2.0.1](docs/reference/compatibility.md#uicomposable-2x) để loại cảnh báo `TaskLocal.withValue` trên Swift 6.4. Boardy chỉ kéo Core. App CocoaPods cần khai báo Git tag 2.0.1 trong Podfile để nhận bản sửa.
+- Component báo sự kiện cho Board qua delegate. Board dùng bus có lọc đích để phản hồi. Template UI, Attachable và scaffold bỏ tracing mặc định. Khi cập nhật code gọi template UI, truyền nguồn vào `close(from:isDone:)` và truyền output vào `performCompletion(_:)`.
 - Validate producer results before installation, protect aliases, scope typed actions by ID and prevent delivery replay across objects.
 - Giữ ID của Login, CurrentUser, Logout, Dashboard và EmployeeManagement. [Case study Dashboard](docs/guides/board-port.md#case-study-dashboard) chuyển Output sang `DashboardIntent` và nối các nhánh tại plugin. EmployeeList vẫn là port nội bộ.
 

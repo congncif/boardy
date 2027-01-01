@@ -101,11 +101,11 @@ jobs:
 
       # BUILD_LIBRARY_FOR_DISTRIBUTION=YES is mandatory: without library evolution no
       # .swiftinterface is emitted and the capture below has nothing to read.
-      - name: Build Boardy with library evolution
+      - name: Build Boardy and BoardyLegacy with library evolution
         run: >-
           xcodebuild build
           -workspace Example/Boardy.xcworkspace
-          -scheme Boardy
+          -scheme BoardyLegacy
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath .build-local/DerivedData-api
           BUILD_LIBRARY_FOR_DISTRIBUTION=YES

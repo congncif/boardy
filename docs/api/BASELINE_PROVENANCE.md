@@ -5,12 +5,16 @@ This directory holds the immutable textual baselines used to verify source compa
 
 | Artifact | Role | SHA-256 |
 |---|---|---|
-| `Boardy-2.0.0.swiftinterface` | Baseline 2.0 sau khi tách routing v1. | `7bfff36ba7c2f74fea92b7461d747a8deb12a795988b8e29e1fd5ac3ea2d5ddb` |
+| `Boardy-2.0.0.swiftinterface` | API của ứng viên 2.0.0 | `e0ed5ff45737738bc3cdbccd11b803729e6c7e48c42909b303d924afdddb0e7b` |
 | `Boardy-1.62.0.swiftinterface` | 1.x baseline. | `37c9a630b003e60c3e854726fb87d92022670b1e8a1cb2d41cb7d398b8c4ac91` |
 | `Boardy-1.61.0.swiftinterface` | Previous released line; retained as the release record. | `21ff72a7fd1c4eb0062aac23c0d4d9748c37a9b39fe1e5abbd64e4dc6d9ee85a` |
 | `Boardy-1.60.1.swiftinterface` | Retained for provenance and for re-running the 1.60.1 → 1.61.0 comparison. | `a29d4bb97a6214d477c3fa739366616d911393a2d557c5d4d62c69c834454bb9` |
 
 ## Baseline 2.0.0
+
+Trước khi chốt ứng viên, `verify-public-api.sh` đã đối chiếu với [bản sau khi tách routing v1](https://github.com/congncif/boardy/blob/803af4e19ed1e3151c5da84f9a450f45a46e206e/docs/api/Boardy-2.0.0.swiftinterface) có SHA-256 `7bfff36ba7c2f74fea92b7461d747a8deb12a795988b8e29e1fd5ac3ea2d5ddb`. Không mất khai báo. Bản mới thêm `makePlugin`, hai hàm kết nối Bus, `MainOptionKey` và các API cấu hình, cùng hai hàm dismissal của UIViewController. Inventory có 835 khai báo và graph có 154 node cấp cao nhất.
+
+Build scheme `BoardyLegacy` cùng dependency `Boardy` với library evolution trên Xcode 27.3, Swift 6.4.4, arm64 Simulator, iOS 15.0. Script capture chuẩn hóa cả dòng trống chỉ chứa khoảng trắng. Baseline public chỉ bao phủ Boardy.
 
 Bản sau RFC 003 có SHA-256 `a04650f27fdcea4e8ed39b71993874cf0790644e7ebd115561057bee697c163e`. So với bản đó, [migration routing](../migrations/2.0.md#routing-boundary) xóa 104 dòng public interface. API Digester ghi nhận 18 khai báo bị gỡ. Trong đó 17 khai báo chuyển sang `BoardyLegacy`, còn `PortDestination.init(port:mainboard:)` chuyển vào SPI. Số node cấp cao nhất giảm từ 164 xuống 152.
 

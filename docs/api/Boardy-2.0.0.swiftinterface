@@ -416,6 +416,9 @@ public protocol BoardOutputModel {
   var identifier: Boardy.BoardID { get }
   var data: Any? { get }
 }
+extension Boardy.ComposableMotherboardType where Self : Boardy.FlowManageable {
+  @_Concurrency::MainActor public func makePlugin<IO>(for port: Boardy.BoardPort<IO>, id: UIComposable.UIPluginID, onActivate: @escaping @_Concurrency::MainActor (UIComposable.UIPluginContext) -> Swift.Void = { _ in }, snapshot: @escaping @_Concurrency::MainActor (IO.Output, Swift.UInt64, UIComposable.UIPluginContext) throws -> [UIComposable.UIPluginElement]) -> any UIComposable.UIComposablePlugin where IO : Boardy.BoardIO, IO.Output : Swift.Sendable
+}
 public protocol BoardIO {
   associatedtype Input = Swift.Void
   associatedtype Output = Swift.Void
@@ -507,7 +510,7 @@ public struct PortCompleter<IO> : Boardy.Completable where IO : Boardy.BoardIO {
 }
 extension Boardy.MotherboardType where Self : Boardy.FlowManageable {
   public func io<IO>(_ port: Boardy.BoardPort<IO>) -> some Boardy.PortIO<IO> where IO : Boardy.BoardIO
-  
+
 }
 extension Boardy.BoardDynamicProducer {
   @discardableResult
@@ -659,6 +662,10 @@ extension Boardy.Bus where Input == Any? {
 }
 extension Boardy.Bus where Input == Any {
   final public func transport()
+}
+extension Boardy.Bus {
+  final public func connect<Source, Value>(source: Source, handler: @escaping (Source, Value) -> Swift.Void) where Input == (source: Source, value: Value), Source : AnyObject
+  @preconcurrency @_Concurrency::MainActor final public func connectDismissal<Screen, Value>(of screen: Screen, completion: @escaping (Value) -> Swift.Void) where Input == (source: Screen, value: Value), Screen : UIKit.UIViewController
 }
 final public class ChainBoardFlow<Target> : Boardy.BoardFlow {
   final public let identifier: Swift.String
@@ -1118,6 +1125,10 @@ extension Boardy.ModernContinuableBoard {
 extension Boardy.MainOptions.Key {
   public static let environment: Boardy.MainOptions.Key
 }
+public protocol MainOptionKey {
+  associatedtype Value
+  static var defaultValue: Self.Value { get }
+}
 public struct MainOptions {
   public struct Key : Swift.RawRepresentable, Swift.Hashable {
     public typealias RawValue = Swift.String
@@ -1127,6 +1138,10 @@ public struct MainOptions {
   }
   public init(_ values: [Boardy.MainOptions.Key : Any] = [:])
   public static let `default`: Boardy.MainOptions
+  public func with<K>(_: K.Type, _ value: K.Value) -> Boardy.MainOptions where K : Boardy.MainOptionKey
+  public subscript<K>(_: K.Type) -> K.Value where K : Boardy.MainOptionKey {
+    get
+  }
   public subscript<Value>(key: Boardy.MainOptions.Key) -> Value? {
     get
   }
@@ -1385,7 +1400,7 @@ open class TaskBoard<IO> : Boardy.Board, Boardy.TypedBoard, Boardy.TaskingBoard 
   public init(identifier: Boardy.BoardID, allowBypassGatewayBarrier: Swift.Bool = true, executor: @escaping Boardy.TaskBoard<IO>.Executor, successHandler: @escaping Boardy.TaskBoard<IO>.SuccessHandler = { _, _ in }, processingHandler: @escaping Boardy.TaskBoard<IO>.ProcessingHandler = { _ in }, errorHandler: @escaping Boardy.TaskBoard<IO>.ErrorHandler = { board, error in
                     guard board.context != nil else { return }
 
-                     
+
                     var topViewController = board.rootViewController
                     while let viewController = topViewController.presentedViewController {
                         topViewController = viewController
@@ -1404,6 +1419,10 @@ open class TaskBoard<IO> : Boardy.Board, Boardy.TypedBoard, Boardy.TaskingBoard 
   open func handleProgress()
   open func handleError(_ error: any Swift.Error)
   open func willComplete()
+}
+extension UIKit.UIViewController {
+  @_Concurrency::MainActor @preconcurrency public func dismissContext(animated: Swift.Bool = true, completion: (() -> Swift.Void)? = nil)
+  @_Concurrency::MainActor @preconcurrency public func dismissChildContexts(animated: Swift.Bool = true, completion: (() -> Swift.Void)? = nil)
 }
 extension Foundation.URL {
   public var boardy: Boardy.BoardyURLExtensions {
