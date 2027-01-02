@@ -6,28 +6,28 @@
 
 ## Installation
 
-[Boardy 2.0.0](https://github.com/congncif/boardy/releases/tag/2.0.0) cần iOS 15+, UIKit, Xcode 27+ và Swift tools 6.4. Ứng dụng có thể dùng Swift 5 hoặc Swift 6 language mode.
+[Boardy 2.0.0](https://github.com/congncif/boardy/releases/tag/2.0.0) requires iOS 15 or later, UIKit, Xcode 27 or later, and Swift tools 6.4. Your app can use Swift 5 or Swift 6 language mode.
 
-**Ưu tiên Swift Package Manager.** Trong Xcode, chọn **File → Add Package Dependencies…**, nhập `https://github.com/congncif/boardy.git`, chọn **Exact Version** `2.0.0` và thêm product `Boardy` vào target của ứng dụng. SwiftPM tự lấy UIComposable.
+**Swift Package Manager (recommended).** In Xcode, choose **File → Add Package Dependencies…** and enter `https://github.com/congncif/boardy.git`. Select **Exact Version**, enter `2.0.0`, and add the `Boardy` product to your app target. SwiftPM resolves UIComposable automatically.
 
-Nếu dùng `Package.swift`, thêm dòng sau vào `dependencies` của package.
+If you use `Package.swift`, add the following entry to the package’s `dependencies` array.
 
 ```swift
 .package(url: "https://github.com/congncif/boardy.git", exact: "2.0.0")
 ```
 
-Thêm `.product(name: "Boardy", package: "boardy")` vào `dependencies` của [target sử dụng Boardy](docs/getting-started/installation.md#packageswift).
+Add `.product(name: "Boardy", package: "boardy")` to the `dependencies` array of [the target that uses Boardy](docs/getting-started/installation.md#packageswift).
 
-**CocoaPods.** [Trunk đã chuyển sang chế độ chỉ đọc](https://blog.cocoapods.org/CocoaPods-Specs-Repo/). Dòng `pod 'Boardy'` chỉ lấy được bản 1.x từ Trunk. Để cài 2.0.0, thêm hai dòng sau vào target trong `Podfile`, chạy `pod install` rồi mở `.xcworkspace`.
+**CocoaPods.** [CocoaPods Trunk is read-only](https://blog.cocoapods.org/CocoaPods-Specs-Repo/), so `pod 'Boardy'` resolves to a 1.x release. To install 2.0.0, add both lines below to your app target in the `Podfile`, run `pod install`, and open the resulting `.xcworkspace`.
 
 ```ruby
 pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
 pod 'Boardy', :git => 'https://github.com/congncif/boardy.git', :tag => '2.0.0'
 ```
 
-Cũng có thể [cài từ podspec JSON đính kèm bản phát hành](docs/getting-started/installation.md#podspec-json).
+You can also [install from the JSON podspecs attached to the release](docs/getting-started/installation.md#podspec-json).
 
-**[Nâng từ 1.x](docs/migrations/2.0.md).** Boardy 2.0 thay đổi cả mã nguồn và ABI nên cần build lại các module. Chỉ thêm `BoardyLegacy` 2.0.0 cho target còn dùng API cũ.
+**[Migrating from 1.x](docs/migrations/2.0.md).** Boardy 2.0 breaks source and binary compatibility. Update your code and rebuild all affected modules. Add `BoardyLegacy` 2.0.0 only to targets that still use the old API.
 
 ## Why Boardy?
 
@@ -124,7 +124,7 @@ func runFormatDemo() {
 
 Call `runFormatDemo()` on the main thread. It prints `42`. Passing `"42"` fails at the call site. Changing the board's output type alone breaks the factory registration. For asynchronous work, retain the Motherboard for the lifetime of the flow. A destination holds a weak reference to it.
 
-[Hiển thị kết quả của FormatBoard trong feed UIComposable 2.0](docs/guides/uicomposable.md) bằng typed plugin của ComposableMotherboard.
+Use a typed `ComposableMotherboard` plugin to [display the output of `FormatBoard` in a UIComposable 2.0 feed](docs/guides/uicomposable.md).
 
 ## Calling a feature
 
@@ -142,9 +142,9 @@ func startLogin(on main: any FlowMotherboard) {
 
 `main.io(port)` returns `some PortIO<IO>`. See [testActivationAndCommandReachDistinctOutputAndActionChannels](Example/Tests/PortTypeSafetyTests.swift) for `interaction.send(command:)` and `actionFlow.handle` alongside activation and output.
 
-- [Tạo app iOS từ đầu bằng SwiftPM hoặc CocoaPods](docs/getting-started/bootstrap.md) · [Từ điển tools](docs/reference/tools.md)
+- [Create an iOS app with SwiftPM or CocoaPods](docs/getting-started/bootstrap.md) or [browse the tools reference](docs/reference/tools.md).
 - [Create a module](docs/getting-started/modules-and-plugins.md) or [generate a scaffold](docs/reference/templates.md).
-- [Đóng một context hoặc giữ lại màn nguồn](docs/getting-started/workflow.md#quay-về-context-trước-hoặc-giữ-lại-màn-nguồn) · [Chạy sample formSheet trên iPad](docs/getting-started/dismissal-sample.md)
+- [Dismiss a context or keep the source screen](docs/getting-started/workflow.md#quay-về-context-trước-hoặc-giữ-lại-màn-nguồn) or [run the `formSheet` sample on iPad](docs/getting-started/dismissal-sample.md).
 - [Chain steps and combine outputs](docs/guides/flows-and-lifetime.md) or [access a workflow through BoardPort](docs/guides/board-port.md).
 - [Review threading and runtime guarantees](docs/reference/compatibility.md).
 
