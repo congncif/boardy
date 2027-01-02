@@ -4,6 +4,7 @@ Mục tiêu đầu tiên là chạy một app iOS có hai màn hình. Chạm **S
 
 | Việc cần làm | Đọc ở đâu | Dấu hiệu hoàn thành |
 |---|---|---|
+| Thêm Boardy vào app hiện có | [Cài 2.0.0 bằng SwiftPM hoặc CocoaPods](installation.md) | Target import được `Boardy` và file lock ghi nhận 2.0.0 |
 | Tạo app từ thư mục trống | [Bootstrap SwiftPM hoặc CocoaPods](bootstrap.md) | XCUITest đi hết bốn trạng thái |
 | Hiểu cách app khởi động | [Composition root và PluginLauncher](bootstrap.md#composition-root) | Mỗi port có đúng một factory |
 | Tạo module và thêm Board | [Từ module đến workflow](workflow.md) | Board mới chạy đúng thứ tự |

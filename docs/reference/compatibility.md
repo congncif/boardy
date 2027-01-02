@@ -3,8 +3,8 @@
 | Area | Contract |
 |---|---|
 | Platform | iOS 15+, UIKit, Xcode 27+, Swift tools 6.4 compiler, Swift 5 and Swift 6 language modes |
-| SwiftPM | [Package.swift](../../Package.swift) cung cấp Boardy và BoardyLegacy. Boardy dùng `UIComposableCore` từ 2.0.1 đến dưới 3.0.0 |
-| CocoaPods | Dùng [Boardy](../../Boardy.podspec) và [BoardyLegacy](../../BoardyLegacy.podspec) cùng phiên bản. Boardy/Core dùng `UIComposable/Core` với `~> 2.0` |
+| SwiftPM (ưu tiên) | [Cài từ tag 2.0.0](../getting-started/installation.md#swift-package-manager). [Package.swift](../../Package.swift) cung cấp Boardy và BoardyLegacy. Boardy dùng `UIComposableCore` từ 2.0.1 đến dưới 3.0.0 |
+| CocoaPods | [Cài qua Git tag hoặc podspec JSON](../getting-started/installation.md#cocoapods). [BoardyLegacy](../../BoardyLegacy.podspec) yêu cầu đúng phiên bản [Boardy](../../Boardy.podspec). Boardy/Core dùng `UIComposable/Core` với `~> 2.0` |
 | Distribution | Build from source. A public swiftinterface alone omits package and SPI declarations |
 | 1.x clients | Source and ABI changes require a rebuild. See [migration](../migrations/2.0.md) |
 

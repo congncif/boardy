@@ -2,7 +2,32 @@
 
 **A Swift framework for coordinating workflows across iOS modules.** Each feature owns its behavior. The application decides how features fit together.
 
-[Design](#design-principles) · [Quick start](#quick-start) · [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
+[Installation](#installation) · [Quick start](#quick-start) · [Design](#design-principles) · [Migration from 1.x](docs/migrations/2.0.md) · [Examples by feature](docs/README.md)
+
+## Installation
+
+[Boardy 2.0.0](https://github.com/congncif/boardy/releases/tag/2.0.0) cần iOS 15+, UIKit, Xcode 27+ và Swift tools 6.4. Ứng dụng có thể dùng Swift 5 hoặc Swift 6 language mode.
+
+**Ưu tiên Swift Package Manager.** Trong Xcode, chọn **File → Add Package Dependencies…**, nhập `https://github.com/congncif/boardy.git`, chọn **Exact Version** `2.0.0` và thêm product `Boardy` vào target của ứng dụng. SwiftPM tự lấy UIComposable.
+
+Nếu dùng `Package.swift`, thêm dòng sau vào `dependencies` của package.
+
+```swift
+.package(url: "https://github.com/congncif/boardy.git", exact: "2.0.0")
+```
+
+Thêm `.product(name: "Boardy", package: "boardy")` vào `dependencies` của [target sử dụng Boardy](docs/getting-started/installation.md#packageswift).
+
+**CocoaPods.** [Trunk đã chuyển sang chế độ chỉ đọc](https://blog.cocoapods.org/CocoaPods-Specs-Repo/). Dòng `pod 'Boardy'` chỉ lấy được bản 1.x từ Trunk. Để cài 2.0.0, thêm hai dòng sau vào target trong `Podfile`, chạy `pod install` rồi mở `.xcworkspace`.
+
+```ruby
+pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
+pod 'Boardy', :git => 'https://github.com/congncif/boardy.git', :tag => '2.0.0'
+```
+
+Cũng có thể [cài từ podspec JSON đính kèm bản phát hành](docs/getting-started/installation.md#podspec-json).
+
+**[Nâng từ 1.x](docs/migrations/2.0.md).** Boardy 2.0 thay đổi cả mã nguồn và ABI nên cần build lại các module. Chỉ thêm `BoardyLegacy` 2.0.0 cho target còn dùng API cũ.
 
 ## Why Boardy?
 
@@ -50,23 +75,6 @@ Each row describes a separate journey. Register only the continuation that belon
 Keep boards stateless where possible. A board can build a controller, wire its delegate and translate events into outputs. The controller can use MVC, VIP, MVVM or SwiftUI. A nested Motherboard can coordinate several private steps behind a single public port.
 
 The extra contract and registration code pays off when features are reused, workflows change independently or teams need to test routing without presenting UI. A purely local view update can stay in the controller. [Explore the design with a two-board example](docs/getting-started/introducing-boardy.md).
-
-## Installation
-
-**iOS 15+ · Xcode 27+ · Swift tools 6.4 · Swift 5 and Swift 6 language modes · UIKit**
-
-Boardy 2.0.0 breaks source and ABI compatibility with 1.x. [Read the migration guide](docs/migrations/2.0.md) before upgrading.
-
-In Xcode, add this checkout as a local Swift package and select `Boardy`. For CocoaPods, adjust the path relative to the Podfile.
-
-```ruby
-pod 'Boardy', :path => '../boardy'
-pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
-```
-
-SwiftPM tự lấy UIComposable từ 2.0.1. Với CocoaPods, dùng Git tag như trên để nhận bản sửa cho Swift 6.4. [Cách nâng cấp và thêm UIKit](docs/reference/compatibility.md#uicomposable-2x).
-
-Add `BoardyLegacy` only to targets that still use supported 1.x adapters. Keep both products at the same version. See [distribution and target setup](docs/reference/runtime-contract.md).
 
 ## Quick start
 
