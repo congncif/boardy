@@ -13,21 +13,9 @@ Với [plugin UIComposable](../guides/uicomposable.md), `makePlugin` tạo liên
 
 ## Installation from source
 
-With SwiftPM, add this checkout as a local package. Select `Boardy` for ordinary targets and both products for transitional targets. Once published, resolve both products from the same package.
+Ưu tiên [SwiftPM từ tag 2.0.0](../getting-started/installation.md#swift-package-manager). Với [CocoaPods](../getting-started/installation.md#cocoapods), dùng Git tag hoặc podspec JSON đính kèm bản phát hành. Chọn `Boardy` cho các target mới. Target chuyển đổi dùng thêm `BoardyLegacy` 2.0.0 từ cùng nguồn.
 
-With CocoaPods, point both podspecs at the same checkout. The separate pod provides an independent import boundary.
-
-```ruby
-target 'App' do
-  pod 'Boardy', :path => '../boardy'
-  pod 'UIComposable/Core', :git => 'https://github.com/congncif/UIComposable.git', :tag => '2.0.1'
-end
-
-target 'OldFeatureIO' do
-  pod 'Boardy', :path => '../boardy'
-  pod 'BoardyLegacy', :path => '../boardy'
-end
-```
+Khi phát triển Boardy từ checkout local, trỏ mọi target về cùng thư mục như [Starter](../getting-started/bootstrap.md) hoặc [Example/Podfile](../../Example/Podfile). Tránh liên kết đồng thời bản local và bản phát hành trong một ứng dụng.
 
 ## Migration boundary
 

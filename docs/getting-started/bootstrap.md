@@ -1,5 +1,7 @@
 # Tạo và chạy Starter từ đầu
 
+Nếu đã có app, [cài Boardy 2.0.0 từ bản phát hành](installation.md). Starter dùng checkout local để sinh project và liên kết các module mẫu.
+
 Chọn **một** cách quản lý dependency cho mỗi app. Hai đường dưới dùng chung [AppDelegate.swift](../../tools/templates/Starter/AppDelegate.swift), [UI test](../../tools/templates/Starter/StarterUITests.swift) và [scaffold module](../../tools/templates/v2/Module). App chạy UIKit, dựng giao diện bằng Swift.
 
 ## Chuẩn bị
